@@ -28,7 +28,7 @@ import type { WorkspaceModel } from './types';
 
 const SystemSkillCard = lazy(() => import('../components/SystemSkillCard'));
 
-type MessageBodyActions = Pick<
+export type MessageBodyActions = Pick<
   WorkspaceModel,
   | 'account'
   | 'canManage'
@@ -50,7 +50,7 @@ type MessageBodyActions = Pick<
   | 'sync'
   | 'refresh'
   | 'setToast'
-> & { websiteUpdates?: ReadonlyMap<string, Message> };
+>;
 
 function submittedQuestionOptions(message: Message, messages: readonly Message[]) {
   const marker = message.metadata?.questionAnswer;
@@ -97,6 +97,7 @@ export function ChatMessageBody({
   streaming,
   current,
   actions,
+  latestWebsiteUpdate,
   openWebsiteProject,
 }: {
   message: Message;
@@ -105,6 +106,7 @@ export function ChatMessageBody({
   streaming: boolean;
   current: () => boolean;
   actions: MessageBodyActions;
+  latestWebsiteUpdate?: Message;
   openWebsiteProject?: OpenWebsiteProject;
 }) {
   const {
@@ -164,11 +166,7 @@ export function ChatMessageBody({
           }}
         />
       ) : m.kind === 'website_project' ? (
-        <WebsiteProjectCard
-          message={m}
-          latest={actions.websiteUpdates?.get(m.id)}
-          onOpen={openWebsiteProject}
-        />
+        <WebsiteProjectCard message={m} latest={latestWebsiteUpdate} onOpen={openWebsiteProject} />
       ) : m.kind === 'creation_preview' ? (
         <CreationDraftCard
           message={m}

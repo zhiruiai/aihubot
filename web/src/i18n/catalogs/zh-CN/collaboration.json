@@ -2,6 +2,7 @@
   "people": "同事",
   "person": "真人成员",
   "members": "群成员",
+  "ownedBotByline": "{{name}}的 Bot",
   "botOwner": "归属 · {{name}}",
   "botWorkspaceOwner": "所属空间拥有者 · {{name}}",
   "followUpTitle": "群聊跟进",

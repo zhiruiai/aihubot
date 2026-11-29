@@ -192,6 +192,7 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
         )}
         <ChatMessages
           {...model}
+          people={group.people?.members}
           starter={
             <ChatStarter
               lead={model.lead}

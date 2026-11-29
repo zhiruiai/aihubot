@@ -9,15 +9,14 @@ use axum::{
 use serde_json::{Value, json};
 use tokio_stream::wrappers::ReceiverStream;
 
-#[derive(serde::Serialize, sqlx::FromRow)]
-#[serde(rename_all = "camelCase")]
+#[derive(sqlx::FromRow)]
 struct ConversationSummary {
     id: String,
     title: String,
     is_group: bool,
     updated_at: String,
-    #[sqlx(skip)]
-    has_other_people: bool,
+    bot_color: Option<String>,
+    bot_avatar: Option<String>,
 }
 
 pub async fn conversations(
@@ -29,7 +28,7 @@ pub async fn conversations(
     let store = grant.store(&state).await?;
     // Match the sidebar's target: a one-Bot chat uses its Bot's roster entry.
     // Human direct chats are already returned by the collaboration memberships API.
-    let mut conversations = sqlx::query_as::<_, ConversationSummary>(
+    let rows = sqlx::query_as::<_, ConversationSummary>(
         "WITH sidebar AS (
              SELECT json_extract(entry.value,'$.target.kind') AS kind,
                     json_extract(entry.value,'$.target.id') AS target_id
@@ -39,27 +38,46 @@ pub async fn conversations(
              SELECT id, COALESCE(json_extract(data,'$.title'),'') AS title,
                     COALESCE(json_extract(data,'$.isGroup'),0) AS is_group,
                     COALESCE(json_extract(data,'$.updatedAt'),'') AS updated_at,
+                    json_extract(data,'$.agentIds[0]') AS first_agent,
                     CASE WHEN json_extract(data,'$.isGroup') IS NOT 1
                          AND json_array_length(data,'$.agentIds') = 1
                          THEN json_extract(data,'$.agentIds[0]') END AS bot_id
              FROM conversations WHERE json_extract(data,'$.isHumanDirect') IS NOT 1
          )
-         SELECT id,title,is_group,updated_at FROM chats
+         SELECT chats.id,title,is_group,updated_at,
+                json_extract(a.data,'$.color') AS bot_color,
+                json_extract(a.data,'$.avatar') AS bot_avatar
+         FROM chats LEFT JOIN agents a ON a.id=chats.first_agent
          WHERE NOT EXISTS (
              SELECT 1 FROM sidebar
              WHERE kind=(CASE WHEN chats.bot_id IS NULL THEN 'conversation' ELSE 'bot' END)
                    AND target_id=COALESCE(chats.bot_id,chats.id)
          )
-         ORDER BY julianday(updated_at) DESC,id LIMIT 200",
+         ORDER BY julianday(updated_at) DESC,chats.id LIMIT 200",
     )
     .bind(format!("user:{}", grant.user_id))
     .fetch_all(&store.pool)
     .await?;
-    let with_other_people =
-        super::collaboration::conversations_with_other_people(&state, &grant).await?;
-    for chat in &mut conversations {
-        chat.has_other_people = with_other_people.contains(&chat.id);
-    }
+    let mut room_previews =
+        super::collaboration::navigation::workspace_people(&state, &grant).await?;
+    let conversations: Vec<_> = rows
+        .into_iter()
+        .map(|chat| {
+            let names = room_previews.remove(&chat.id);
+            let bot = chat
+                .bot_avatar
+                .map(|avatar| json!({"avatar": avatar, "color": chat.bot_color}));
+            json!({
+                "id": chat.id,
+                "title": chat.title,
+                "isGroup": chat.is_group,
+                "updatedAt": chat.updated_at,
+                "hasOtherPeople": names.is_some(),
+                "avatarPeople": names.unwrap_or_default(),
+                "avatarBot": bot,
+            })
+        })
+        .collect();
     grant.authorize(&state).await?;
     Ok(Json(json!({ "conversations": conversations })))
 }
@@ -141,15 +159,13 @@ pub async fn bootstrap(
     )
     .await?;
     tx.commit().await?;
-    let with_other_people =
-        super::collaboration::conversations_with_other_people(&state, &grant).await?;
+    let mut room_previews =
+        super::collaboration::navigation::workspace_people(&state, &grant).await?;
     if let Some(conversations) = data["conversations"].as_array_mut() {
         for chat in conversations {
-            chat["hasOtherPeople"] = json!(
-                chat["id"]
-                    .as_str()
-                    .is_some_and(|id| with_other_people.contains(id))
-            );
+            let preview = chat["id"].as_str().and_then(|id| room_previews.remove(id));
+            chat["hasOtherPeople"] = json!(preview.is_some());
+            chat["avatarPeople"] = json!(preview.unwrap_or_default());
         }
     }
     data["computer"] = state

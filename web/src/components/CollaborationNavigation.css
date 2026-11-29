@@ -25,9 +25,12 @@
     display: none;
   }
 }
-.collaboration-conversation {
+.conversation-row.collaboration-conversation {
   color: var(--text);
   text-decoration: none;
+}
+.conversation-row.collaboration-conversation:focus-visible {
+  outline-offset: -2px;
 }
 .collaboration-working {
   color: var(--accent);

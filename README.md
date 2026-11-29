@@ -16,7 +16,7 @@ Private chats with colleagues, group conversations, and Bot chats share the same
 
 ### Review a contract and deliver the Word revision
 
-Sales spots ambiguity in the draft. Delivery confirms a 99% sync threshold, sign-off for each store, and payment of the final 40% within 15 business days after the acceptance form is signed. The Bot returns an editable Word contract with those changes. [Full-size screenshot](docs/demo/hitl-contract.webp)
+Sales spots ambiguity in the draft. Delivery confirms a 99% sync threshold, sign-off for each store, and payment of the final 40% within 15 business days after the acceptance form is signed. The Bot returns an editable Word contract with those changes. [Group chat and members](docs/demo/hitl-contract-room.png) · [Word delivery](docs/demo/hitl-contract.webp)
 
 For the next review, the Bot reminds the assigned colleague in the group. After the colleague confirms five business days for remediation, the Bot delivers a third Word revision. The prior file remains available in the conversation.
 

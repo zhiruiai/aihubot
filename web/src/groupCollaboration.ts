@@ -1,4 +1,10 @@
-import type { Bootstrap, BotAgent, Conversation, Message } from '../../shared/types';
+import type {
+  Bootstrap,
+  BotAgent,
+  Conversation,
+  ConversationCover,
+  Message,
+} from '../../shared/types';
 import { platformApi } from './platform/platformApi';
 import type { VoiceFile } from './voiceMemo';
 
@@ -17,7 +23,7 @@ export interface GroupAccess {
   workspaceId: string;
   conversationId: string;
 }
-export interface JoinedGroup extends GroupAccess {
+export interface JoinedGroup extends GroupAccess, ConversationCover {
   title: string;
   updatedAt?: string;
   isHumanDirect?: boolean;

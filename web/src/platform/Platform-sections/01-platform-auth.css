@@ -215,7 +215,6 @@
 }
 .account-initial {
   --person-avatar-size: 35px;
-  --person-avatar-font-size: 13px;
 }
 .account-person {
   display: flex;

@@ -2,6 +2,7 @@
   "people": "People",
   "person": "Person",
   "members": "Group members",
+  "ownedBotByline": "{{name}}’s Bot",
   "botOwner": "Owner · {{name}}",
   "botWorkspaceOwner": "Workspace owner · {{name}}",
   "followUpTitle": "Group follow-up",

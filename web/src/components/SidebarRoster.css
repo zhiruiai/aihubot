@@ -4,9 +4,6 @@
 .roster-conversation {
   padding-right: 43px;
 }
-.roster-recents .collaboration-conversation {
-  padding-inline-end: 43px;
-}
 .roster-recents .collaboration-conversation,
 .roster-conversation {
   --conversation-type-size: 44px;

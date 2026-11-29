@@ -1,3 +1,5 @@
+#[path = "workspace_support/group_cover.rs"]
+mod group_cover;
 #[path = "workspace_support/human_voice.rs"]
 mod human_voice;
 mod workspace_media_support;
@@ -17,24 +19,6 @@ fn account_cookie(headers: &HeaderMap) -> &str {
         .split(';')
         .next()
         .unwrap()
-}
-
-async fn check_owner_coworker_mark(app: &Fixture, conversation_id: &Value, expected: bool) {
-    let boot = app.bootstrap().await;
-    let path = app.path("/conversations");
-    let (status, index) = app
-        .request("GET", &path, None, false, Some(&app.owner))
-        .await;
-    assert_eq!(status, 200, "{index}");
-    for data in [boot, index] {
-        let chat = data["conversations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|chat| &chat["id"] == conversation_id)
-            .unwrap();
-        assert_eq!(chat["hasOtherPeople"], expected, "{chat}");
-    }
 }
 
 #[tokio::test]
@@ -89,7 +73,7 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
     assert_eq!(status, 200, "{roster}");
     assert_eq!(roster["shared"], true);
     assert_eq!(roster["members"].as_array().unwrap().len(), 1);
-    check_owner_coworker_mark(&app, &group["id"], false).await;
+    group_cover::check_owner(&app, &group["id"], false).await;
     let (status, plain) = app
         .request(
             "POST",
@@ -147,7 +131,7 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
         .await;
     assert_eq!(status, 200, "{accepted}");
     assert_eq!(accepted["conversationId"], group["id"]);
-    check_owner_coworker_mark(&app, &group["id"], true).await;
+    group_cover::check_owner(&app, &group["id"], true).await;
     let (status, memberships) = app
         .request(
             "GET",
@@ -159,7 +143,16 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
         .await;
     assert_eq!(status, 200, "{memberships}");
     assert_eq!(memberships["groups"][0]["conversationId"], group["id"]);
-    assert_eq!(memberships["groups"][0]["hasOtherPeople"], true);
+    let cover = &memberships["groups"][0];
+    assert_eq!(cover["hasOtherPeople"], true);
+    assert_eq!(
+        cover["avatarPeople"],
+        json!(["owner@example.test", "member@example.test"])
+    );
+    assert_eq!(
+        cover["avatarBot"],
+        json!({"avatar":boot["agents"][0]["avatar"],"color":boot["agents"][0]["color"]})
+    );
     assert_eq!(
         app.request(
             "GET",
@@ -333,7 +326,7 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
         .0,
         200
     );
-    check_owner_coworker_mark(&app, &group["id"], false).await;
+    group_cover::check_owner(&app, &group["id"], false).await;
     assert_eq!(
         app.request(
             "GET",
@@ -352,6 +345,7 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
             .0,
         404
     );
+    group_cover::check_removed_member(&app, &group["id"]).await;
     app.close().await;
 }
 

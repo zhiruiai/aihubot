@@ -21,7 +21,7 @@ import {
 import { Avatar, GroupAvatar } from './Avatar';
 import { CollaborationConversationLink } from './CollaborationNavigation';
 import { ConversationSidebarEmpty } from './ConversationSidebarFilters';
-import { ConversationHumanMark, ConversationTypeAvatar } from './ConversationTypeAvatar';
+import { ConversationTypeAvatar } from './ConversationTypeAvatar';
 import { PrimaryBotEntry, primaryBotSummary } from './PrimaryBotEntry';
 import './SidebarRoster.css';
 import { RosterActions } from './roster/RosterActions';
@@ -80,6 +80,7 @@ export function SidebarRosterList(props: ListProps) {
     const messages = conversationMessages.get(conversation.id) || [];
     const working = !conversation.isHumanDirect && props.working(conversation.id);
     const activity = conversationAvatarActivity(messages, working, actor, data.runningRequests);
+    const coverBotActive = !activity.agentId || activity.agentId === agents[0]?.id;
     const waiting = activity.motion === 'attention';
     const status = waiting
       ? uiText('collaboration:sidebarBotWaiting')
@@ -142,8 +143,16 @@ export function SidebarRosterList(props: ListProps) {
           onClick={() => props.onOpen(conversation)}
         >
           <span className="conversation-avatar">
-            {kind === 'direct' ? (
-              <ConversationTypeAvatar kind={kind} title={conversation.title} />
+            {kind === 'direct' || kind === 'human-group' ? (
+              <ConversationTypeAvatar
+                kind={kind}
+                title={conversation.title}
+                visualId={conversation.id}
+                avatarPeople={conversation.avatarPeople}
+                avatarBot={agents[0]}
+                motion={coverBotActive ? activity.motion : undefined}
+                sustain={working && coverBotActive}
+              />
             ) : conversation.isGroup && agents.length ? (
               <GroupAvatar
                 agents={agents}
@@ -157,7 +166,6 @@ export function SidebarRosterList(props: ListProps) {
             ) : (
               <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
             )}
-            <ConversationHumanMark kind={kind} />
             {working && !waiting && <span className="status-dot working" />}
           </span>
           <span className="conversation-copy">

@@ -1,3 +1,4 @@
+import type { ConversationCover } from '../../../shared/types';
 import { BookUser, Link2, Users } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { conversationTime, timestamp } from '../dates';
@@ -10,7 +11,8 @@ import {
   type ConversationKind,
   type JoinedGroup,
 } from '../groupCollaboration';
-import { uiText } from '../i18n';
+import { currentLanguage, uiText } from '../i18n';
+import { personDisplayName } from '../personAvatarIdentity';
 import { ConversationRouteLink } from '../platform/conversationRoutes';
 import { platformApi, PlatformApiError, workspacePath } from '../platform/platformApi';
 import { matchesConversationSidebarView } from '../sidebarRoster';
@@ -19,7 +21,7 @@ import {
   ConversationSidebarEmpty,
   type ConversationSidebarView,
 } from './ConversationSidebarFilters';
-import { ConversationHumanMark, ConversationTypeAvatar } from './ConversationTypeAvatar';
+import { ConversationTypeAvatar } from './ConversationTypeAvatar';
 import { ConversationSidebarShortcuts, type SidebarRailItem } from './SidebarRailMenu';
 import { Dialog, IconButton } from './UI';
 import './CollaborationNavigation.css';
@@ -106,7 +108,7 @@ export function GroupMembersButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-type WorkspaceConversation = {
+type WorkspaceConversation = ConversationCover & {
   id: string;
   title: string;
   isGroup: boolean;
@@ -163,6 +165,8 @@ export function CollaborationConversationLink({
 function joinedLink(group: JoinedGroup): ConversationLinkProps {
   return {
     href: groupPath(group),
+    avatarPeople: group.avatarPeople,
+    avatarBot: group.avatarBot,
     visualId: group.conversationId,
     title: group.title,
     time: group.updatedAt,
@@ -222,6 +226,8 @@ export function CollaborationConversations({
           ? currentPath
           : `${workspacePath(homeWorkspaceId)}?conversation=${encodeURIComponent(conversation.id)}`,
         visualId: conversation.id,
+        avatarPeople: conversation.avatarPeople,
+        avatarBot: conversation.avatarBot,
         title: conversation.title,
         time: conversation.updatedAt,
         kind: conversationKind(conversation),
@@ -327,7 +333,7 @@ function useNavigationRows<T>(
   };
 }
 
-type ConversationLinkProps = {
+type ConversationLinkProps = ConversationCover & {
   href: string;
   visualId: string;
   title: string;
@@ -341,6 +347,8 @@ type ConversationLinkProps = {
 function ConversationLink({
   href,
   visualId,
+  avatarPeople,
+  avatarBot,
   title,
   time,
   kind,
@@ -349,26 +357,38 @@ function ConversationLink({
   onNavigate,
 }: ConversationLinkProps) {
   const label = uiText(conversationKindLabel[kind]);
+  const members =
+    kind === 'human-group' && avatarPeople?.length
+      ? new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(
+          avatarPeople.map(personDisplayName),
+        )
+      : '';
   return (
     <ConversationRouteLink
       className={`conversation-row collaboration-conversation${selected ? ' selected' : ''}`}
       href={href}
       title={`${title} · ${label}`}
+      aria-label={`${title} · ${label}`}
       data-conversation-kind={kind}
       aria-current={selected ? 'page' : undefined}
       onNavigate={onNavigate}
     >
       <span className="conversation-avatar">
-        <ConversationTypeAvatar kind={kind} title={title} visualId={visualId} />
-        <ConversationHumanMark kind={kind} />
+        <ConversationTypeAvatar
+          kind={kind}
+          title={title}
+          visualId={visualId}
+          avatarPeople={avatarPeople}
+          avatarBot={avatarBot}
+        />
       </span>
       <span className="conversation-copy">
         <span className="conversation-heading">
-          <span title={title}>{title}</span>
+          <span>{title}</span>
           {time && <time dateTime={time}>{conversationTime(time)}</time>}
         </span>
         <span className="conversation-preview">
-          {label}
+          {members || label}
           {working && (
             <span className="collaboration-working">
               {' '}

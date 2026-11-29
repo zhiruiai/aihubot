@@ -125,3 +125,21 @@
     animation: none;
   }
 }
+
+.message-stack[data-people-chat] .message-avatar {
+  align-self: flex-start;
+  padding: 0;
+}
+.message-stack[data-people-chat] .message-author {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  margin: 0 0 4px 2px;
+  overflow-wrap: anywhere;
+}
+.message-author > small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}

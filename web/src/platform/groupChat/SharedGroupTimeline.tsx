@@ -23,6 +23,7 @@ import { chatMessageText } from '../../i18n/serviceText';
 import { historicalAuthor, removedAuthor } from '../../messageAuthors';
 import { messageVoiceMemo, messageVoiceRecording, voiceMemoTime } from '../../voiceMemo';
 import { ChatMessageAvatar, ChatWorkingAvatar } from '../../workspace/ChatAvatar';
+import { ChatMessageAuthorView } from '../../workspace/ChatMessageAuthorView';
 import '../../components/MessageActions.css';
 import '../../workspace/ChatMessages.css';
 import './SharedGroupTimeline.css';
@@ -122,7 +123,7 @@ export function SharedGroupTimeline({
         atEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       }}
     >
-      <div className="message-stack">
+      <div className="message-stack" data-people-chat="">
         {!timeline.rows.length && !working && (
           <p className="conversation-start">
             <span>{uiText('collaboration:noMessages')}</span>
@@ -154,8 +155,11 @@ export function SharedGroupTimeline({
               );
             const isBot = message.role === 'assistant';
             const author = historicalAuthor(message);
+            const memberBot = isBot
+              ? agents.find((item) => item.id === message.agentId)
+              : undefined;
             const bot = isBot
-              ? agents.find((item) => item.id === message.agentId) ||
+              ? memberBot ||
                 (author && { ...author, avatarImageId: null }) ||
                 (message.agentId ? removedAuthor(message.agentId) : undefined)
               : undefined;
@@ -166,6 +170,8 @@ export function SharedGroupTimeline({
               ? bot?.name || 'Bot'
               : person?.name || author?.name || uiText('collaboration:person');
             const mine = !isBot && message.userId === userId;
+            const showAuthor =
+              !snapshot.conversation.isHumanDirect && !mine && !groupedWithPrevious;
             const fileId =
               typeof message.metadata?.fileId === 'string' ? message.metadata.fileId : undefined;
             const filename = String(message.metadata?.name || message.content || '');
@@ -191,12 +197,27 @@ export function SharedGroupTimeline({
                       actor={actor}
                       streaming={streaming}
                       active={working && activeAvatars.has(message.id)}
-                      grouped={groupedWithNext}
+                      grouped={groupedWithPrevious && message !== activeMessage}
                       teammate={isBot ? undefined : name}
                     />
                   )}
                   <div className="message-content">
-                    {!mine && !groupedWithPrevious && <div className="message-author">{name}</div>}
+                    {showAuthor &&
+                      (isBot ? (
+                        <ChatMessageAuthorView
+                          name={name}
+                          color={bot?.color}
+                          showBot={!!memberBot || !message.agentId}
+                          ownerName={
+                            memberBot?.ownership?.source === 'recorded'
+                              ? memberBot.ownership.name
+                              : undefined
+                          }
+                          removed={!!message.agentId && !memberBot && !!author}
+                        />
+                      ) : (
+                        <div className="message-author">{name}</div>
+                      ))}
                     {mentioned && (
                       <span className="shared-group-mention-mark">
                         {uiText('collaboration:mentionedYou')}

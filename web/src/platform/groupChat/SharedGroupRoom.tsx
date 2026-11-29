@@ -5,10 +5,7 @@ import { fileBase64 } from '../../api';
 import { conversationAvatarActivity } from '../../avatarActivity';
 import { GroupAvatar } from '../../components/Avatar';
 import { ConversationDetailsPane, ConversationHeader } from '../../components/ConversationHeader';
-import {
-  ConversationHumanMark,
-  ConversationTypeAvatar,
-} from '../../components/ConversationTypeAvatar';
+import { ConversationTypeAvatar } from '../../components/ConversationTypeAvatar';
 import { GroupPeopleDialog } from '../../components/GroupPeopleDialog';
 import { useVoiceRecording } from '../../components/VoiceRecordingControls';
 import { GroupMembersButton } from '../../components/CollaborationNavigation';
@@ -180,9 +177,21 @@ export function SharedGroupRoom({
   const memberAction = snapshot && !direct ? () => setPeople(true) : undefined;
   function avatar(size: number, animate = false) {
     if (!snapshot || !kind) return;
+    const coverBotActive =
+      animate && (!botActivity?.agentId || botActivity.agentId === snapshot.agents[0]?.id);
     return (
       <span className="conversation-identity-avatar">
-        {snapshot.agents.length ? (
+        {kind === 'human-group' || kind === 'direct' ? (
+          <ConversationTypeAvatar
+            kind={kind}
+            title={snapshot.conversation.title}
+            visualId={snapshot.conversation.id}
+            avatarPeople={snapshot.members.map((member) => member.name)}
+            avatarBot={snapshot.agents[0]}
+            motion={coverBotActive ? botActivity?.motion : undefined}
+            sustain={coverBotActive && botWorking}
+          />
+        ) : snapshot.agents.length ? (
           <GroupAvatar
             agents={snapshot.agents}
             size={size}
@@ -197,7 +206,6 @@ export function SharedGroupRoom({
             visualId={snapshot.conversation.id}
           />
         )}
-        <ConversationHumanMark kind={kind} />
       </span>
     );
   }

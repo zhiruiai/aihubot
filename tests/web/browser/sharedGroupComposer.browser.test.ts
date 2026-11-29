@@ -20,7 +20,7 @@ const fixture = `
   ];
   const agents = [
     { id: 'delivery', name: 'Delivery bot', status: 'idle' },
-    { id: 'review', name: 'Review bot', status: 'idle' },
+    { id: 'review', name: 'Review bot', status: 'idle', ownership: { userId: 'person', name: 'Zoe · Sales', source: 'recorded' } },
   ];
   const message = { id: 'bot-original', conversationId: 'conversation', role: 'assistant', agentId: 'review',
     kind: 'text', content: 'First note', createdAt: '2026-11-12T02:00:00.000Z', status: 'done' };
@@ -28,17 +28,31 @@ const fixture = `
     ...message, id: 'bot-follow-up', content: 'Second note', createdAt: '2026-11-12T02:01:00.000Z',
   }, {
     ...message, id: 'human-reply', role: 'user', agentId: 'review', userId: 'person', content: 'Acknowledged.',
-    createdAt: '2026-11-12T02:02:00.000Z',
+    createdAt: '2026-11-12T02:02:00.000Z', metadata: { author: { name: 'Earlier name' } },
     replyTo: { id: message.id, author: 'Review bot', content: message.content },
   }, {
     ...message, id: 'my-reply', role: 'user', agentId: undefined, userId: 'you', content: 'Sent from this account.',
     createdAt: '2026-11-12T02:03:00.000Z',
   }, { ...message, id: 'website-project', kind: 'website_project', content: 'Draft website',
-    createdAt: '2026-11-12T02:04:00.000Z' }];
+    createdAt: '2026-11-12T02:04:00.000Z' }, {
+    ...message, id: 'ex-member', role: 'user', userId: 'departed', content: 'Saved before leaving',
+    metadata: { author: { name: 'Mira' } }, createdAt: '2026-11-12T02:05:00.000Z',
+  }, {
+    ...message, id: 'former-bot', agentId: 'archived-bot', content: 'Archived review',
+    metadata: { author: { name: 'Old reviewer' } }, createdAt: '2026-11-12T02:06:00.000Z',
+  }];
   function Fixture() {
     const [reply, setReply] = useState();
+    const running = location.search === '?running';
+    const direct = location.pathname === '/direct';
+    const snapshot = {
+      conversation: { isHumanDirect: direct }, agents: direct ? [] : agents, members,
+      messages: direct ? messages.filter((entry) => entry.id === 'human-reply' || entry.id === 'my-reply')
+        : running ? [message, { ...messages[1], status: 'running' }] : messages,
+      runningRequests: running ? [{ conversationId: group.conversationId }] : [],
+    };
     return <main className="app-shell mobile-chat-open"><section className="chat-panel shared-group-chat">
-      <SharedGroupTimeline group={group} userId="you" timelineId="fixture" snapshot={{ agents, members, messages }}
+      <SharedGroupTimeline group={group} userId="you" timelineId="fixture" snapshot={snapshot}
         onOpenWebsite={() => {}} onForwarded={() => {}} onReply={setReply} />
       <SharedGroupComposer userId="you" agents={agents} members={members} busy={false} reply={reply}
         humanDirect={location.pathname === '/direct'}
@@ -133,11 +147,20 @@ test(
     const followUp = page.locator('article').filter({ hasText: 'Second note' });
     const human = page.locator('article').filter({ hasText: 'Acknowledged.' });
     const own = page.locator('article').filter({ hasText: 'Sent from this account.' });
-    assert.equal(await original.locator('.message-author').textContent(), 'Review bot');
-    assert.equal(await original.locator('.message-avatar .avatar, time').count(), 0);
+    assert.equal(await original.locator('.message-author > span').textContent(), 'Review bot');
+    assert.equal(await original.locator('.message-author > small').textContent(), 'Zoe’s Bot');
+    assert.equal(await original.locator('.message-avatar .avatar').count(), 1);
+    assert.equal(await original.locator('time').count(), 0);
     assert.equal(await followUp.locator('.message-author').count(), 0);
-    assert.equal(await followUp.locator('.message-avatar .avatar, time').count(), 2);
-    assert.equal(await human.locator('.message-avatar .group-person-initial').textContent(), 'Z');
+    assert.equal(await followUp.locator('.message-avatar .avatar').count(), 0);
+    assert.equal(await followUp.locator('time').count(), 1);
+    assert.equal(await human.locator('.message-author').textContent(), 'Zoe');
+    assert.equal(await human.locator('.message-avatar [data-portrait]').count(), 1);
+    const departed = page.getByRole('article', { name: 'Mira', exact: true });
+    assert.equal(await departed.locator('.message-author').textContent(), 'Mira');
+    const archived = page.getByRole('article', { name: 'Old reviewer', exact: true });
+    assert.equal(await archived.locator('.removed-author').textContent(), 'Removed');
+    assert.equal(await archived.locator('.message-author small').count(), 0);
     assert.equal(await own.locator('.message-avatar, .message-author').count(), 0);
     assert.equal(await own.evaluate((row) => row.classList.contains('outgoing')), true);
     assert.equal(await page.locator('.message-date-divider').count(), 1);
@@ -166,8 +189,15 @@ test(
       replyToMessageId: 'website-project',
     });
 
+    await page.goto(`${origin}/?running`);
+    await followUp.locator('.message-avatar .avatar').waitFor();
+    assert.equal(await followUp.locator('.message-author').count(), 0);
+    assert.equal(await followUp.locator('[aria-busy="true"]').count(), 1);
+
     await page.goto(`${origin}/direct`);
     await destination.getByText('Direct message', { exact: true }).waitFor();
     assert.equal(await mention.count(), 0);
+    assert.equal(await human.locator('.message-author').count(), 0);
+    assert.equal(await human.locator('.message-avatar .group-person-initial').count(), 1);
   },
 );

@@ -12,7 +12,7 @@ export function workspaceMessageName(message: Message, own: boolean) {
 export function removedAuthor(id: string): BotAgent {
   return {
     id,
-    name: uiText('common:text_0583e9855b7b'),
+    name: uiText('workspace:text_0583e9855b7b'),
     role: '',
     description: '',
     color: '#a59caa',

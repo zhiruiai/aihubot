@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Message } from '../../../shared/types';
+import type { GroupPerson } from '../groupCollaboration';
 import { activeAvatarMessageIds } from '../avatarActivity';
 import { ChatMessageAvatar, ChatWorkingAvatar } from './ChatAvatar';
 import { MessageActions, type MessagePopup } from '../components/MessageActions';
@@ -25,70 +26,19 @@ import { calendarLabel, messageTime as time } from '../dates';
 import { chatTimeline, currentThreadRun } from '../chatTimeline';
 import { historicalAuthor, removedAuthor } from '../messageAuthors';
 import type { WorkspaceModel } from './types';
-import { ChatMessageBody } from './ChatMessageBody';
+import { ChatMessageBody, type MessageBodyActions } from './ChatMessageBody';
 import { ChatMessageAuthorView } from './ChatMessageAuthorView';
 import { WebResearchCard } from '../components/WebResearchCard';
 import { VoiceCallCard } from '../components/VoiceCallControls';
 import { useWebsiteUpdates } from '../components/WebsiteProjectCard';
 import './ChatMessages.css';
-export function ChatMessages({
-  scrollRef,
-  nearBottom,
-  setUnreadBelow,
-  conversation,
-  sidebar,
-  openRoster,
-  data,
-  openPrimary,
-  messages,
-  lead,
-  starter,
-  clockNow,
-  highlightedMessage,
-  ownMessage,
-  userName,
-  appearance,
-  jumpToMessage,
-  canManage,
-  openTemplates,
-  navigateTemplatePage,
-  navigationScope,
-  account,
-  currentUserId,
-  openCreate,
-  acceptConfirmedTeam,
-  openConversation,
-  sync,
-  refresh,
-  setToast,
-  openApps,
-  openAppProposal,
-  openComputer,
-  copy,
-  beginReply,
-  reactionPicker,
-  setReactionPicker,
-  reactionPending,
-  reactToMessage,
-  sendScope,
-  modal,
-  working,
-  timelineWorking = working,
-  currentWorker,
-  voice,
-  openWebsiteProject,
-  threadRoot,
-  threadReplies,
-  openThread,
-}: Pick<
+type ChatMessagesProps = Pick<
   WorkspaceModel,
   | 'scrollRef'
   | 'nearBottom'
   | 'setUnreadBelow'
-  | 'conversation'
   | 'sidebar'
   | 'openRoster'
-  | 'data'
   | 'openPrimary'
   | 'messages'
   | 'lead'
@@ -98,45 +48,76 @@ export function ChatMessages({
   | 'userName'
   | 'appearance'
   | 'jumpToMessage'
-  | 'canManage'
-  | 'openTemplates'
-  | 'navigateTemplatePage'
-  | 'navigationScope'
-  | 'account'
-  | 'currentUserId'
-  | 'openCreate'
-  | 'acceptConfirmedTeam'
-  | 'openConversation'
-  | 'sync'
-  | 'refresh'
-  | 'setToast'
-  | 'openApps'
-  | 'openAppProposal'
-  | 'openComputer'
   | 'copy'
   | 'beginReply'
   | 'reactionPicker'
   | 'setReactionPicker'
   | 'reactionPending'
   | 'reactToMessage'
-  | 'sendScope'
-  | 'modal'
   | 'working'
   | 'currentWorker'
-  | 'voice'
-> & {
-  starter: ReactNode;
-  openWebsiteProject?: OpenWebsiteProject;
-  threadRoot?: Message;
-  threadReplies?: ReadonlyMap<string, number>;
-  openThread?: (message: Message) => void;
-  timelineWorking?: boolean;
-}) {
+> &
+  MessageBodyActions & {
+    starter: ReactNode;
+    people?: GroupPerson[];
+    openWebsiteProject?: OpenWebsiteProject;
+    threadRoot?: Message;
+    threadReplies?: ReadonlyMap<string, number>;
+    openThread?: (message: Message) => void;
+    timelineWorking?: boolean;
+  };
+
+export function ChatMessages(props: ChatMessagesProps) {
+  const {
+    scrollRef,
+    nearBottom,
+    setUnreadBelow,
+    conversation,
+    sidebar,
+    openRoster,
+    data,
+    openPrimary,
+    messages,
+    lead,
+    starter,
+    people,
+    clockNow,
+    highlightedMessage,
+    ownMessage,
+    userName,
+    appearance,
+    jumpToMessage,
+    canManage,
+    navigationScope,
+    currentUserId,
+    copy,
+    beginReply,
+    reactionPicker,
+    setReactionPicker,
+    reactionPending,
+    reactToMessage,
+    sendScope,
+    modal,
+    working,
+    timelineWorking = working,
+    currentWorker,
+    voice,
+    openWebsiteProject,
+    threadRoot,
+    threadReplies,
+    openThread,
+  } = props;
   const scope = `${navigationScope}:${conversation?.id || ''}:${threadRoot?.id || ''}`;
   const timeline = useMemo(
     () => chatTimeline(messages, timelineWorking),
     [messages, timelineWorking],
   );
+  const memberNames = useMemo(
+    () => new Map(people?.map((person) => [person.userId, person.name])),
+    [people],
+  );
+  const peopleChat =
+    !!conversation?.isGroup && (people ? people.length > 1 : !!conversation.hasOtherPeople);
   const actor = { userId: currentUserId, isOwner: canManage };
   const run = currentThreadRun(data.runningRequests, conversation?.id, threadRoot?.id);
   const requester = run?.activity && messages.find((item) => item.id === run.requester?.messageId);
@@ -145,29 +126,7 @@ export function ChatMessages({
     () => new Map(data.agents.map((agent) => [agent.id, agent])),
     [data.agents],
   );
-  const bodyActions = {
-    account,
-    canManage,
-    conversation,
-    currentUserId,
-    data,
-    navigationScope,
-    openCreate,
-    openAppProposal,
-    openTemplates,
-    navigateTemplatePage,
-    acceptConfirmedTeam,
-    openConversation,
-    openApps,
-    openComputer,
-    sendScope,
-    sync,
-    refresh,
-    setToast,
-    websiteUpdates: useWebsiteUpdates(data.messages, conversation?.id),
-    modal,
-    voice,
-  };
+  const websiteUpdates = useWebsiteUpdates(data.messages, conversation?.id);
   const [more, setMore] = useState<{ id: string; scope: string } | null>(null);
   const ticket = sendScope.ticket();
   const surface = useRef({ scope, modal });
@@ -246,7 +205,7 @@ export function ChatMessages({
             <span>{uiText('workspace:text_883d20aab406')}</span>
           </div>
         )}
-        <div className="message-stack">
+        <div className="message-stack" data-people-chat={peopleChat ? '' : undefined}>
           {!conversation && sidebar.total > 0 && sidebar.visible.length === 0 ? (
             <HiddenRosterEmpty onOpen={() => openRoster({ kind: 'hidden' })} />
           ) : !conversation && data.primaryBot?.available && !data.primaryBot.agentId ? (
@@ -264,11 +223,17 @@ export function ChatMessages({
                 streaming,
               }) => {
                 const liveAgent = m.agentId ? agentsById.get(m.agentId) : undefined;
+                const archivedAuthor = !liveAgent ? historicalAuthor(m) : undefined;
                 const agent =
-                  liveAgent || historicalAuthor(m) || (m.agentId ? removedAuthor(m.agentId) : lead);
+                  liveAgent || archivedAuthor || (m.agentId ? removedAuthor(m.agentId) : lead);
                 const dateDivider = startsDay ? (
                   <div className="message-date-divider">{calendarLabel(m.createdAt, clockNow)}</div>
                 ) : null;
+                const teammate =
+                  m.role === 'user' && !ownMessage(m)
+                    ? (m.userId && memberNames.get(m.userId)) || userName(m)
+                    : undefined;
+                const active = timelineWorking && activeAvatars.has(m.id);
                 const highlight = highlightedMessage === m.id ? 'message-highlighted' : '';
                 const replyCount = !threadRoot ? threadReplies?.get(m.id) || 0 : 0;
                 if (webResearch)
@@ -363,9 +328,13 @@ export function ChatMessages({
                         agent={agent}
                         actor={actor}
                         streaming={streaming}
-                        active={timelineWorking && activeAvatars.has(m.id)}
-                        grouped={groupedWithNext}
-                        teammate={m.role === 'user' && !ownMessage(m) ? userName(m) : undefined}
+                        active={active}
+                        grouped={
+                          peopleChat
+                            ? groupedWithPrevious && !(active && m.status === 'running')
+                            : groupedWithNext
+                        }
+                        teammate={teammate}
                       />
                       <div
                         className="message-content"
@@ -389,8 +358,8 @@ export function ChatMessages({
                             : undefined
                         }
                       >
-                        {!groupedWithPrevious && m.role === 'user' && !ownMessage(m) && (
-                          <div className="message-author">{userName(m)}</div>
+                        {!groupedWithPrevious && teammate && (
+                          <div className="message-author">{teammate}</div>
                         )}
                         {!groupedWithPrevious &&
                           m.role === 'assistant' &&
@@ -398,7 +367,13 @@ export function ChatMessages({
                             <ChatMessageAuthorView
                               name={agent?.name}
                               color={agent?.color}
-                              removed={!!m.agentId && !liveAgent}
+                              showBot={peopleChat && !!liveAgent}
+                              ownerName={
+                                liveAgent?.ownerUserId
+                                  ? memberNames.get(liveAgent.ownerUserId)
+                                  : undefined
+                              }
+                              removed={!!m.agentId && !!archivedAuthor}
                             />
                           )}
                         {m.role === 'assistant' &&
@@ -420,7 +395,8 @@ export function ChatMessages({
                           liveAgent={liveAgent}
                           streaming={streaming}
                           current={current}
-                          actions={bodyActions}
+                          actions={props}
+                          latestWebsiteUpdate={websiteUpdates.get(m.id)}
                           openWebsiteProject={openWebsiteProject}
                         />
                         <ChatMentionStatus message={m} agents={data.agents} />

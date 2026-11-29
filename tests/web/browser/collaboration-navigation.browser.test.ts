@@ -10,13 +10,17 @@ const group = (conversationId: string, title: string) => ({
   title,
   updatedAt: '2026-11-25T12:00:00Z',
 });
-const contract = group('33333333-3333-4333-8333-333333333333', 'Contract review');
+const cover = {
+  avatarPeople: ['Test Owner', 'Dana Collins'],
+  avatarBot: { color: '#27967c', avatar: 'leaf' },
+};
+const contract = { ...group('33333333-3333-4333-8333-333333333333', 'Contract review'), ...cover };
 const budget = group('44444444-4444-4444-8444-444444444444', 'Budget review');
 const direct = {
   ...group('55555555-5555-4555-8555-555555555555', 'Dana Collins'),
   isHumanDirect: true,
 };
-const groupPath = ({ workspaceId, conversationId }: typeof contract) =>
+const groupPath = ({ workspaceId, conversationId }: ReturnType<typeof group>) =>
   `/group/${workspaceId}/${conversationId}`;
 
 test(
@@ -73,8 +77,14 @@ test(
               isHumanDirect,
               updatedAt: matched.updatedAt,
             },
-            members: [{ userId: 'owner', name: 'Test Owner', role: 'member' }],
-            agents: [],
+            members: [
+              { userId: 'owner', name: 'Test Owner', role: 'owner' },
+              { userId: 'dana', name: 'Dana Collins', role: 'member' },
+            ],
+            agents:
+              matched === contract
+                ? [{ id: 'writer', name: 'Contract writer', ...cover.avatarBot }]
+                : [],
             messages: [],
             canManage: false,
             shared: true,
@@ -127,6 +137,8 @@ test(
     await page.getByRole('menuitemradio', { name: 'All', exact: true }).click();
     const contractLink = sidebar.getByRole('link', { name: /Contract review/ });
     await contractLink.waitFor();
+    await contractLink.locator('.conversation-member-back .group-person-initial').waitFor();
+    await contractLink.locator('.conversation-member-front .avatar').waitFor();
     await list.evaluate((element) => (element.scrollTop = 160));
     const previousScroll = await scroll();
     assert.ok(previousScroll > 0);
@@ -136,11 +148,27 @@ test(
     await contractLink.press('Enter');
     await page.waitForURL(origin + groupPath(contract));
     await heading(contract.title).waitFor();
+    const roomCover = page.locator('.shared-group-chat .chat-header .conversation-member-pair');
+    await roomCover.locator('.conversation-member-front .avatar').waitFor();
+    assert.equal(
+      await roomCover.locator('.group-person-initial').getAttribute('data-person-tone'),
+      await contractLink.locator('.group-person-initial').getAttribute('data-person-tone'),
+    );
     assert.equal(await witness(), firstDocument, 'opening an invited chat preserves the document');
     assert.equal(await sidebarWitness(), 'same');
     assert.equal(await scroll(), previousScroll, 'the first room switch preserves list scroll');
     assert.equal(await sidebar.getAttribute('data-sidebar-collapsed'), 'true');
     await sidebar.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+    await contractLink.hover();
+    assert.equal(
+      await contractLink.locator('.conversation-preview').innerText(),
+      'Test Owner, Dana Collins',
+    );
+    assert.equal(
+      await contractLink.evaluate((link) => getComputedStyle(link).textDecorationLine),
+      'none',
+      'hover keeps the room name, avatar and timestamp free of link underlines',
+    );
     await details.waitFor();
     await hideDetails.click();
     await details.waitFor({ state: 'detached' });

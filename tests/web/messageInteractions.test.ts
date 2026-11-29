@@ -259,8 +259,20 @@ test('group authors follow the date and actor, and file, approval and status row
     'web/src/workspace/ChatMessages.tsx',
     'ChatMessages',
     {
-      conversation: { id: message.conversationId, isGroup: true, agentIds: ['bot-a', 'bot-b'] },
-      data: { messages, agents: [{ id: 'bot-a', name: 'Synthetic Bot', color: '#123456' }] },
+      conversation: {
+        id: message.conversationId,
+        isGroup: true,
+        hasOtherPeople: true,
+        agentIds: ['bot-a', 'bot-b'],
+      },
+      people: [
+        { userId: 'actor', name: 'Erin · Delivery', role: 'owner' },
+        { userId: 'peer', name: 'Renamed teammate', role: 'member' },
+      ],
+      data: {
+        messages,
+        agents: [{ id: 'bot-a', name: 'Reviewer', color: '#123456', ownerUserId: 'actor' }],
+      },
       messages,
       navigationScope: 'actor:workspace',
       ownMessage: () => false,
@@ -283,7 +295,10 @@ test('group authors follow the date and actor, and file, approval and status row
   try {
     await ui.flush();
     const authors = all(ui.tree, (node) => node.props?.className === 'message-author').map(text);
-    assert.deepEqual(authors, ['Synthetic Bot', 'Synthetic Bot', 'Synthetic teammate']);
+    assert.deepEqual(authors, ['ReviewerErin’s Bot', 'ReviewerErin’s Bot', 'Renamed teammate']);
+    const avatars = all(ui.tree, (node) => node.type?.name === 'ChatMessageAvatar');
+    assert.equal(avatars.find((node) => node.props.message.id === 'next')?.props.grouped, false);
+    assert.equal(avatars.find((node) => node.props.message.id === 'approval')?.props.grouped, true);
     const action = (id: string) =>
       all(
         ui.tree,

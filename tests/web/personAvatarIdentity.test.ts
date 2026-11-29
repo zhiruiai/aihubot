@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { personAvatarIdentity } from '../../web/src/personAvatarIdentity';
+import { personAvatarIdentity, personDisplayName } from '../../web/src/personAvatarIdentity';
 
-test('personal avatars keep the full-name identity across role annotations', () => {
-  assert.equal(personAvatarIdentity('周岚 · 销售').monogram, '周岚');
-  assert.deepEqual(personAvatarIdentity(' 周岚 · 销售 '), personAvatarIdentity('周岚'));
-  assert.deepEqual(personAvatarIdentity('陆衡 • 交付'), personAvatarIdentity('陆衡'));
-  assert.equal(personAvatarIdentity('Marie Curie').monogram, 'MC');
-  assert.equal(personAvatarIdentity('阿·卜').monogram, '阿卜');
+test('roster names preserve case and unspaced middle dots while hiding role annotations', () => {
+  assert.equal(personDisplayName('  Mei Chen · Sales '), 'Mei Chen');
+  assert.equal(personDisplayName('阿·卜'), '阿·卜');
+  assert.equal(personDisplayName('   '), '');
 });
 
-test('personal monograms handle graphemes across scripts and blank names', () => {
+test('a contact keeps the same portrait across role annotations, casing and Unicode forms', () => {
+  assert.deepEqual(personAvatarIdentity(' 周岚 · 销售 '), personAvatarIdentity('周岚'));
+  assert.deepEqual(personAvatarIdentity('陆衡 • 交付'), personAvatarIdentity('陆衡'));
   assert.deepEqual(
-    personAvatarIdentity('E\u0301lodie Martin'),
-    personAvatarIdentity('Élodie Martin'),
+    personAvatarIdentity(' E\u0301lodie   Martin ｜ Design '),
+    personAvatarIdentity('élodie martin'),
   );
-  assert.equal(personAvatarIdentity('E\u0301lodie Martin').monogram, 'ÉM');
-  assert.equal(personAvatarIdentity('김하늘').monogram, '김하');
-  assert.equal(personAvatarIdentity('Ava').monogram, 'A');
-  assert.equal(personAvatarIdentity('🙂').monogram, '');
+  assert.notDeepEqual(personAvatarIdentity('阿·卜'), personAvatarIdentity('阿'));
+});
+
+test('portraits use the full name, including names with shared initials and emoji names', () => {
+  assert.notDeepEqual(personAvatarIdentity('周岚'), personAvatarIdentity('周清'));
+  assert.notDeepEqual(personAvatarIdentity('Ava Moore'), personAvatarIdentity('Anna Moore'));
+  assert.ok(personAvatarIdentity('🌻').portrait);
+  assert.ok(personAvatarIdentity('김하늘').portrait);
+  assert.equal(personAvatarIdentity('  ').portrait, null);
 });

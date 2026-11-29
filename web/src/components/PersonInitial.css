@@ -1,43 +1,61 @@
 .group-person-initial {
-  --person-fill: light-dark(#e8edf2, #2b3946);
-  --person-ink: light-dark(#294457, #d7e5ed);
+  --person-paper: light-dark(#d4e6e8, #b6cfd2);
+  --person-face: #739ea5;
+  --person-hair: #254550;
+  --person-shoulder: #396879;
   display: inline-grid;
   place-items: center;
   flex: none;
   width: var(--person-avatar-size, 32px);
   height: var(--person-avatar-size, 32px);
+  overflow: hidden;
   border-radius: 50%;
-  background: var(--person-fill);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--person-ink) 8%, transparent);
-  color: var(--person-ink);
-  font-size: var(--person-avatar-font-size, 12px);
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  white-space: nowrap;
+  background: var(--person-paper);
+  color: var(--person-hair);
+}
+
+.group-person-initial > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.group-person-initial > .person-unknown {
+  width: 54%;
+  height: 54%;
 }
 
 .group-person-initial[data-person-tone='indigo'] {
-  --person-fill: light-dark(#e9edf8, #323a54);
-  --person-ink: light-dark(#3a4c7b, #dce4fd);
+  --person-paper: light-dark(#e0e6f5, #c2cde4);
+  --person-face: #899bc4;
+  --person-hair: #373e60;
+  --person-shoulder: #53638a;
 }
 
 .group-person-initial[data-person-tone='moss'] {
-  --person-fill: light-dark(#e6f0ea, #2d4038);
-  --person-ink: light-dark(#2e5546, #cfebdb);
+  --person-paper: light-dark(#dce9db, #c4d7c2);
+  --person-face: #8ba78f;
+  --person-hair: #304a40;
+  --person-shoulder: #52775e;
 }
 
 .group-person-initial[data-person-tone='plum'] {
-  --person-fill: light-dark(#eee9f5, #42364f);
-  --person-ink: light-dark(#5b4273, #e8daf6);
+  --person-paper: light-dark(#eee0e8, #dac6d3);
+  --person-face: #b38d9f;
+  --person-hair: #51354c;
+  --person-shoulder: #7e546f;
 }
 
 .group-person-initial[data-person-tone='sand'] {
-  --person-fill: light-dark(#f2ebdf, #45392c);
-  --person-ink: light-dark(#674c2f, #f2dfc4);
+  --person-paper: light-dark(#f4e7d0, #e3d1b1);
+  --person-face: #c49e75;
+  --person-hair: #59422f;
+  --person-shoulder: #856949;
 }
 
 .group-person-initial[data-person-tone='rose'] {
-  --person-fill: light-dark(#f3e8ed, #483640);
-  --person-ink: light-dark(#704356, #f3dbe6);
+  --person-paper: light-dark(#f4dfd8, #e4c6be);
+  --person-face: #c69387;
+  --person-hair: #593a40;
+  --person-shoulder: #855761;
 }

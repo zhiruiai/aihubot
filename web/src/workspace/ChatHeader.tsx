@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConversationHeader } from '../components/ConversationHeader';
-import {
-  ConversationHumanMark,
-  ConversationTypeAvatar,
-} from '../components/ConversationTypeAvatar';
+import { ConversationTypeAvatar } from '../components/ConversationTypeAvatar';
 import { ConversationExportDialog } from '../components/ConversationExportDialog';
 import { GroupMembersButton } from '../components/CollaborationNavigation';
 import { uiText } from '../i18n';
@@ -107,6 +104,7 @@ export function ChatHeader({
     { isOwner: canManage, userId: currentUserId },
     data.runningRequests,
   );
+  const coverBotActive = !activity.agentId || activity.agentId === members[0]?.id;
   const avatarMotion = online ? activity.motion : undefined;
   const kind =
     conversation &&
@@ -161,7 +159,17 @@ export function ChatHeader({
           working={working && online}
           avatar={
             <span className="conversation-identity-avatar">
-              {!conversation.isGroup ? (
+              {kind === 'direct' || kind === 'human-group' ? (
+                <ConversationTypeAvatar
+                  kind={kind}
+                  title={conversation.title}
+                  visualId={conversation.id}
+                  avatarPeople={conversation.avatarPeople}
+                  avatarBot={members[0]}
+                  motion={coverBotActive ? avatarMotion : undefined}
+                  sustain={online && working && coverBotActive}
+                />
+              ) : !conversation.isGroup ? (
                 <Avatar
                   key={`${conversation.id}:${lead?.id || ''}`}
                   agent={lead}
@@ -181,7 +189,6 @@ export function ChatHeader({
               ) : (
                 kind && <ConversationTypeAvatar kind={kind} title={title} />
               )}
-              {kind && <ConversationHumanMark kind={kind} />}
             </span>
           }
           subtitle={subtitle}

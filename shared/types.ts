@@ -9,6 +9,8 @@ export type AgentStatus = 'idle' | 'working' | 'needs_input';
 export interface BotAgent {
   id: string;
   systemBot?: SystemBotId;
+  /** Persisted owner when the Bot was created in an authenticated workspace. */
+  ownerUserId?: string;
   name: string;
   role: string;
   description: string;
@@ -27,7 +29,12 @@ export interface BotAgent {
   /** Managed definition; personal conversations and memory remain in this workspace. */
   sharedBot?: SharedBotReference;
 }
-export interface Conversation {
+export interface ConversationCover {
+  /** First two visible participants in roster order. */
+  avatarPeople?: string[];
+  avatarBot?: Pick<BotAgent, 'color' | 'avatar'> | null;
+}
+export interface Conversation extends ConversationCover {
   id: string;
   title: string;
   agentIds: string[];

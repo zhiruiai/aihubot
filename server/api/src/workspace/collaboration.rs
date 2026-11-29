@@ -2,12 +2,11 @@ use super::{Table, WorkspaceAccess, WorkspaceStore, access};
 use crate::{
     db::State,
     error::{ApiError, Result},
-    sessions,
 };
 use axum::{
     Json, Router,
     extract::{Path, State as Extract},
-    http::{HeaderMap, StatusCode},
+    http::HeaderMap,
     routing::{delete, get, post},
 };
 use serde_json::{Value, json};
@@ -17,13 +16,14 @@ use std::collections::HashSet;
 mod direct;
 pub(crate) mod followups;
 mod invitations;
+pub(super) mod navigation;
 pub(crate) use direct::{open_direct, title_for};
 const MAX_PEOPLE: i64 = 50;
 
 pub(super) fn router() -> Router<State> {
     Router::new()
         .merge(followups::router())
-        .route("/api/group-memberships", get(joined))
+        .route("/api/group-memberships", get(navigation::joined))
         .route(
             "/api/group-invitations/{token}",
             get(invitations::preview).post(invitations::accept),
@@ -74,23 +74,6 @@ pub(super) async fn exists_in(conn: &mut SqliteConnection, wid: &str, cid: &str)
 
 pub(crate) async fn exists(state: &State, wid: &str, cid: &str) -> Result<bool> {
     exists_in(&mut *state.pool.acquire().await?, wid, cid).await
-}
-
-pub(super) async fn conversations_with_other_people(
-    state: &State,
-    grant: &WorkspaceAccess,
-) -> Result<HashSet<String>> {
-    Ok(sqlx::query_scalar(
-        "SELECT DISTINCT p.conversation_id FROM collaboration_people p
-         JOIN users u ON u.id=p.user_id AND u.status='active'
-         WHERE p.workspace_id=? AND p.user_id<>?",
-    )
-    .bind(&grant.workspace_id)
-    .bind(&grant.user_id)
-    .fetch_all(&state.pool)
-    .await?
-    .into_iter()
-    .collect())
 }
 
 async fn group(store: &WorkspaceStore, id: &str) -> Result<Value> {
@@ -180,66 +163,6 @@ async fn remove(
     state.changed(Some(uid), Some(wid), None);
     store.emit("update", json!({}));
     Ok(Json(json!({"ok":true})))
-}
-
-#[derive(FromRow)]
-struct JoinedGroup {
-    workspace_id: String,
-    storage_key: String,
-    conversation_id: String,
-    has_other_people: bool,
-}
-
-async fn joined(Extract(state): Extract<State>, headers: HeaderMap) -> Result<Json<Value>> {
-    let mut conn = state.pool.acquire().await?;
-    let identity = sessions::require(&mut conn, &state, &headers, "account").await?;
-    let rows: Vec<JoinedGroup> = sqlx::query_as(
-        "SELECT p.workspace_id,w.storage_key,p.conversation_id,
-            EXISTS(SELECT 1 FROM collaboration_people other
-              JOIN users u ON u.id=other.user_id AND u.status='active'
-              WHERE other.workspace_id=p.workspace_id AND other.conversation_id=p.conversation_id
-                AND other.user_id<>p.user_id) AS has_other_people
-         FROM collaboration_people p
-         JOIN collaboration_groups g USING(workspace_id,conversation_id)
-         JOIN workspaces w ON w.id=p.workspace_id AND w.status='active'
-         LEFT JOIN collaboration_directs d USING(workspace_id,conversation_id)
-         WHERE p.user_id=? AND (g.created_by<>p.user_id OR d.conversation_id IS NOT NULL)
-         ORDER BY p.joined_at DESC LIMIT 200",
-    )
-    .bind(&identity.user.id)
-    .fetch_all(&mut *conn)
-    .await?;
-    drop(conn);
-    let mut groups = Vec::new();
-    for row in rows {
-        let grant = match access::require_conversation(
-            &state,
-            &headers,
-            &row.workspace_id,
-            &row.conversation_id,
-            false,
-        )
-        .await
-        {
-            Ok(grant) => grant,
-            Err(error) if error.status == StatusCode::FORBIDDEN => continue,
-            Err(error) => return Err(error),
-        };
-        let store = state
-            .workspace
-            .get(&row.workspace_id, &row.storage_key)
-            .await?;
-        if let Ok(chat) = group(&store, &row.conversation_id).await {
-            grant.authorize(&state).await?;
-            let title = title_for(&state, &chat, &row.workspace_id, &identity.user.id).await?;
-            groups.push(json!({
-                "workspaceId":row.workspace_id,"conversationId":row.conversation_id,"title":title,
-                "updatedAt":chat["updatedAt"],"isHumanDirect":chat["isHumanDirect"] == true,
-                "hasOtherPeople":row.has_other_people,
-            }));
-        }
-    }
-    Ok(Json(json!({"groups":groups})))
 }
 
 async fn snapshot(

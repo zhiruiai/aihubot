@@ -6,6 +6,30 @@
 
 aihubot is a self-hostable workspace for Bots. Share materials with one Bot or a workgroup. Open the deliverable, check the changes, and download it from the conversation. Your team can resume work from any version.
 
+## Human-in-the-loop collaboration · desktop preview
+
+Reviewers set the rules, weigh trade-offs, and approve changes. Bots check drafts against those decisions, flag risks, and return a revision to the group. The discussion and the current draft stay together.
+
+These examples come from an unreleased desktop build, using sample projects and test accounts.
+
+### Review a contract
+
+Sales flags ambiguity in the payment and acceptance terms. Delivery confirms sign-off for each store, a 99% sync threshold, and payment of the final 40% within 15 business days after the acceptance form is signed. A Bot applies those decisions and returns an editable Word revision to the group. [Full-size screenshot](docs/demo/hitl-contract.webp)
+
+![Contract review in a group with colleagues and Bots, from review comments to a revised document](docs/demo/hitl-contract-flow.webp)
+
+### Agree on an implementation plan
+
+Product and delivery set a two-hour first-assignment target. A Bot compares full automation with a supervised pilot. The reviewer chooses the pilot, and the Bot delivers a three-week plan with acceptance checks and rollback conditions. [Watch the workflow](docs/demo/hitl-plan-flow.webp)
+
+![Colleagues and Bots review an implementation plan in their shared desktop conversation](docs/demo/hitl-plan.webp)
+
+### Guide a grade 7 math session
+
+A parent asks for an attempt first, then a hint. The tutor shares a linear equation with a mistake in the distribution step. After the coaching Bot gives a hint, the tutor corrects the expansion and checks a new exercise by substitution. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
+
+![A parent, a tutor, and coaching Bots in the same group for a grade 7 equation exercise](docs/demo/hitl-learning.webp)
+
 ## Deliver, revise, and review in one conversation
 
 The main hall closes before opening, and the backup theater is available at 13:15. The project coordinator delivers a revised website and an exportable emergency calendar. All six sessions stay on the schedule, and venue conflicts drop from three to zero. [Try the event board](https://zhiruiai.github.io/aihubot/work/operations/) · [Workflow verification](docs/office-workflows.md)
@@ -16,9 +40,7 @@ Open the original version or compare revisions file by file. Select **Revise thi
 
 ![File changes between two versions next to the original conversation](docs/demo/workspace-diff-current.webp)
 
-In the event workgroup, the coordinator asks the Researcher to confirm venue access and setup times, then delivers a downloadable handoff sheet in the group chat.
-
-![The event workgroup shows the Researcher’s findings, the delegation record, and the downloadable handoff sheet](docs/demo/workspace-group-delivery-current.webp)
+The event walkthrough uses fictional data and scripted model responses.
 
 ## Open a system Bot
 
@@ -47,8 +69,6 @@ A skill can contain `SKILL.md`, scripts, references, and templates. In Data Qual
 Record up to 60 seconds and listen before sending. Play the voice message in the conversation or reply thread where you sent it.
 
 ![An inline voice message with playback controls, progress, and duration](docs/demo/voice-recording-current.webp)
-
-Screenshots come from a running product in an isolated workspace. The event walkthrough uses fictional data and scripted model responses.
 
 ## Quick start
 

@@ -60,7 +60,9 @@ pub fn unique_names(draft: &mut Value, agents: &[Value]) {
         .filter_map(|agent| agent["name"].as_str().map(str::to_lowercase))
         .collect();
     for member in draft["members"].as_array_mut().unwrap() {
-        let original = member["name"].as_str().unwrap();
+        let Some(original) = member["name"].as_str() else {
+            continue;
+        };
         let mut name = original.to_owned();
         let mut next = 2;
         while !names.insert(name.to_lowercase()) {

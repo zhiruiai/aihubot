@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { uiText } from '../i18n';
 import { Dialog } from './UI';
 import { TeachingPanel } from './TeachingPanel';
 import { ComputerConnectionSettingsView } from './computer/ComputerConnectionSettingsView';
+import { ComputerPanelTabs } from './computer/ComputerPanelTabs';
 import { ComputerScreenView } from './computer/ComputerScreenView';
 import { ComputerStatusView } from './computer/ComputerStatusView';
 import type { ComputerDialogProps } from './computer/types';
 import { useComputerDialog } from './computer/useComputerDialog';
+import './ComputerDialog.css';
 
 export function ComputerSettingsPanel({
   onBusyChange,
@@ -34,7 +36,12 @@ export function ComputerSettingsPanel({
 
 export function ComputerDialog(props: ComputerDialogProps) {
   const model = useComputerDialog(props);
-  const { agent, isDesktop, isAccessibility, desktopScreenLabel, finish } = model;
+  const { agent, isDesktop, isAccessibility, desktopScreenLabel, finish, panel } = model;
+  const id = useId();
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+  }, [panel]);
   return (
     <Dialog
       title={
@@ -47,35 +54,47 @@ export function ComputerDialog(props: ComputerDialogProps) {
           ? uiText('computer:macAppsSurface')
           : isDesktop
             ? uiText('computer:text_3c131ec4b8fe', { value0: desktopScreenLabel })
-            : uiText('computer:text_d7640e570704')
+            : undefined
       }
       onClose={() => {
         void finish(true);
       }}
       wide
       className="computer-dialog"
+      scrollBody={false}
     >
-      <ComputerConnectionSettingsView {...model} />
-      {props.publishingSite && (
-        <div className="field-help">
-          <strong>{props.publishingSite.url}</strong>
-          <p>{uiText('apps:publishingLoginHelp')}</p>
+      <ComputerPanelTabs {...model} id={id} />
+      <div
+        className="modal-body"
+        ref={body}
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${panel}`}
+      >
+        <div hidden={panel !== 'screen'}>
+          <ComputerConnectionSettingsView {...model} />
+          {props.publishingSite && (
+            <div className="field-help">
+              <strong>{props.publishingSite.url}</strong>
+              <p>{uiText('apps:publishingLoginHelp')}</p>
+            </div>
+          )}
         </div>
-      )}
-      <ComputerStatusView {...model} />
-      <ComputerScreenView {...model} publishingSite={props.publishingSite} />
-      <TeachingPanel
-        agent={agent}
-        conversationId={props.conversationId}
-        leaseId={model.leaseRef.current?.leaseId}
-        screenReady={model.screenReady}
-        busy={props.busy || model.inputBusy}
-        eligible={model.teachingEligible}
-        binding={model.teachingBinding}
-        onInputBlocked={model.updateTeachingBlocked}
-        skills={props.data.skills}
-        refresh={props.refresh}
-      />
+        <ComputerStatusView {...model} />
+        <ComputerScreenView {...model} publishingSite={props.publishingSite} />
+        <TeachingPanel
+          agent={agent}
+          conversationId={props.conversationId}
+          leaseId={model.leaseRef.current?.leaseId}
+          screenReady={model.screenReady}
+          busy={props.busy || model.inputBusy}
+          eligible={model.teachingEligible}
+          binding={model.teachingBinding}
+          onInputBlocked={model.updateTeachingBlocked}
+          skills={props.data.skills}
+          refresh={props.refresh}
+        />
+      </div>
     </Dialog>
   );
 }

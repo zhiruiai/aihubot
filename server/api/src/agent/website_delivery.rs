@@ -103,10 +103,20 @@ pub(crate) async fn deliver(
 ) -> Result<Value> {
     let authorize = authority(state, access, store, context);
     authorize().await?;
-    let input = Publication::parse(args)?;
+    let mut input = Publication::parse(args)?;
     let active = context.active;
     let mut tx = store.begin().await?;
-    let identity = input.identity(&store.workspace_id, access.storage_key());
+    let group_scope = access.conversation_scope();
+    if group_scope.is_some() {
+        input.directory = super::collaboration_files::scoped_path(access, context, input.directory);
+    }
+    let identity = if let Some(key) =
+        group_scope.and_then(|_| context.input["replyTo"]["websiteProject"]["projectKey"].as_str())
+    {
+        input.revision_of(key)
+    } else {
+        input.identity(&store.workspace_id, access.storage_key())
+    };
     let message_id = format!(
         "website-delivery-{}",
         hex::encode(Sha256::digest(
@@ -114,6 +124,11 @@ pub(crate) async fn deliver(
         ))
     );
     let existing = WorkspaceStore::get_in(&mut tx, Table::Messages, &message_id).await?;
+    if existing.is_none() {
+        if let Some(cid) = group_scope {
+            input.require_group_files(&mut tx, cid).await?;
+        }
+    }
     let summary = website_projects::snapshot(
         &mut tx,
         store,

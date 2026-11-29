@@ -11,7 +11,9 @@ import { BotTeamProposalCard, parseBotTeamProposal } from '../components/BotTeam
 import { BotTemplateCard } from '../components/BotTemplateCard';
 import { ComputerCard } from '../components/ChatComputerCard';
 import { CreationDraftCard } from '../components/CreationDraftCard';
+import { ForwardDeliveryButton } from '../components/ForwardDeliveryButton';
 import { FileCard } from '../components/FileCard';
+import { priorDeliveryFiles } from '../deliveryComparison';
 import { Markdown } from '../components/Markdown';
 import { MessageAppContext } from '../components/MessageExtras';
 import { WebsiteProjectCard } from '../components/WebsiteProjectCard';
@@ -47,6 +49,7 @@ type MessageBodyActions = Pick<
   | 'sendScope'
   | 'sync'
   | 'refresh'
+  | 'setToast'
 > & { websiteUpdates?: ReadonlyMap<string, Message> };
 
 function submittedQuestionOptions(message: Message, messages: readonly Message[]) {
@@ -122,7 +125,16 @@ export function ChatMessageBody({
     sendScope,
     sync,
     refresh,
+    setToast,
   } = actions;
+  const fieldName = String(m.metadata?.name || m.content || uiText('workspace:text_554ca52e0660'));
+  const forwardableFile = typeof m.metadata?.fileId === 'string' ? m.metadata.fileId : undefined;
+  const forwardFile =
+    forwardableFile &&
+    currentUserId &&
+    account?.workspace.id &&
+    !account.session.user?.localOnly &&
+    !conversation?.demo;
   const memo = messageVoiceMemo(m, data.files) ?? messageVoiceRecording(m, data.files);
   const submittedOptions = submittedQuestionOptions(m, data.messages);
   const question =
@@ -265,10 +277,36 @@ export function ChatMessageBody({
         />
       ) : m.kind === 'file' ? (
         <div className="message-bubble">
+          {!!m.metadata?.sharedDelivery && (
+            <p className="field-help">{uiText('collaboration:forwarded')}</p>
+          )}
           <Markdown text={m.content} />
           <FileCard
-            name={String(m.metadata?.name || m.content || uiText('workspace:text_554ca52e0660'))}
+            name={fieldName}
             size={Number(m.metadata?.size || 0)}
+            comparisons={priorDeliveryFiles(m, data.messages, (id) =>
+              workspaceApiUrl(`/api/files/${encodeURIComponent(id)}/download`),
+            )}
+            actions={
+              forwardFile ? (
+                <ForwardDeliveryButton
+                  delivery={{
+                    source: { workspaceId: account.workspace.id, conversationId: m.conversationId },
+                    kind: 'file',
+                    id: forwardableFile,
+                    name: fieldName,
+                  }}
+                  userId={currentUserId}
+                  iconOnly
+                  onForwarded={() => {
+                    if (!current()) return;
+                    setToast(uiText('collaboration:shared'));
+                    sync.written();
+                    void refresh();
+                  }}
+                />
+              ) : undefined
+            }
             href={
               m.metadata?.fileId
                 ? workspaceApiUrl(`/api/files/${m.metadata.fileId}/download`)

@@ -1,23 +1,83 @@
-.apps-icon {
-  display: flex;
-  color: light-dark(#737379, var(--text-secondary));
+.sidebar-bottom {
+  flex: none;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border);
 }
-.connect-apps > svg:last-child {
-  margin-inline-start: auto;
-  color: var(--text-muted);
+.sidebar-shortcuts {
+  display: grid;
+  gap: 2px;
 }
-.profile-row {
+.sidebar-shortcut {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
+  min-width: 0;
+  min-height: 38px;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  text-align: start;
+  font-size: 13px;
+  font-weight: 550;
+}
+.sidebar-shortcut:hover,
+.sidebar-profile .account-menu-trigger:hover,
+.sidebar-profile .profile-button:hover,
+.sidebar-settings:hover {
+  background: var(--surface-hover);
+}
+.sidebar-shortcut > svg,
+.sidebar-settings,
+.sidebar-profile .account-menu-trigger > svg {
+  color: var(--text-secondary);
+}
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.sidebar-profile > .account-menu,
+.sidebar-profile > .profile-button {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-profile .account-menu-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 7px;
+  border-radius: 7px;
+}
+.sidebar-profile .account-menu-trigger strong {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text);
+}
+.sidebar-profile .account-menu-trigger small {
+  overflow: hidden;
+  margin-top: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar-profile .account-initial {
+  width: 32px;
+  height: 32px;
+}
+.sidebar-profile > .sidebar-settings {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
 }
 .profile-button {
   display: flex;
   gap: 9px;
   align-items: center;
   text-align: left;
-  padding: 0;
+  min-height: 44px;
+  padding: 4px 7px;
+  border-radius: 7px;
 }
 .user-avatar {
   background: linear-gradient(

@@ -40,6 +40,7 @@ pub(super) async fn create_custom(
     conn: &mut SqliteConnection,
     edited: &Value,
     starter: &Value,
+    owner_id: &str,
 ) -> Result<(Value, Value)> {
     only_fields(starter, &["id", "language"])?;
     let id = starter["id"].as_str().ok_or_else(invalid)?;
@@ -50,7 +51,7 @@ pub(super) async fn create_custom(
     profile(id, language).ok_or_else(invalid)?;
     let packs = starter_skills::bot(id, language)?;
     // create_bot validates the full profile whitelist, model binding and avatar.
-    let (agent, conversation) = mutations::create_bot(store, conn, edited).await?;
+    let (agent, conversation) = mutations::create_bot(store, conn, edited, owner_id).await?;
     starter_skills::install(conn, &packs, &agent["id"]).await?;
     Ok((agent, conversation))
 }
@@ -137,7 +138,8 @@ pub async fn post(
             }
             let profile = profile(starter, language).ok_or_else(invalid)?;
             let packs = starter_skills::bot(starter, language)?;
-            let (agent, conversation) = mutations::create_bot(&store, &mut tx, &profile).await?;
+            let (agent, conversation) =
+                mutations::create_bot(&store, &mut tx, &profile, &grant.user_id).await?;
             let skills = starter_skills::install(&mut tx, &packs, &agent["id"]).await?;
             let mut skill_ids: Vec<_> = skills.iter().map(|skill| skill["id"].clone()).collect();
             for skill in WorkspaceStore::list_in(&mut tx, Table::Skills).await? {

@@ -1,6 +1,15 @@
 import { isComputerReceiptStatusMessage, serviceText } from '../i18n/serviceText';
 import { uiText, localizedData } from '../i18n';
-import { Check, ChevronRight, FolderOpen, Loader2, Maximize2, Monitor } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
+  Loader2,
+  Maximize2,
+  Monitor,
+  Terminal,
+} from 'lucide-react';
 import type { Message } from '../../../shared/types';
 import { approvalHelp, approvalPendingLabel } from '../approvalUi';
 import { ComputerFileSummary } from './ComputerFiles';
@@ -23,6 +32,7 @@ import {
 import {
   RemoteShellDetails,
   RemoteShellResult,
+  RemoteShellResultBody,
   remoteShellResultStatus,
 } from './RemoteShellDetails';
 import { SkillScriptDetails } from './SkillScriptDetails';
@@ -214,6 +224,7 @@ export function ComputerRecord(
   const type = typeof action.type === 'string' ? action.type : '';
   const execution = computerReceiptExecution(message, approval.action);
   const assigned = hasAssignedComputerScreen(message, approval.action);
+  const fullyAuthorized = computerActionFullyAuthorized(action);
   const executionDetails = [
     execution &&
       uiText(
@@ -236,7 +247,7 @@ export function ComputerRecord(
         )[execution.surface],
       ),
     assigned && uiText('computer:receiptAssignedScreen'),
-    computerActionFullyAuthorized(action) && uiText('computer:authorizationAutomaticReceipt'),
+    fullyAuthorized && uiText('computer:authorizationAutomaticReceipt'),
   ].filter(Boolean);
   const isFileTransfer = type === 'upload_file' || type === 'download_file';
   const isRemoteShell = type === 'remote_shell' || type === 'local_shell';
@@ -256,6 +267,72 @@ export function ComputerRecord(
     !(approval.action && isComputerReceiptStatusMessage(message.content))
       ? message.content
       : '';
+  const label = Object.hasOwn(computerActionLabels, type)
+    ? computerActionLabels[type]
+    : uiText('computer:text_c9cf30817de5');
+  const metadata = executionDetails.length > 0 && (
+    <p className="computer-record-screen">{executionDetails.join(' · ')}</p>
+  );
+  const shellDetails = isRemoteShell && (
+    <RemoteShellDetails
+      payload={payload}
+      execution={type === 'local_shell' ? 'local' : 'isolated'}
+      fullyAuthorized={fullyAuthorized}
+    />
+  );
+  const recordError = error && <p className="computer-record-error">{serviceText(error)}</p>;
+  const openComputer = (
+    <button type="button" className="computer-record-open" onClick={onOpenCurrentComputer}>
+      {uiText('computer:receiptOpenCurrentComputer')}
+      <ChevronRight size={14} aria-hidden="true" />
+    </button>
+  );
+  if (type === 'local_shell' && !pending && (fullyAuthorized || action.status !== 'pending')) {
+    return (
+      <div
+        className={`computer-message-card computer-record-card local-shell-card record-${status.kind}`}
+      >
+        <details className="local-shell-record">
+          <summary className="local-shell-summary">
+            <span className="local-shell-title">
+              <Terminal size={15} aria-hidden="true" />
+              <span title={label}>{label}</span>
+            </span>
+            <span
+              className={`work-status status-${status.kind}`}
+              role="status"
+              title={status.label}
+            >
+              {active && <Loader2 size={12} className="spin" aria-hidden="true" />}
+              <span>{status.label}</span>
+            </span>
+            <span className="local-shell-disclosure">
+              {uiText('workspace:text_979a332955c8')}
+              <ChevronDown size={14} aria-hidden="true" />
+            </span>
+          </summary>
+          <div className="local-shell-record-body">
+            {metadata}
+            {shellDetails}
+            {extraMessage && (
+              <div className="computer-record-message">
+                <Markdown text={extraMessage} />
+              </div>
+            )}
+            {recordError}
+            {showActionResult && (
+              <ComputerFrame frame={action.frame} unavailable={action.frameUnavailable} />
+            )}
+            {showActionResult && Object.keys(result).length > 0 && (
+              <RemoteShellResultBody result={result} />
+            )}
+            {openComputer}
+          </div>
+        </details>
+        {(approval.error || approval.unknown) && <ChatComputerApprovalView model={approval} />}
+      </div>
+    );
+  }
   const target = isMacTarget
     ? macAppsActionTarget(type, action.target, payload)
     : typeof payload.url === 'string'
@@ -299,26 +376,18 @@ export function ComputerRecord(
       <div className="computer-card-title">
         <span>
           <Monitor size={14} aria-hidden="true" />
-          {Object.hasOwn(computerActionLabels, type)
-            ? computerActionLabels[type]
-            : uiText('computer:text_c9cf30817de5')}
+          {label}
         </span>
         <span className={`work-status status-${status.kind}`} role="status">
           {active && <Loader2 size={12} className="spin" aria-hidden="true" />}
           {pending ? approvalPendingLabel(action.requester, userId) : status.label}
         </span>
       </div>
-      {executionDetails.length > 0 && (
-        <p className="computer-record-screen">{executionDetails.join(' · ')}</p>
-      )}
+      {metadata}
       {isSkillScript ? (
         <SkillScriptDetails payload={payload} pending={pending} />
       ) : isRemoteShell ? (
-        <RemoteShellDetails
-          payload={payload}
-          execution={type === 'local_shell' ? 'local' : 'isolated'}
-          fullyAuthorized={computerActionFullyAuthorized(action)}
-        />
+        shellDetails
       ) : isFileTransfer ? (
         <ComputerFileSummary
           type={type}
@@ -345,7 +414,7 @@ export function ComputerRecord(
           )}
         </div>
       )}
-      {error && <p className="computer-record-error">{serviceText(error)}</p>}
+      {recordError}
       {showActionResult && !isMacTarget && !isSkillScript && (
         <ComputerFrame frame={action.frame} unavailable={action.frameUnavailable} />
       )}
@@ -409,10 +478,7 @@ export function ComputerRecord(
         />
       )}
       <ChatComputerApprovalView model={approval} />
-      <button type="button" className="computer-record-open" onClick={onOpenCurrentComputer}>
-        {uiText('computer:receiptOpenCurrentComputer')}
-        <ChevronRight size={14} aria-hidden="true" />
-      </button>
+      {openComputer}
     </div>
   );
 }

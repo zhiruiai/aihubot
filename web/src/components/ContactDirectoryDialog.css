@@ -1,0 +1,286 @@
+.modal.contact-book-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 510px);
+  max-height: min(90dvh, 660px);
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.contact-book-dialog > .modal-header {
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 15px 20px 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.contact-book-dialog .modal-header h2 {
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.contact-book-dialog .modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contact-book-dialog .modal-header .icon-button {
+  flex: none;
+  margin: 0;
+}
+
+.contact-book-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 20px 10px;
+}
+
+.contact-book-body > .error-text {
+  flex: none;
+  margin: 0 0 12px;
+}
+
+.contact-book-search {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  min-height: 40px;
+  padding-inline: 11px 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.contact-book-search:focus-within {
+  border-color: var(--accent);
+}
+
+.contact-book-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.contact-book-search input:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.contact-book-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.contact-book-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.contact-book-list {
+  flex: 1 1 auto;
+  min-height: min(104px, 30dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 2px;
+}
+
+.contact-book-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.contact-book-list button:focus-visible {
+  outline-offset: -2px;
+}
+
+.contact-book-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 50px;
+}
+
+.contact-book-chat {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 46px;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+
+.contact-book-chat:hover:enabled,
+.contact-book-action:hover:enabled,
+.contact-book-trash:hover:enabled {
+  background: var(--surface-hover);
+}
+
+.contact-book-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact-book-message {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.contact-book-trash {
+  flex: 0 0 36px;
+  min-height: 36px;
+  color: var(--text-muted);
+}
+
+.contact-book-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 4px 8px 7px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.contact-book-confirm > p {
+  flex: 1 1 150px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact-book-confirm > div {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.contact-book-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.contact-book-action.contact-book-danger {
+  color: var(--danger);
+}
+
+.contact-book-danger:hover:enabled {
+  background: var(--danger-soft);
+}
+
+.contact-book-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-height: min(184px, 45dvh);
+  padding: 16px 8px;
+  text-align: center;
+}
+
+.contact-book-state-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.contact-book-state h3,
+.contact-book-state p {
+  margin: 0;
+}
+
+.contact-book-state h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.contact-book-state p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 350px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.contact-book-state .primary-button {
+  margin-top: 4px;
+}
+
+.contact-book-dialog > .modal-footer {
+  margin: 0;
+  padding: 5px 12px;
+}
+
+.contact-book-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.contact-book-footer button {
+  min-height: 36px;
+}
+
+@media (max-width: 480px) {
+  .contact-book-dialog > .modal-header,
+  .contact-book-body {
+    padding-inline: 14px;
+  }
+
+  .contact-book-dialog > .modal-footer {
+    padding-inline: 6px;
+  }
+}

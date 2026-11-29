@@ -56,6 +56,16 @@ export function replaceCommand(text: string, token: CommandToken, insertion = ''
   };
 }
 
+export function startMention(text: string, start: number, end: number) {
+  if (mentionToken(text, start, end)) return { text, caret: start };
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  const opening = mentionToken(before + '@', before.length + 1) ? before + '@' : before + ' @';
+  const token = mentionToken(opening + after, opening.length);
+  const separator = token && token.end > opening.length ? ' ' : '';
+  return { text: opening + separator + after, caret: opening.length };
+}
+
 export function composerCommands({
   skills,
   members,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { build } from 'esbuild';
-import { chromium } from 'playwright-core';
+import { chromium, type Locator } from 'playwright-core';
 import type { Message } from '../../../shared/types';
 
 const origin = 'https://versions.example.test';
@@ -24,6 +24,18 @@ const root: Message = {
   kind: 'text',
   status: 'done',
 };
+
+async function openHistoryVersion(version: Locator) {
+  await version.scrollIntoViewIfNeeded();
+  // Paint the nested history scroll before the pointer is routed beside the sandboxed preview.
+  await version.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await version.click();
+}
 
 function version(
   digit: string,
@@ -272,7 +284,7 @@ test(
       'First revision',
       'Initial site',
     ]);
-    await list.getByRole('button', { name: /First revision/ }).click();
+    await openHistoryVersion(list.getByRole('button', { name: /First revision/ }));
     await page.getByRole('combobox', { name: 'Message about First revision' }).waitFor();
     const repeated = page.waitForRequest(
       (request) =>
@@ -290,7 +302,9 @@ test(
     await page.getByRole('combobox', { name: 'Message about First revision' }).waitFor();
 
     await history.click();
-    await list.getByRole('button', { name: /Second revision.*Latest delivery/ }).click();
+    await openHistoryVersion(
+      list.getByRole('button', { name: /Second revision.*Latest delivery/ }),
+    );
     await page.frameLocator('iframe').getByRole('heading', { name: 'New landing page' }).waitFor();
     await page.getByRole('heading', { name: 'Reply thread' }).waitFor();
     await page.getByRole('combobox', { name: 'Message about Second revision' }).waitFor();
@@ -340,7 +354,7 @@ test(
     );
     await panel.getByRole('button', { name: 'Version history' }).click();
     await panel.getByRole('list', { name: 'Version history' }).getByText('Viewing now').waitFor();
-    await panel.getByRole('button', { name: /Initial site/ }).click();
+    await openHistoryVersion(panel.getByRole('button', { name: /Initial site/ }));
     const originalPanel = page.getByRole('dialog', { name: 'Initial site' });
     await originalPanel
       .frameLocator('iframe')
@@ -356,7 +370,9 @@ test(
     await inspectOriginal.press('Shift+Tab');
     assert.equal(await history.evaluate((node) => node === document.activeElement), true);
     await originalPanel.getByRole('button', { name: 'Version history' }).click();
-    await originalPanel.getByRole('button', { name: /Second revision.*Latest delivery/ }).click();
+    await openHistoryVersion(
+      originalPanel.getByRole('button', { name: /Second revision.*Latest delivery/ }),
+    );
     await panel.getByRole('button', { name: 'Edit this version' }).click();
     await page.getByRole('heading', { name: 'Reply thread' }).waitFor();
     await page.getByRole('combobox', { name: 'Message about Second revision' }).waitFor();
@@ -413,7 +429,7 @@ test(
     await inspectOriginal.waitFor();
     assert.equal(await page.getByRole('tab', { name: 'Changes' }).count(), 0);
     await history.click();
-    await list.getByRole('button', { name: /First revision/ }).click();
+    await openHistoryVersion(list.getByRole('button', { name: /First revision/ }));
     await page.getByRole('tab', { name: 'Changes' }).click();
     await changes.getByText('Version 1 → Version 2', { exact: true }).waitFor();
     assert.deepEqual(errors, []);

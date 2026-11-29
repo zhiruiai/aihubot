@@ -1,14 +1,5 @@
 import { uiText } from '../i18n';
-import { chatMessageText } from '../i18n/serviceText';
-import {
-  ChevronDown,
-  ChevronRight,
-  EyeOff,
-  FolderPlus,
-  Pin,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, EyeOff, FolderPlus, Pin, RefreshCw } from 'lucide-react';
 import { isSharedBot } from '../../../shared/shared-bots';
 import {
   SIDEBAR_MAX_SECTIONS,
@@ -19,8 +10,18 @@ import type { Bootstrap, Conversation, Message } from '../../../shared/types';
 import { useAccount } from '../AccountContext';
 import { conversationAvatarActivity } from '../avatarActivity';
 import { conversationTime } from '../dates';
-import { conversationRosterEntry, projectSidebar, sidebarTargetKey } from '../sidebarRoster';
+import { conversationKind, conversationKindLabel, groupPath } from '../groupCollaboration';
+import {
+  conversationRosterEntry,
+  projectSidebar,
+  recentSidebarConversations,
+  sidebarMessagePreview,
+  sidebarTargetKey,
+} from '../sidebarRoster';
 import { Avatar, GroupAvatar } from './Avatar';
+import { CollaborationConversationLink } from './CollaborationNavigation';
+import { ConversationSidebarEmpty } from './ConversationSidebarFilters';
+import { ConversationHumanMark, ConversationTypeAvatar } from './ConversationTypeAvatar';
 import { PrimaryBotEntry, primaryBotSummary } from './PrimaryBotEntry';
 import './SidebarRoster.css';
 import { RosterActions } from './roster/RosterActions';
@@ -33,16 +34,15 @@ export function SidebarRosterList(props: ListProps) {
     userId: account?.session.user?.id,
     isOwner: !account || account.workspace.role === 'owner',
   };
-  const { data, roster } = props,
-    projection = projectSidebar(data, props.query, props.mobile);
+  const { data, roster, view = 'all', joinedChats = [], joinedChatsLoaded = true } = props;
+  const projection = projectSidebar(data, props.query, props.mobile, view);
+  const recent = recentSidebarConversations(projection.ungrouped, joinedChats);
+  const sections = projection.sections.filter(
+    (section) => (view === 'all' && !props.query.trim()) || section.conversations.length > 0,
+  );
   const agentsById = new Map(data.agents.map((agent) => [agent.id, agent]));
   const preferences = new Map(
     (roster.state?.entries || []).map((entry) => [sidebarTargetKey(entry.target), entry]),
-  );
-  const latestMessages = new Map(
-    data.messages
-      .filter((message) => message.kind !== 'web_research')
-      .map((message) => [message.conversationId, message]),
   );
   const conversationMessages = new Map<string, Message[]>();
   for (const message of data.messages) {
@@ -66,6 +66,8 @@ export function SidebarRosterList(props: ListProps) {
     }
   }
   function row(conversation: Conversation) {
+    const kind = conversationKind(conversation);
+    const kindLabel = uiText(conversationKindLabel[kind]);
     const agents = conversation.agentIds
         .map((id) => agentsById.get(id))
         .filter((agent): agent is Bootstrap['agents'][number] => !!agent),
@@ -75,14 +77,22 @@ export function SidebarRosterList(props: ListProps) {
         pinned: roster.state ? false : conversation.pinned,
       },
       primary = conversation.id === projection.primary?.id;
-    const last = latestMessages.get(conversation.id),
-      working = props.working(conversation.id);
-    const activity = conversationAvatarActivity(
-      conversationMessages.get(conversation.id) || [],
-      working,
-      actor,
-      data.runningRequests,
-    );
+    const messages = conversationMessages.get(conversation.id) || [];
+    const working = !conversation.isHumanDirect && props.working(conversation.id);
+    const activity = conversationAvatarActivity(messages, working, actor, data.runningRequests);
+    const waiting = activity.motion === 'attention';
+    const status = waiting
+      ? uiText('collaboration:sidebarBotWaiting')
+      : working
+        ? uiText('collaboration:sidebarBotWorking')
+        : undefined;
+    const preview =
+      sidebarMessagePreview(messages) ||
+      (primary && data.primaryBot
+        ? primaryBotSummary(data.primaryBot, conversation, false, data.primaryCheckIn)
+        : kind === 'bot'
+          ? agents[0]?.description || kindLabel
+          : kindLabel);
     const actions: MenuAction[] = [
       {
         label: entry.pinned
@@ -126,10 +136,15 @@ export function SidebarRosterList(props: ListProps) {
         <button
           type="button"
           className={`conversation-row roster-conversation ${props.selected === conversation.id ? 'selected' : ''}`}
+          title={`${conversation.title} · ${kindLabel}`}
+          data-conversation-kind={kind}
+          aria-current={props.selected === conversation.id || undefined}
           onClick={() => props.onOpen(conversation)}
         >
           <span className="conversation-avatar">
-            {conversation.isGroup ? (
+            {kind === 'direct' ? (
+              <ConversationTypeAvatar kind={kind} title={conversation.title} />
+            ) : conversation.isGroup && agents.length ? (
               <GroupAvatar
                 agents={agents}
                 size={44}
@@ -137,36 +152,44 @@ export function SidebarRosterList(props: ListProps) {
                 sustain={working}
                 activeAgentId={activity.agentId}
               />
+            ) : conversation.isGroup ? (
+              <ConversationTypeAvatar kind={kind} title={conversation.title} />
             ) : (
               <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
-            )}{' '}
-            {working && activity.motion !== 'attention' && <span className="status-dot working" />}
+            )}
+            <ConversationHumanMark kind={kind} />
+            {working && !waiting && <span className="status-dot working" />}
           </span>
           <span className="conversation-copy">
             <span className="conversation-heading">
-              <span>{conversation.title}</span>
+              <span title={conversation.title}>{conversation.title}</span>
+              {(kind === 'direct' || kind === 'human-group') && preview !== kindLabel && (
+                <small className="conversation-human-label">
+                  {uiText(
+                    kind === 'direct'
+                      ? 'collaboration:humanDirectMarker'
+                      : 'collaboration:humanGroupMarker',
+                  )}
+                </small>
+              )}
               {!conversation.isGroup && isSharedBot(agents[0]) && (
                 <small className="primary-bot-badge">{uiText('common:text_4d6a4bc105dd')}</small>
               )}
               {primary ? (
                 <small className="primary-bot-badge">{uiText('common:text_33bc0375810d')}</small>
               ) : (
-                <time>{conversationTime(conversation.updatedAt, props.now)}</time>
+                <time dateTime={conversation.updatedAt}>
+                  {conversationTime(conversation.updatedAt, props.now)}
+                </time>
               )}
             </span>
-            <span className={`conversation-preview ${working ? 'preview-working' : ''}`}>
-              {activity.motion === 'attention'
-                ? uiText('workspace:avatarWaiting')
-                : primary && data.primaryBot
-                  ? primaryBotSummary(data.primaryBot, conversation, working, data.primaryCheckIn)
-                  : working
-                    ? uiText('common:text_1967f541db92')
-                    : (last &&
-                        chatMessageText(last)
-                          .replace(/[#*`\[\]]/g, '')
-                          .slice(0, 75)) ||
-                      agents[0]?.description ||
-                      uiText('common:text_cc628b087505')}
+            <span className="roster-conversation-detail">
+              <span className="conversation-preview">{preview}</span>
+              {status && (
+                <span className={`roster-run-status ${waiting ? 'waiting' : ''}`} title={status}>
+                  {status}
+                </span>
+              )}
             </span>
           </span>
           {conversation.unread > 0 && <span className="unread-badge">{conversation.unread}</span>}
@@ -176,7 +199,7 @@ export function SidebarRosterList(props: ListProps) {
   }
   return (
     <>
-      {!data.primaryBot?.agentId && (
+      {view !== 'collaboration' && !props.query.trim() && !data.primaryBot?.agentId && (
         <PrimaryBotEntry
           state={data.primaryBot}
           selected={false}
@@ -196,86 +219,88 @@ export function SidebarRosterList(props: ListProps) {
           {projection.pinned.map(row)}
         </section>
       )}
-      {projection.sections
-        .filter(
-          (section) => !props.query.trim() || props.mobile || section.conversations.length > 0,
-        )
-        .map((section) => (
-          <section className="roster-section" key={section.id} aria-label={section.name}>
-            <RosterActions
-              label={uiText('common:text_71bd9e16d579', { value0: section.name })}
-              actions={[
-                {
-                  label: uiText('common:text_ad87505cb7d7'),
-                  disabled: locked,
-                  action: () => props.onDialog({ kind: 'rename', id: section.id }),
-                },
-                {
-                  label: uiText('common:text_1360fe153f81'),
-                  disabled: locked,
-                  action: () => props.onDialog({ kind: 'delete', id: section.id }),
-                },
-              ]}
+      {sections.map((section) => (
+        <section className="roster-section" key={section.id} aria-label={section.name}>
+          <RosterActions
+            label={uiText('common:text_71bd9e16d579', { value0: section.name })}
+            actions={[
+              {
+                label: uiText('common:text_ad87505cb7d7'),
+                disabled: locked,
+                action: () => props.onDialog({ kind: 'rename', id: section.id }),
+              },
+              {
+                label: uiText('common:text_1360fe153f81'),
+                disabled: locked,
+                action: () => props.onDialog({ kind: 'delete', id: section.id }),
+              },
+            ]}
+          >
+            <button
+              type="button"
+              className="roster-section-title roster-section-toggle"
+              disabled={locked}
+              aria-expanded={section.expanded}
+              onClick={() =>
+                void write(
+                  {
+                    type: 'set-section-collapsed',
+                    id: section.id,
+                    collapsed: !section.collapsed,
+                  },
+                  '',
+                )
+              }
             >
-              <button
-                type="button"
-                className="roster-section-title roster-section-toggle"
-                disabled={locked}
-                aria-expanded={section.expanded}
-                onClick={() =>
-                  void write(
-                    {
-                      type: 'set-section-collapsed',
-                      id: section.id,
-                      collapsed: !section.collapsed,
-                    },
-                    '',
-                  )
-                }
-              >
-                {section.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                <span>{section.name}</span>
-                <small>{section.conversations.length}</small>
-              </button>
-            </RosterActions>
-            {section.expanded &&
-              (section.conversations.length ? (
-                section.conversations.map(row)
-              ) : (
-                <p className="roster-section-empty">{uiText('common:text_5640a5feceb7')}</p>
-              ))}
-          </section>
-        ))}
-      {projection.ungrouped.length > 0 && (
-        <section className="roster-section" aria-label={uiText('common:text_e86ea3f280d9')}>
-          {(projection.sections.length > 0 || projection.pinned.length > 0) && (
+              {section.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              <span>{section.name}</span>
+              <small>{section.conversations.length}</small>
+            </button>
+          </RosterActions>
+          {section.expanded &&
+            (section.conversations.length ? (
+              section.conversations.map(row)
+            ) : (
+              <p className="roster-section-empty">{uiText('common:text_5640a5feceb7')}</p>
+            ))}
+        </section>
+      ))}
+      {recent.length > 0 && (
+        <section
+          className="roster-section roster-recents"
+          aria-label={uiText('common:text_e86ea3f280d9')}
+        >
+          {(sections.length > 0 || projection.pinned.length > 0) && (
             <div className="roster-section-title">
               <span>{uiText('common:text_e86ea3f280d9')}</span>
-              <small>{projection.ungrouped.length}</small>
+              <small>{recent.length}</small>
             </div>
           )}
-          {projection.ungrouped.map(row)}
+          {recent.map((item) =>
+            'conversation' in item ? (
+              row(item.conversation)
+            ) : (
+              <CollaborationConversationLink
+                key={item.key}
+                group={item.group}
+                selected={props.joinedSelected === groupPath(item.group)}
+                working={props.joinedSelected === groupPath(item.group) && props.joinedWorking}
+                onNavigate={props.onOpenJoined}
+              />
+            ),
+          )}
         </section>
       )}
-      {projection.matchCount === 0 && (
-        <div className="search-empty">
-          <Search size={24} />
-          <p>
-            {projection.total === 0
-              ? uiText('common:text_6c5e17bc9823')
-              : projection.visible.length === 0
-                ? uiText('common:text_b43c479392d2')
-                : uiText('common:text_d73cc8cbcd38')}
+      {projection.matchCount === 0 &&
+        !joinedChats.length &&
+        joinedChatsLoaded &&
+        (view === 'all' && projection.hidden.length > 0 && projection.visible.length === 0 ? (
+          <p className="conversation-sidebar-empty" role="status">
+            {uiText('common:text_b43c479392d2')}
           </p>
-          <small>
-            {projection.total === 0
-              ? uiText('common:text_22ba9f366e79')
-              : projection.visible.length === 0
-                ? uiText('common:text_bf9223ce2486')
-                : uiText('common:text_be85e84ac0b5')}
-          </small>
-        </div>
-      )}
+        ) : (
+          <ConversationSidebarEmpty view={view} query={props.query} />
+        ))}
       <div className="roster-list-tools">
         <button
           type="button"

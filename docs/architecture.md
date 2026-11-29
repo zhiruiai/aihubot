@@ -17,17 +17,40 @@ The Electron app can start a personal workspace using its bundled Rust service a
 
 ```mermaid
 flowchart LR
-    Desktop["Electron desktop"] -->|"Open personal workspace"| Local["App-owned Rust service · local SQLite and files"]
-    Desktop -->|"Connect to an existing workspace"| Hosted["Deployed Rust service · workspace data"]
-    Web["Web / PWA"] --> Hosted
-    Mobile["Flutter"] --> Hosted
-    Local <-->|"Run events and scoped tools"| LocalPi["Node.js · Pi worker"]
-    Hosted <-->|"Run events and scoped tools"| HostedPi["Node.js · Pi worker"]
-    LocalPi --> Model["Configured model provider"]
-    HostedPi --> Model
-    Local -->|"Approved action"| LocalComputer["Local browser or opted-in macOS computer"]
-    Hosted -->|"Approved action"| WorkComputer["Service browser · paired worker · configured cloud computer"]
-    LocalComputer --> Cua["Cua Driver · macOS screen and input"]
+    A["Electron · coworker A"] --> Product
+    B["Electron · coworker B"] --> Product
+    Web["Web / PWA"] --> Product
+    Mobile["Flutter"] --> Product
+
+    subgraph Shared["Shared service · same configured origin"]
+        Product["Rust product API · account session"]
+        Room["Mixed group · conversation membership and @mentions"]
+        Contacts["Optional address book · coworker lookup"]
+        Scope["Rust run queue · recheck grants and authorize tools"]
+        SharedPi["Node.js · Cordis and Pi"]
+        Workers["Document, MCP and computer workers"]
+        Identity["Identity SQLite · accounts, invites and membership"]
+        Files["Workspace SQLite and files · delivered snapshots"]
+
+        Product --> Identity
+        Product --> Room
+        Product --> Scope
+        Contacts -.->|"Optional invitation lookup"| Room
+        Room -->|"@Bot · scoped chat and attachments"| Scope
+        Room -->|"Forward exact version · target access check"| Files
+        Scope <-->|"Run events and tool requests"| SharedPi
+        Scope -->|"Authorized tools for this run"| Workers
+        Scope --> Files
+    end
+
+    subgraph Personal["Independent personal mode"]
+        Desktop["Electron · start on this computer"] --> Local["Private loopback Rust API · local SQLite and files"]
+        Local <-->|"Run events and scoped tools"| LocalPi["Bundled Node.js · Pi worker"]
+        Local -->|"App and OS permission"| LocalComputer["Local browser or authorized macOS surfaces"]
+    end
+
+    SharedPi --> Model["Configured model provider"]
+    LocalPi --> Model
 ```
 
 - [Electron main process](../desktop/main.cjs) and [local launcher](../desktop/local-runtime.cjs) start the bundled service on a private loopback origin and exchange a fresh, process-specific token for a local product session. The Rust listener on that origin keeps personal workspace data in the app profile.

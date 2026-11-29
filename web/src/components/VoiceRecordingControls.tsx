@@ -10,12 +10,17 @@ import {
   type AudioRecorder,
 } from '../speechAudio';
 import { voiceMemoTime } from '../voiceMemo';
-import type { createChatSendScope } from '../chatSendScope';
 import { IconButton } from './UI';
 import { stopVoicePlayback, VoicePlayback } from './VoiceMemoCard';
 import './VoiceRecordingControls.css';
 
 type Recording = { id: string; blob: Blob; durationMs: number };
+type RecordingUpload = {
+  name: string;
+  type: 'audio/wav';
+  content: string;
+  voiceRecordingId: string;
+};
 type Capture =
   | { phase: 'starting' | 'finishing' }
   | { phase: 'recording'; ms: number }
@@ -25,21 +30,18 @@ type Capture =
 export function useVoiceRecording({
   identity,
   scope,
-  sendScope,
-  conversationId,
-  threadRootId,
+  deliveryTarget,
   allowed,
-  stopReading,
-  refresh,
+  stopReading = () => {},
 }: {
   identity: string;
   scope: string;
-  sendScope: ReturnType<typeof createChatSendScope>;
-  conversationId: string;
-  threadRootId?: string;
+  deliveryTarget: () => {
+    current: () => boolean;
+    upload: (payload: RecordingUpload) => Promise<unknown>;
+  };
   allowed: boolean;
-  stopReading: () => void;
-  refresh: () => Promise<unknown>;
+  stopReading?: () => void;
 }) {
   const [state, setCapture] = useState<Capture>({ phase: 'idle' });
   const latest = useRef({ identity, allowed });
@@ -151,26 +153,23 @@ export function useVoiceRecording({
 
   async function send(recording: Recording) {
     if (!current() || !latest.current.allowed || delivery.current) return;
-    const ticket = sendScope.ticket();
-    if (!sendScope.current(ticket)) return;
-    const valid = () => current() && delivery.current === recording.id && sendScope.current(ticket);
+    const target = deliveryTarget();
+    if (!target.current()) return;
+    const valid = () => current() && delivery.current === recording.id && target.current();
     delivery.current = recording.id;
     setCapture({ phase: 'sending', recording });
     try {
       const name = `recording-${recording.id}.wav`;
       const content = await fileBase64(new File([recording.blob], name, { type: 'audio/wav' }));
       if (!valid()) return;
-      await sendScope.request('/files', 'POST', {
+      const uploaded = await target.upload({
         name,
         type: 'audio/wav',
         content,
-        conversationId,
         voiceRecordingId: recording.id,
-        ...(threadRootId ? { threadRootId } : {}),
       });
       if (!valid()) return;
-      setCapture({ phase: 'idle' });
-      void refresh().catch(() => {});
+      setCapture(uploaded === false ? { phase: 'ready', recording } : { phase: 'idle' });
     } catch (error) {
       if (valid())
         setCapture({
@@ -229,7 +228,7 @@ export function useVoiceRecording({
                   current={current}
                   blocked={!allowed || sending}
                   stopReading={stopReading}
-                  loadAudio={async () => recording.blob}
+                  previewAudio={recording.blob}
                 />
               </div>
             ) : (

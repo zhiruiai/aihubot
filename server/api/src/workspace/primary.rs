@@ -147,7 +147,7 @@ pub async fn put(
     } else {
         next["checkIn"] = schedule(&body["checkIn"], &current["checkIn"])?;
         let agent = if mode == "create" {
-            mutations::create_bot(&store, &mut tx, &body["bot"])
+            mutations::create_bot(&store, &mut tx, &body["bot"], &grant.user_id)
                 .await?
                 .0
         } else {

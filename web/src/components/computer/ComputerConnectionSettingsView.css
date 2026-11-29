@@ -88,6 +88,11 @@
 .computer-location-detail > button {
   justify-self: start;
 }
+.computer-location-local {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
 .computer-location-detail .cloud-computer-card {
   margin: 0;
 }

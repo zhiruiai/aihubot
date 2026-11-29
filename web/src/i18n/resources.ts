@@ -40,6 +40,8 @@ import zhreferenceComposer from './catalogs/zh-CN/referenceComposer';
 import enreferenceComposer from './catalogs/en/referenceComposer';
 import zhreferenceDetails from './catalogs/zh-CN/referenceDetails';
 import enreferenceDetails from './catalogs/en/referenceDetails';
+import zhreferenceContacts from './catalogs/zh-CN/referenceContacts';
+import enreferenceContacts from './catalogs/en/referenceContacts';
 import zhExtra from './catalogs/zh-CN/supplements';
 import enExtra from './catalogs/en/supplements';
 import zh0 from './catalogs/zh-CN/account-01.json';
@@ -92,6 +94,8 @@ import zh23 from './catalogs/zh-CN/workspace-01.json';
 import en23 from './catalogs/en/workspace-01.json';
 import zh24 from './catalogs/zh-CN/workspace-02.json';
 import en24 from './catalogs/en/workspace-02.json';
+import zhCollaboration from './catalogs/zh-CN/collaboration.json';
+import enCollaboration from './catalogs/en/collaboration.json';
 export const uiResources = {
   'zh-CN': {
     account: { ...zh0, ...zh1, ...zh2, ...zhExtra.account, ...zhEntry.account },
@@ -108,11 +112,13 @@ export const uiResources = {
     },
     routines: { ...zh19, ...zh20, ...zhExtra.routines },
     settings: { ...zh21, ...zh22, ...zhExtra.settings, ...zhEntry.settings },
+    collaboration: zhCollaboration,
     workspace: {
       ...zh23,
       ...zh24,
       ...zhExtra.workspace,
       ...zhreferenceDetails,
+      ...zhreferenceContacts,
       ...zhreferenceComposer,
       ...zhreferenceNewChat,
       ...zhreferenceFiles,
@@ -148,11 +154,13 @@ export const uiResources = {
     },
     routines: { ...en19, ...en20, ...enExtra.routines },
     settings: { ...en21, ...en22, ...enExtra.settings, ...enEntry.settings },
+    collaboration: enCollaboration,
     workspace: {
       ...en23,
       ...en24,
       ...enExtra.workspace,
       ...enreferenceDetails,
+      ...enreferenceContacts,
       ...enreferenceComposer,
       ...enreferenceNewChat,
       ...enreferenceFiles,

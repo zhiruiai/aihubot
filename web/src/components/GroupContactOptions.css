@@ -1,0 +1,74 @@
+.group-contact-settings {
+  border-top: 1px solid var(--border);
+}
+.group-contact-settings > .error-text {
+  margin: 9px 0 0;
+}
+.group-contact-options > summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 3px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.group-contact-options > summary::-webkit-details-marker {
+  display: none;
+}
+.group-contact-options .contact-chevron {
+  margin-inline-start: auto;
+  flex: none;
+}
+.group-contact-options[open] .contact-chevron {
+  rotate: 180deg;
+}
+.group-contact-options .group-contact-state {
+  color: var(--muted);
+  font-size: 12px;
+}
+.group-contact-body {
+  display: grid;
+  gap: 8px;
+  padding: 2px 3px 10px;
+}
+.group-contact-body p {
+  margin: 0;
+}
+.group-contact-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.group-contact-setting .field-help {
+  flex: 1 1 13rem;
+}
+.group-contact-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+  gap: 4px 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.group-contact-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline-start: 8px;
+  border-radius: 7px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.group-contact-list > li > button {
+  flex: none;
+  min-height: 32px;
+  color: var(--text-secondary);
+}

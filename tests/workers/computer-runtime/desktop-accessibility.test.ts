@@ -394,6 +394,7 @@ test(
           hostControl: false,
           desktopDriver: null,
           accessibilityHelper: helperPath,
+          egoBrowser: null,
         }) + '\n',
       );
       const line = await Promise.race([
@@ -407,6 +408,7 @@ test(
       const health = await (await fetch(url + '/health', { headers: auth })).json();
       assert.equal(health.workspaceScopeId, workspaceId);
       assert.equal(health.surface, 'browser');
+      assert.ok(health.capabilities.includes('browser-tabs-v1'));
       assert.ok(health.capabilities.includes('macos-accessibility-v1'));
       assert.ok(health.capabilities.includes('workspace-shared-screen-v1'));
       assert.ok(!health.capabilities.includes('workspace-host-desktop-v1'));

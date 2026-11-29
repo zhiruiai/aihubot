@@ -6,8 +6,10 @@ import {
   matchingCommands,
   mentionToken,
   replaceCommand,
+  startMention,
 } from '../../web/src/workspace/composerCommands';
 import { bot, peer, skill, composerFixture } from './fixtures/composerCommandsFixture';
+import { all } from './fixtures/creationFlowFixture';
 
 test('command parsing uses the collapsed caret, preserves both sides, and rejects URLs and path fragments', () => {
   const text = 'Before /settings after\nkeep this';
@@ -220,6 +222,51 @@ test('mention parsing recognizes punctuation and rejects email or URL tokens', (
   for (const text of ['hello@example', 'https://example.test/@handle'])
     assert.equal(mentionToken(text, text.length), undefined);
   assert.equal(mentionToken('@Birch', 1, 3), undefined);
+});
+
+test('opening a mention preserves the following word and reuses an existing token', () => {
+  assert.deepEqual(startMention('Nowreview', 3, 3), { text: 'Now @ review', caret: 5 });
+  assert.deepEqual(startMention('Now @Bi review', 7, 7), { text: 'Now @Bi review', caret: 7 });
+});
+
+test('a visible mention action uses the structured picker only in a mixed group', async () => {
+  const f = await composerFixture({ draft: 'Review report', language: 'en' });
+  const trigger = () =>
+    all(
+      f.ui.tree,
+      (node) => node.props?.['aria-label'] === 'Mention a member' && node.type === 'button',
+    )[0];
+  try {
+    const people = [
+      { userId: 'synthetic-member', name: 'Self', role: 'owner' },
+      { userId: 'synthetic-coworker', name: 'Zoe', role: 'member' },
+    ];
+    await f.change({ people, currentUserId: people[0].userId });
+    assert.equal(trigger(), undefined);
+    await f.change({
+      conversation: { id: 'chat-a', isGroup: true, agentIds: [bot.id, peer.id] },
+      people: people.slice(0, 1),
+    });
+    assert.equal(trigger(), undefined);
+    await f.change({ people });
+    await f.select(7);
+    trigger().props.onClick();
+    await f.flush();
+    await f.focus();
+    assert.equal(f.field.selectionStart, 8);
+    assert.equal(f.props.draft, 'Review @ report');
+    assert.ok(f.option('@everyone'));
+    f.option('Zoe').props.onClick();
+    await f.flush();
+    assert.equal(f.props.draft, 'Review @Zoe report');
+    assert.deepEqual(Object.entries(f.props.currentComposer.peopleMentions ?? {}), [
+      ['synthetic-coworker', 'Zoe'],
+    ]);
+    assert.equal(f.props.currentComposer.mentions, undefined);
+    assert.ok(!f.calls.includes('send'));
+  } finally {
+    f.dispose();
+  }
 });
 
 test('a mention selected mid-draft preserves the rest and pins the chosen Bot with a duplicate name', async () => {

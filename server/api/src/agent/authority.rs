@@ -104,6 +104,10 @@ impl From<WorkspaceAccess> for ExecutionAccess {
     }
 }
 impl ExecutionAccess {
+    pub(crate) fn conversation_scope(&self) -> Option<&str> {
+        self.as_user().and_then(WorkspaceAccess::conversation_scope)
+    }
+
     pub(crate) fn webhook_event(&self) -> Option<&Value> {
         match self {
             Self::Background(actor) => actor.webhook_event.as_deref(),

@@ -5,22 +5,33 @@ import { isSharedBot } from '../../../shared/shared-bots';
 import { composerContent, type ComposerState } from '../chatDrafts';
 import { groupMentionsUnavailable, removeMention } from '../composerMentions';
 import { ComposerInput, type ComposerInputProps } from './ComposerInput';
-import { ComposerContexts, composerSkill } from './ComposerContexts';
+import {
+  ComposerBotTargets,
+  ComposerContexts,
+  composerSkill,
+  groupComposerDestination,
+} from './ComposerContexts';
 import { composerModelConfigured } from './composerModel';
 import { ComposerModelNoticeView } from './ComposerModelNotice';
 import { ChatJumpNotice } from './ChatJumpNotice';
 import { DictationStatus } from '../components/DictationControls';
 import { VoiceMemoSelection } from '../components/VoiceMemoRequest';
-import { useVoiceRecording } from '../components/VoiceRecordingControls';
 import { ComposerVoiceActionsView } from './ComposerVoiceActions';
 import type { WorkspaceVoiceCall } from '../useVoiceCall';
 import { ComposerReply } from '../components/MessageExtras';
+import { ComposerDestination } from '../components/ComposerDestination';
+import {
+  ComposerEmoji,
+  insertComposerEmoji,
+  restoreComposerCaret,
+} from '../components/ComposerEmoji';
 import { IconButton } from '../components/UI';
 import type { WorkspaceModel } from './types';
 import type { WebsiteEditContext } from './WorkspaceWebsite';
 import { WebsiteComposerContext } from './WebsiteComposerContext';
+import { useWorkspaceVoiceRecording } from './useWorkspaceVoiceRecording';
 
-type ChatComposerProps = Pick<
+export type ChatComposerProps = Pick<
   WorkspaceModel,
   | 'conversation'
   | 'account'
@@ -74,25 +85,12 @@ type ChatComposerProps = Pick<
   };
 
 export function ChatComposer(props: ChatComposerProps) {
-  const { account, selected, conversation, modal, dictation, voice, refresh } = props;
-  const userId = account?.session?.user?.id;
-  const workspaceId = account?.workspace.id;
-  const visible = !!userId && !!workspaceId && !!conversation && !conversation.demo;
-  const voiceRecording = useVoiceRecording({
-    identity: JSON.stringify([userId, workspaceId, props.composerKey ?? selected]),
-    scope: `${userId || ''}:${workspaceId || ''}`,
-    sendScope: props.sendScope,
-    conversationId: selected,
-    threadRootId: props.threadRootId,
-    allowed: visible && !modal && !dictation.busy && !props.voiceCall?.active,
-    stopReading: voice.stopReading,
-    refresh,
-  });
-  return <ChatComposerView {...props} voiceRecording={visible ? voiceRecording : undefined} />;
+  const voiceRecording = useWorkspaceVoiceRecording(props);
+  return <ChatComposerView {...props} voiceRecording={voiceRecording} />;
 }
 
 export function ChatComposerView(
-  props: ChatComposerProps & { voiceRecording?: ReturnType<typeof useVoiceRecording> },
+  props: ChatComposerProps & { voiceRecording?: ReturnType<typeof useWorkspaceVoiceRecording> },
 ) {
   const {
     conversation,
@@ -140,17 +138,28 @@ export function ChatComposerView(
   const websiteEdit = props.websiteEdit;
   const websitePrompt =
     websiteEdit && uiText('workspace:websiteComposerPrompt', { name: websiteEdit.title });
-  const effectiveReply =
-    replyTo ??
-    (websiteEdit?.fromPreview
-      ? { id: websiteEdit.message.id, agentId: websiteEdit.message.agentId }
-      : undefined);
+  const effectiveReply = replyTo ?? (websiteEdit?.fromPreview ? websiteEdit.message : undefined);
+  const quoteId = effectiveReply?.id ?? threadRootId;
+  const quote =
+    props.sharedGroup && quoteId
+      ? (data.messages?.find((message) => message.id === quoteId) ?? effectiveReply)
+      : effectiveReply;
+  const destinationId = `composer-destination-${composerKey}`;
+  const destination = props.sharedGroup
+    ? groupComposerDestination(currentComposer, members, props.people, quote)
+    : undefined;
+  const showDeliveryControls = !destination || destination.bots.length > 0;
   const modelConfigured = composerModelConfigured(
     { ...currentComposer, text: composerContent(currentComposer), replyTo: effectiveReply },
     members,
     conversation,
     data.settings.configured,
-    { messages: data.messages, runningRequests: data.runningRequests, threadRootId },
+    {
+      messages: data.messages,
+      runningRequests: data.runningRequests,
+      threadRootId,
+      sharedGroup: props.sharedGroup,
+    },
   );
   const voiceMemoRequested = currentComposer.requestVoiceMemo === true;
   const voiceMemoEligible =
@@ -203,13 +212,6 @@ export function ChatComposerView(
     !skillUnavailable &&
     !mentionsUnavailable &&
     (!voiceMemoRequested || voiceMemoEligible);
-  const audience = mentions
-    ? 'everyone' in mentions
-      ? [undefined]
-      : mentions.agentIds
-    : currentComposer.agentId
-      ? [currentComposer.agentId]
-      : [];
   const sendCurrent: ComposerInputProps['send'] = async (event) => {
     if (!canSubmit || voiceRecording?.pending) return event?.preventDefault();
     await send(event, websiteEdit?.fromPreview ? websiteEdit.message : undefined);
@@ -296,7 +298,7 @@ export function ChatComposerView(
                 </button>
               </div>
             )}
-          {timelineWorking && !separateTask && !voiceMemoRequested && (
+          {showDeliveryControls && timelineWorking && !separateTask && !voiceMemoRequested && (
             <div className="composer-delivery-mode">
               <select
                 aria-label={uiText('workspace:text_709fc1bb462c')}
@@ -331,15 +333,19 @@ export function ChatComposerView(
               updateComposer(composerKey, (current) => ({ ...current, skillId: undefined }))
             }
           />
-          {working && (!timelineWorking || separateTask) && canSubmit && !voiceMemoRequested && (
-            <div className="composer-delivery-mode" role="status">
-              {uiText(
-                !timelineWorking || mentions
-                  ? 'workspace:threadSeparateTask'
-                  : 'workspace:composerAppQueued',
-              )}
-            </div>
-          )}
+          {showDeliveryControls &&
+            working &&
+            (!timelineWorking || separateTask) &&
+            canSubmit &&
+            !voiceMemoRequested && (
+              <div className="composer-delivery-mode" role="status">
+                {uiText(
+                  !timelineWorking || mentions
+                    ? 'workspace:threadSeparateTask'
+                    : 'workspace:composerAppQueued',
+                )}
+              </div>
+            )}
           {attachments.length > 0 && (
             <div className="attachment-tray composer-attachments">
               {attachments.map((f) => (
@@ -358,31 +364,14 @@ export function ChatComposerView(
               ))}
             </div>
           )}
-          {!!audience.length && (
-            <div className="attachment-tray" role="status">
-              {audience.map((id) => {
-                const name = id ? members.find((agent) => agent.id === id)?.name : 'everyone';
-                const label = name ? `@${name}` : uiText('workspace:text_9260b658c908');
-                return (
-                  <span key={id ?? 'everyone'}>
-                    {label}
-                    <button
-                      type="button"
-                      aria-label={uiText('workspace:composerMentionRemove', { name: label })}
-                      onClick={() =>
-                        updateComposer(composerKey, (draft) => removeMention(draft, id, name))
-                      }
-                    >
-                      <X size={13} />
-                    </button>
-                  </span>
-                );
-              })}
-              {mentionsUnavailable && (
-                <small>{uiText('workspace:composerMentionUnavailable')}</small>
-              )}
-            </div>
-          )}
+          <ComposerBotTargets
+            draft={currentComposer}
+            members={members}
+            unavailable={mentionsUnavailable}
+            onRemove={(id, name) =>
+              updateComposer(composerKey, (draft) => removeMention(draft, id, name))
+            }
+          />
           <DictationStatus
             state={dictation.state}
             onFinish={dictation.finish}
@@ -400,6 +389,7 @@ export function ChatComposerView(
               key={composerKey}
               {...props}
               send={sendCurrent}
+              destinationId={destination ? destinationId : undefined}
               websitePrompt={websitePrompt}
               toggleDictation={() => {
                 if (props.voiceCall?.active || voiceRecording?.pending) return;
@@ -416,6 +406,16 @@ export function ChatComposerView(
               <Plus size={21} aria-hidden="true" />
             </IconButton>
             <div className="composer-actions">
+              <ComposerEmoji
+                disabled={dictation.busy || voiceRecording?.pending}
+                onInsert={(emoji) => {
+                  if (props.compositionRef.current) return;
+                  insertComposerEmoji(props.composerRef.current, emoji, (value, caret) => {
+                    props.setDraft(value);
+                    restoreComposerCaret(props.composerRef, value, caret);
+                  });
+                }}
+              />
               <ComposerVoiceActionsView
                 {...{ selected, dictation, voice, toggleDictation }}
                 voiceCall={props.voiceCall}
@@ -458,6 +458,7 @@ export function ChatComposerView(
               <button
                 type="submit"
                 aria-label={uiText('workspace:text_008814832cf7')}
+                aria-describedby={destination ? destinationId : undefined}
                 title={uiText('workspace:text_008814832cf7')}
                 className="send-button"
                 disabled={
@@ -485,7 +486,11 @@ export function ChatComposerView(
               onChange={(e) => void upload(e.target.files)}
             />
           </form>
-          <p className="composer-footnote">{uiText('workspace:text_8d5d9a2365aa')}</p>
+          {destination ? (
+            <ComposerDestination id={destinationId} {...destination} />
+          ) : (
+            <p className="composer-footnote">{uiText('workspace:text_8d5d9a2365aa')}</p>
+          )}
         </div>
       )}
     </>

@@ -57,7 +57,7 @@ test('Bot creation uses one durable request, waits for explicit navigation and o
   }
 });
 
-test('a member creates a group using the selected order without gaining Bot creation', async () => {
+test('a member creates and enters the group using the selected order without gaining Bot creation', async () => {
   const f = await fixture({ member: true });
   try {
     assert.equal(
@@ -67,10 +67,73 @@ test('a member creates a group using the selected order without gaining Bot crea
     component(f.ui.tree, 'GroupRecipients').props.onChange([agent.id, peer.id]);
     await f.ui.flush();
     await f.submit();
-    await until(f.ui, () => f.ui.copy.includes('已创建'));
+    await until(f.ui, () => f.opened.length === 1);
     assert.equal(writes(f.calls)[0].body.kind, 'group');
     assert.deepEqual(writes(f.calls)[0].body.agentIds, [agent.id, peer.id]);
+    assert.deepEqual(f.opened[0].conversation.agentIds, [agent.id, peer.id]);
+    assert.deepEqual(
+      f.calls.map((call) => call.method),
+      ['POST'],
+    );
+    assert.equal(f.memory.values.size, 0);
+  } finally {
+    f.ui.dispose();
+  }
+});
+
+test('a group recovered from a lost response still opens only after confirmation', async () => {
+  const f = await fixture({
+    mode: 'group',
+    transport(call, fallback) {
+      const response = fallback();
+      if (call.method === 'POST') throw new TypeError('synthetic lost response');
+      return response;
+    },
+  });
+  try {
+    component(f.ui.tree, 'GroupRecipients').props.onChange([agent.id, peer.id]);
+    await f.ui.flush();
+    await f.submit();
+    await until(f.ui, () => f.ui.copy.includes('创建结果待核实'));
+    await click(f.ui, '核对原请求');
     assert.equal(f.opened.length, 0);
+    assert.equal(f.memory.values.size, 1);
+    await click(f.ui, '打开会话');
+    assert.equal(f.opened[0].conversation.id, 'created-chat');
+    assert.deepEqual(
+      f.calls.map((call) => call.method),
+      ['POST', 'GET', 'GET'],
+    );
+    assert.equal(f.memory.values.size, 0);
+  } finally {
+    f.ui.dispose();
+  }
+});
+
+test('a group retains its receipt when automatic navigation fails', async () => {
+  let first = true;
+  const f = await fixture({
+    mode: 'group',
+    onCreated() {
+      if (!first) return;
+      first = false;
+      throw Error('synthetic navigation failure');
+    },
+  });
+  try {
+    component(f.ui.tree, 'GroupRecipients').props.onChange([agent.id, peer.id]);
+    await f.ui.flush();
+    await f.submit();
+    await until(f.ui, () => f.ui.copy.includes('会话暂未打开'));
+    assert.equal(f.opened.length, 0);
+    assert.equal(f.memory.values.size, 1);
+    await click(f.ui, '打开会话');
+    assert.equal(f.opened.length, 1);
+    assert.deepEqual(
+      f.calls.map((call) => call.method),
+      ['POST', 'GET'],
+    );
+    assert.equal(f.memory.values.size, 0);
   } finally {
     f.ui.dispose();
   }

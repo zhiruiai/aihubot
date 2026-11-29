@@ -1,6 +1,7 @@
 import type { ApprovalActor } from '../../../shared/approvals';
 import type { BotAgent, Message, RunActivity } from '../../../shared/types';
 import { Avatar } from '../components/Avatar';
+import { PersonInitial } from '../components/PersonInitial';
 import { messageAvatarMotion } from '../avatarActivity';
 import { uiText } from '../i18n';
 export { messageAvatarMotion } from '../avatarActivity';
@@ -50,9 +51,7 @@ export function ChatMessageAvatar({
           }
         />
       )}
-      {!grouped && teammate !== undefined && (
-        <span className="user-avatar teammate-avatar">{Array.from(teammate)[0]}</span>
-      )}
+      {!grouped && teammate !== undefined && <PersonInitial name={teammate} />}
     </div>
   );
 }

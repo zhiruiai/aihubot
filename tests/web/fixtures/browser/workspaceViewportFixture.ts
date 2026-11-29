@@ -114,6 +114,8 @@ export async function workspaceViewportFixture(page: Page) {
           ],
         },
       });
+    if (url.pathname === '/api/account/contacts')
+      return route.fulfill({ json: { enabled: true, contacts: [] } });
     if (url.pathname.endsWith('/files') && route.request().method() === 'POST') {
       const body = route.request().postDataJSON();
       return route.fulfill({
@@ -127,6 +129,19 @@ export async function workspaceViewportFixture(page: Page) {
       });
     }
     if (url.pathname.endsWith('/bootstrap')) return route.fulfill({ json: snapshot });
+    if (url.pathname.endsWith('/group-memberships'))
+      return route.fulfill({
+        json: {
+          groups: [
+            {
+              workspaceId: '22222222-2222-4222-8222-222222222222',
+              conversationId: 'contract-chat',
+              title: 'Contract review',
+              updatedAt: '2026-11-24T10:00:00Z',
+            },
+          ],
+        },
+      });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 404, json: {} });
     return route.fulfill({
       contentType: 'text/html',

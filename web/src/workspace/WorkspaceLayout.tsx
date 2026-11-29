@@ -1,4 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useLayoutEffect, useState } from 'react';
+import { GroupPeopleDialog } from '../components/GroupPeopleDialog';
+import { useGroupPeople } from '../useGroupPeople';
 import { Dialog } from '../components/UI';
 import { LoadBoundary } from '../components/LoadBoundary';
 import { uiText } from '../i18n';
@@ -20,10 +22,74 @@ import { WorkspacePeopleDialogs } from './WorkspacePeopleDialogs';
 import { WorkspaceResourceDialogs } from './WorkspaceResourceDialogs';
 import { WorkspaceSharingDialogs } from './WorkspaceSharingDialogs';
 import { WorkspaceTaskDialogs } from './WorkspaceTaskDialogs';
+import { groupPath, type GroupAccess } from '../groupCollaboration';
+import { SharedGroupRoom, type RoomLayout } from '../platform/groupChat/SharedGroupRoom';
+import { useHumanVoiceCallActive } from '../platform/groupChat/HumanVoiceCall';
 
-export function WorkspaceLayout(model: WorkspaceModel) {
+export function WorkspaceLayout({
+  sharedGroup,
+  ...model
+}: WorkspaceModel & { sharedGroup?: GroupAccess }) {
+  const [localPreview, setLocalPreview] = useState(false);
+  const [roomLayout, setRoomLayout] = useState<RoomLayout>();
+  const [sharedList, setSharedList] = useState(false);
+  const address = sharedGroup && groupPath(sharedGroup);
+  const room = roomLayout?.address === address ? roomLayout : undefined;
+  const guest = sharedGroup && model.currentUserId;
+  useLayoutEffect(() => {
+    setSharedList(false);
+    if (address && model.mobileHome) model.setShowDetail(false);
+  }, [address, model.mobileHome, model.setShowDetail]);
+  const preview = guest ? room?.previewing : localPreview;
+  const details = model.showDetail && (!guest || (!sharedList && !room?.unavailable));
+  const mobileChat = guest ? !sharedList : model.mobileChat;
+  return (
+    <main
+      className={`app-shell${guest ? ' shared-group-page' : ''}${mobileChat ? ' mobile-chat-open' : ''}${preview ? ' with-website' : details ? ' with-detail' : ''}`}
+    >
+      <WorkspaceSidebar
+        {...model}
+        sharedGroup={sharedGroup}
+        sharedWorking={room?.working}
+        sharedUpdatedAt={room?.updatedAt}
+        onOpenJoined={() => setSharedList(false)}
+      />
+      {sharedGroup && guest ? (
+        <SharedGroupRoom
+          key={address}
+          group={sharedGroup}
+          userId={guest}
+          showDetails={details}
+          setDetails={model.setShowDetail}
+          onShowList={() => setSharedList(true)}
+          onRoomLayout={setRoomLayout}
+        />
+      ) : (
+        <WorkspaceContent {...model} onPreview={setLocalPreview} />
+      )}
+    </main>
+  );
+}
+
+function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean) => void }) {
+  const [openPeople, setOpenPeople] = useState<string>();
+  const groupId =
+    model.conversation?.isGroup &&
+    !model.conversation.demo &&
+    !model.account?.session.user?.localOnly
+      ? model.conversation.id
+      : undefined;
+  const workspaceId = model.account?.workspace.id;
+  const userId = model.currentUserId;
+  const group = useGroupPeople(workspaceId, groupId, userId);
+  const peopleCount = group.people?.members.length;
+  const peopleKey =
+    groupId && workspaceId && userId && JSON.stringify([workspaceId, groupId, userId]);
+  const onOpenPeople = peopleKey ? () => setOpenPeople(peopleKey) : undefined;
   const website = useWorkspaceWebsite(model);
-  const call = useVoiceCall(model);
+  const previewing = !!website.panel;
+  useLayoutEffect(() => model.onPreview(previewing), [model.onPreview, previewing]);
+  const call = useVoiceCall(model, useHumanVoiceCallActive());
   const recruiter = useRecruiterShortcut({
     model,
     blocked: call.active || (model.mobileHome && !model.mobileChat),
@@ -68,10 +134,7 @@ export function WorkspaceLayout(model: WorkspaceModel) {
     else model.setModal(null);
   }
   return (
-    <main
-      className={`app-shell ${mobileChat ? 'mobile-chat-open' : ''} ${website.panel ? 'with-website' : showDetail ? 'with-detail' : ''}`}
-    >
-      <WorkspaceSidebar {...model} />
+    <>
       <section
         className={`chat-panel ${draggingFiles ? 'file-drag-active' : ''}`}
         aria-label={uiText('workspace:text_4b3510b8d86e')}
@@ -100,6 +163,8 @@ export function WorkspaceLayout(model: WorkspaceModel) {
       >
         <ChatHeader
           {...model}
+          peopleCount={peopleCount}
+          onOpenPeople={onOpenPeople}
           showDetail={!website.panel && showDetail}
           toggleDetails={
             website.panel
@@ -150,6 +215,8 @@ export function WorkspaceLayout(model: WorkspaceModel) {
         <ChatComposer
           {...model}
           recruiter={recruiter}
+          people={group.people?.members}
+          sharedGroup={group.people?.shared ?? (peopleCount ?? 0) > 1}
           websiteEdit={website.editContext}
           voiceCall={call}
           voiceCallPanel={
@@ -162,7 +229,24 @@ export function WorkspaceLayout(model: WorkspaceModel) {
           }
         />
       </section>
-      {website.panel || <ConversationDetails {...model} openWebsiteProject={website.open} />}
+      {website.panel || (
+        <ConversationDetails
+          {...model}
+          peopleCount={peopleCount}
+          onOpenPeople={onOpenPeople}
+          openWebsiteProject={website.open}
+        />
+      )}
+      {peopleKey && openPeople === peopleKey && groupId && workspaceId && userId && (
+        <GroupPeopleDialog
+          key={peopleKey}
+          group={{ workspaceId, conversationId: groupId }}
+          userId={userId}
+          agents={model.members}
+          {...group}
+          onClose={() => setOpenPeople(undefined)}
+        />
+      )}
       {toast && (
         <div className="toast" role="status">
           <Info size={16} />
@@ -191,6 +275,6 @@ export function WorkspaceLayout(model: WorkspaceModel) {
           <WorkspaceTaskDialogs {...model} />
         </Suspense>
       </LoadBoundary>
-    </main>
+    </>
   );
 }

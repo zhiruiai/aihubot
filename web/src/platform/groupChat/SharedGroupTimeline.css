@@ -1,0 +1,75 @@
+.shared-group-reply-action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 25px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.shared-group-reply-action:hover,
+.shared-group-reply-action:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.shared-group-mention-mark {
+  display: inline-block;
+  margin: 0 0 4px 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.shared-group-file-origin {
+  margin: 0 0 4px;
+}
+
+.shared-group-call-history {
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.shared-group-call-history time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shared-group-message:not(:hover):not(:focus-within) .shared-group-reply-action {
+    opacity: 0;
+  }
+  .shared-group-message .compact-message-footer {
+    min-height: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (max-width: 760px) {
+  .shared-group-message .message-content {
+    position: relative;
+  }
+  .shared-group-message .compact-message-footer {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: 1px;
+    inset-inline-end: 1px;
+    margin: 0;
+  }
+  .shared-group-message.outgoing .compact-message-footer {
+    inset-inline-start: 1px;
+    inset-inline-end: auto;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .shared-group-reply-action {
+    width: 40px;
+    height: 36px;
+  }
+}

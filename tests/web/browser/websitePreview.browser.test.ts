@@ -187,7 +187,26 @@ test(
       await source.click();
       await page.locator('iframe').waitFor({ state: 'hidden' });
       await page.getByRole('button', { name: 'src/scene.mjs' }).click();
-      await page.locator('pre[aria-label="src/scene.mjs"]').waitFor();
+      const code = page.locator('.cm-content[aria-label="src/scene.mjs"]');
+      await code.waitFor();
+      assert.equal(await code.getAttribute('contenteditable'), 'false');
+      await code.locator('.website-token-keyword').first().waitFor();
+      assert.equal((await page.locator('.cm-lineNumbers .cm-gutterElement').count()) > 1, true);
+      const [firstLine, firstNumber] = await Promise.all([
+        code.locator('.cm-line').first().boundingBox(),
+        page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^1$/ }).boundingBox(),
+      ]);
+      assert.ok(firstLine && firstNumber && Math.abs(firstLine.y - firstNumber.y) < 2);
+      const wrap = page.getByRole('button', { name: 'Wrap long lines' });
+      await wrap.click();
+      assert.equal(await wrap.getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'Find in file' }).click();
+      const find = page.getByRole('textbox', { name: 'Find', exact: true });
+      await find.pressSequentially('createShader');
+      await code.locator('.cm-searchMatch').first().waitFor();
+      await find.press('Escape');
+      await find.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('.website-project-panel').count(), 1);
       await source.press('ArrowLeft');
       assert.equal(await frame.locator('html').getAttribute('data-pointer-calls'), '1');
       await frame.getByRole('link', { name: 'Local details' }).click();

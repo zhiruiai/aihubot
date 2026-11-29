@@ -1,9 +1,19 @@
-import { ArrowLeft, Check, FileText, Folder, Pause, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ClipboardCheck,
+  FileCode2,
+  FileText,
+  FolderOpen,
+  History,
+  LayoutList,
+  Settings2,
+} from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Skill } from '../../../shared/types';
 import { uiText } from '../i18n';
 import { skillDisplayName, skillStatusLabel } from '../skillVersions';
 import { Markdown } from './Markdown';
+import { SkillMark } from './SkillMark';
 import { SkillPackageDetails } from './SkillPackageDetails';
 
 export function SkillManagerDetail({
@@ -27,38 +37,43 @@ export function SkillManagerDetail({
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const tabs = [
-    { id: 'overview', label: uiText('settings:skillOverview'), icon: Sparkles },
+    { id: 'overview', label: uiText('settings:skillOverview'), icon: LayoutList },
     {
       id: 'instructions',
       label: skill.skillPackage ? 'SKILL.md' : uiText('settings:skillInstructions'),
-      icon: FileText,
+      icon: skill.skillPackage ? FileCode2 : FileText,
     },
     ...(skill.skillPackage
-      ? [{ id: 'files', label: uiText('settings:skillFiles'), icon: Folder }]
+      ? [{ id: 'files', label: uiText('settings:skillFiles'), icon: FolderOpen }]
       : []),
   ];
   useEffect(() => {
     if (focus) heading.current?.focus({ preventScroll: true });
   }, [focus]);
+  const ReviewIcon =
+    skill.status === 'proposed' ? ClipboardCheck : skill.status === 'active' ? Settings2 : History;
   return (
     <section className="skill-detail" aria-labelledby={`${id}-heading`}>
       <button type="button" className="text-button skill-detail-back" onClick={onBack}>
-        <ArrowLeft size={15} />
+        <ArrowLeft size={15} aria-hidden="true" />
         {uiText('settings:skillBackToList')}
       </button>
       <header className="skill-detail-heading">
-        <div>
-          <h3 ref={heading} tabIndex={-1} id={`${id}-heading`}>
-            {skillDisplayName(skill)}
-          </h3>
-          <p>
-            <span className={`pill ${skill.status === 'proposed' ? 'pending' : ''}`}>
-              {skillStatusLabel(skill.status)}
-            </span>
-            <span>
-              v{skill.version} · {agentName}
-            </span>
-          </p>
+        <div className="skill-detail-identity">
+          <SkillMark skill={skill} />
+          <div>
+            <h3 ref={heading} tabIndex={-1} id={`${id}-heading`}>
+              {skillDisplayName(skill)}
+            </h3>
+            <p>
+              <span className="skill-detail-status" data-status={skill.status}>
+                {skillStatusLabel(skill.status)}
+              </span>
+              <span>
+                v{skill.version} · {agentName}
+              </span>
+            </p>
+          </div>
         </div>
         {editable && (
           <button
@@ -67,7 +82,7 @@ export function SkillManagerDetail({
             disabled={disabled}
             onClick={onReview}
           >
-            {skill.status === 'active' ? <Pause size={14} /> : <Check size={14} />}
+            <ReviewIcon size={14} aria-hidden="true" />
             {uiText(
               skill.status === 'proposed'
                 ? 'common:text_f0979151f176'
@@ -154,7 +169,11 @@ export function SkillManagerDetail({
             )}
           </>
         )}
-        {tab === 'instructions' && <Markdown text={skill.content} />}
+        {tab === 'instructions' && (
+          <div className="skill-instructions">
+            <Markdown text={skill.content} />
+          </div>
+        )}
         {tab === 'files' && skill.skillPackage && (
           <SkillPackageDetails {...skill.skillPackage} skillId={skill.id} expandedFiles />
         )}

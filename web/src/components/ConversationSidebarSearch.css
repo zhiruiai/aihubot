@@ -1,0 +1,83 @@
+.conversation-sidebar-search {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 30px;
+  margin: 0 10px 3px;
+  padding: 0 6px 0 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--surface) 70%, var(--surface-subtle));
+  color: var(--text-muted);
+}
+
+.conversation-sidebar-search:hover {
+  border-color: var(--border-strong);
+}
+
+.conversation-sidebar-search:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+.conversation-sidebar-search-icon {
+  flex: none;
+}
+
+.conversation-sidebar-search input {
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  outline: none;
+  font-size: 12px;
+}
+
+.conversation-sidebar-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.conversation-sidebar-search input:focus {
+  box-shadow: none;
+}
+
+.conversation-sidebar-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.conversation-sidebar-search-clear {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+}
+
+.conversation-sidebar-search-clear:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .conversation-sidebar-search {
+    height: 38px;
+    margin-inline: 16px;
+  }
+  .conversation-sidebar-search input {
+    font-size: 16px;
+  }
+  .conversation-sidebar-search-clear {
+    width: 32px;
+    height: 32px;
+  }
+}

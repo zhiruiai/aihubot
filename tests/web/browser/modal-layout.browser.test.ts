@@ -119,14 +119,25 @@ test(
         desktop && desktop.width >= 800 && desktop.y >= 24 && desktop.y + desktop.height <= 796,
         JSON.stringify({ desktop, desktopParts }),
       );
-      assert.equal(await apps.locator('.provider-card').count(), appProviders.length);
+      const providerRows = apps.locator('.provider-card');
+      assert.equal(await providerRows.count(), appProviders.length);
+      const [firstRow, secondRow] = await Promise.all([
+        providerRows.first().boundingBox(),
+        providerRows.nth(1).boundingBox(),
+      ]);
+      assert.ok(firstRow && secondRow);
+      assert.equal(firstRow.x, secondRow.x);
+      assert.ok(secondRow.y >= firstRow.y + firstRow.height - 1);
+      const providerHelp = providerRows.first().getByRole('link');
+      assert.equal(await providerHelp.getAttribute('href'), appProviders[0].documentation);
+      assert.equal(await providerHelp.getAttribute('target'), '_blank');
       const brandImages = apps.locator('.provider-mark img');
       assert.equal(await brandImages.count(), 7);
       await brandImages.evaluateAll((images) =>
         Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
       );
       assert.equal(await apps.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
-      const lastProvider = apps.locator('.provider-card').last();
+      const lastProvider = providerRows.last();
       await lastProvider.scrollIntoViewIfNeeded();
       const providerBounds = await lastProvider.boundingBox();
       const scrollBounds = await body.boundingBox();
@@ -168,6 +179,13 @@ test(
         });
         assert.ok(parts.contentHeight >= 44, JSON.stringify({ viewport, parts }));
         assert.ok(parts.outerOverflow <= 1, JSON.stringify({ viewport, parts }));
+        assert.equal(
+          await providerRows.evaluateAll((rows) =>
+            rows.some((row) => row.scrollWidth > row.clientWidth),
+          ),
+          false,
+          JSON.stringify({ viewport, parts }),
+        );
         for (const name of ['modal', 'header', 'search', 'footer'] as const) {
           const rect = parts[name];
           assert.ok(

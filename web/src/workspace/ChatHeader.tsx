@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ConversationHeader } from '../components/ConversationHeader';
+import {
+  ConversationHumanMark,
+  ConversationTypeAvatar,
+} from '../components/ConversationTypeAvatar';
 import { ConversationExportDialog } from '../components/ConversationExportDialog';
+import { GroupMembersButton } from '../components/CollaborationNavigation';
 import { uiText } from '../i18n';
 import {
-  ArrowLeft,
   Download,
   BookOpen,
-  ChevronDown,
   EyeOff,
   FolderOpen,
   Info,
@@ -22,6 +26,7 @@ import { Avatar, GroupAvatar } from '../components/Avatar';
 import { IconButton } from '../components/UI';
 import type { WorkspaceModel } from './types';
 import { conversationAvatarActivity } from '../avatarActivity';
+import { conversationKind, conversationKindLabel } from '../groupCollaboration';
 
 export function ChatHeader({
   draggingFiles,
@@ -54,6 +59,8 @@ export function ChatHeader({
   connectionLabel,
   refresh,
   sendScope,
+  onOpenPeople,
+  peopleCount,
 }: Pick<
   WorkspaceModel,
   | 'draggingFiles'
@@ -86,7 +93,7 @@ export function ChatHeader({
   | 'connectionLabel'
   | 'refresh'
   | 'sendScope'
->) {
+> & { onOpenPeople?: () => void; peopleCount?: number }) {
   const [exportTarget, setExportTarget] = useState<{ id: string; ticket: number }>();
   const exportId = exportTarget?.id;
   useEffect(() => setExportTarget(undefined), [conversation?.id]);
@@ -101,7 +108,29 @@ export function ChatHeader({
     data.runningRequests,
   );
   const avatarMotion = online ? activity.motion : undefined;
+  const kind =
+    conversation &&
+    conversationKind({
+      ...conversation,
+      hasOtherPeople: peopleCount === undefined ? conversation.hasOtherPeople : peopleCount > 1,
+    });
+  const mixed = kind === 'human-group';
   const title = conversation?.title || uiText('workspace:text_56ca721193c9');
+  let subtitle = lead?.role || uiText('workspace:text_da8763838968');
+  if (conversation?.isGroup) {
+    subtitle = uiText('workspace:text_2639e5250a8e', { value0: members.length });
+    if (mixed)
+      subtitle =
+        peopleCount === undefined
+          ? uiText(conversationKindLabel['human-group'])
+          : uiText('collaboration:membersCount', { people: peopleCount, bots: members.length });
+  }
+  if (working && online) {
+    subtitle = uiText(
+      activity.motion === 'attention' ? 'workspace:avatarWaiting' : 'workspace:text_e556fe53f2b0',
+    );
+  }
+  if (!mixed) subtitle += ` · ${conversationVisibility(account?.workspace.kind)}`;
   return (
     <>
       {draggingFiles && (
@@ -124,87 +153,63 @@ export function ChatHeader({
         </div>
       )}
       {conversation && (
-        <header className="chat-header">
-          <IconButton
-            label={uiText('workspace:text_acd04aa66912')}
-            className="mobile-back"
-            onClick={showConversationList}
-          >
-            <ArrowLeft size={20} />
-          </IconButton>
-          <button
-            type="button"
-            className="chat-title"
-            aria-expanded={showDetail}
-            title={title}
-            onClick={() => toggleDetails()}
-          >
-            {conversation.isGroup ? (
-              <GroupAvatar
-                key={conversation.id}
-                agents={members}
-                activeAgentId={activity.agentId}
-                size={36}
-                motion={avatarMotion}
-                sustain={online && working}
-              />
-            ) : (
-              <Avatar
-                key={`${conversation.id}:${lead?.id || ''}`}
-                agent={lead}
-                size={36}
-                motion={avatarMotion}
-                sustain={online && working}
-              />
-            )}
-            <span className="chat-title-copy">
-              <strong>{title}</strong>
-              <small className={working && online ? 'chat-title-working' : undefined}>
-                {working && online
-                  ? uiText(
-                      activity.motion === 'attention'
-                        ? 'workspace:avatarWaiting'
-                        : 'workspace:text_e556fe53f2b0',
-                    )
-                  : conversation.isGroup
-                    ? uiText('workspace:text_2639e5250a8e', { value0: members.length })
-                    : lead?.role || uiText('workspace:text_da8763838968')}
-                {' · '}
-                {conversationVisibility(account?.workspace.kind)}
-              </small>
+        <ConversationHeader
+          title={title}
+          onBack={showConversationList}
+          expanded={showDetail}
+          onToggle={() => toggleDetails()}
+          working={working && online}
+          avatar={
+            <span className="conversation-identity-avatar">
+              {!conversation.isGroup ? (
+                <Avatar
+                  key={`${conversation.id}:${lead?.id || ''}`}
+                  agent={lead}
+                  size={36}
+                  motion={avatarMotion}
+                  sustain={online && working}
+                />
+              ) : members.length ? (
+                <GroupAvatar
+                  key={conversation.id}
+                  agents={members}
+                  activeAgentId={activity.agentId}
+                  size={36}
+                  motion={avatarMotion}
+                  sustain={online && working}
+                />
+              ) : (
+                kind && <ConversationTypeAvatar kind={kind} title={title} />
+              )}
+              {kind && <ConversationHumanMark kind={kind} />}
             </span>
-            <ChevronDown size={13} aria-hidden="true" />
-          </button>
-          <div className="chat-header-actions">
-            {currentRosterEntry?.hidden && (
-              <span
-                className="roster-hidden-label"
-                role="img"
-                aria-label={uiText('workspace:text_19bd80d599f8')}
-                title={uiText('workspace:text_19bd80d599f8')}
+          }
+          subtitle={subtitle}
+          actions={
+            <>
+              {onOpenPeople && <GroupMembersButton onClick={onOpenPeople} />}
+              {currentRosterEntry?.hidden && (
+                <span
+                  className="roster-hidden-label"
+                  role="img"
+                  aria-label={uiText('workspace:text_19bd80d599f8')}
+                  title={uiText('workspace:text_19bd80d599f8')}
+                >
+                  <EyeOff size={14} aria-hidden="true" />
+                  <span>{uiText('workspace:text_19bd80d599f8')}</span>
+                </span>
+              )}
+              <IconButton
+                label={uiText('workspace:text_555a2f61cb96')}
+                className="chat-computer-trigger"
+                onClick={() => openComputer()}
               >
-                <EyeOff size={14} aria-hidden="true" />
-                <span>{uiText('workspace:text_19bd80d599f8')}</span>
-              </span>
-            )}
-            <IconButton
-              label={uiText('workspace:text_555a2f61cb96')}
-              className="chat-computer-trigger"
-              onClick={() => openComputer()}
-            >
-              <Monitor size={17} />
-              <span>{uiText('computer:location_entry')}</span>
-            </IconButton>
-            <IconButton
-              label={
-                showDetail
-                  ? uiText('workspace:text_2e1b7da4ea20')
-                  : uiText('workspace:text_448d5d3878d0')
-              }
-              onClick={() => toggleDetails()}
-            >
-              <span className="panel-icon" />
-            </IconButton>
+                <Monitor size={17} />
+                <span>{uiText('computer:location_entry')}</span>
+              </IconButton>
+            </>
+          }
+          menu={
             <div className="menu-wrap">
               <IconButton
                 label={uiText('workspace:text_13f11c966a78')}
@@ -321,8 +326,8 @@ export function ChatHeader({
                 </div>
               )}
             </div>
-          </div>
-        </header>
+          }
+        />
       )}
       {exportId && exportId === conversation?.id && account?.workspace.id && currentUserId && (
         <ConversationExportDialog

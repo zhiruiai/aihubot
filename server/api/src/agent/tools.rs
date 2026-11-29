@@ -394,3 +394,54 @@ async fn execute_authorized(
     store.emit("update", json!({}));
     Ok(json!({"content":[{"type":"text","text":output.to_string()}],"details":output}))
 }
+
+pub(super) async fn run_definitions(
+    state: &State,
+    grant: &ExecutionAccess,
+    active: &ActiveRun,
+    store: &WorkspaceStore,
+    profile: &Value,
+    conversation: &Value,
+    input: &Value,
+    system: &mut String,
+) -> Result<Value> {
+    let collaboration = grant.conversation_scope().is_some();
+    let mut definitions = if collaboration {
+        json!(
+            super::workspace_tools::definitions()
+                .into_iter()
+                .filter(|tool| super::workspace_tools::collaboration_tool(
+                    tool["name"].as_str().unwrap_or("")
+                ))
+                .collect::<Vec<_>>()
+        )
+    } else {
+        let mut definitions = definitions_for(state, grant, active, system);
+        super::custom_app_proposals::offer(
+            grant,
+            active,
+            conversation,
+            input,
+            &mut definitions,
+            system,
+        );
+        filter_runtime_capabilities(grant, active, profile, &mut definitions);
+        super::web_tools::offer(store, grant, active, input, &mut definitions).await?;
+        super::voice_memo::offer(state, grant, active, conversation, &mut definitions, system);
+        definitions
+    };
+    if !collaboration
+        && super::creation_proposals::may_offer(state, grant, active, conversation).await
+    {
+        definitions
+            .as_array_mut()
+            .unwrap()
+            .extend(super::creation_proposals::definitions());
+        system.push_str("\nWhen the owner asks for a new Bot or avatar theme, offer a reviewable draft using propose_bot or propose_avatar_theme. Match the owner's language. The tool creates a review card only. Wait for the owner to review and confirm before claiming a Bot was created or a theme was saved.");
+    }
+    system.push_str(&super::run_context::current_research_guidance(
+        definitions.as_array().unwrap(),
+    ));
+    super::workspace_tools::add_delivery_guidance(system, definitions.as_array().unwrap());
+    Ok(definitions)
+}

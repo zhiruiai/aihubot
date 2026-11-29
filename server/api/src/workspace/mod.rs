@@ -4,8 +4,10 @@ pub(crate) mod avatar_jobs;
 mod avatar_theme;
 mod avatar_uploads;
 pub(crate) mod avatars;
+pub(crate) mod collaboration;
 mod conversation_export;
 mod conversation_markdown;
+mod conversation_shares;
 mod creation;
 pub(crate) mod creation_preview;
 mod credentials;
@@ -14,6 +16,7 @@ pub(crate) mod file_registry;
 pub(crate) mod file_storage;
 mod files;
 pub(crate) mod groups;
+pub(crate) mod human_voice_calls;
 pub(crate) mod knowledge;
 mod library_links;
 mod library_pins;
@@ -48,6 +51,7 @@ pub(crate) mod website_shares;
 mod website_zip;
 pub(crate) mod workflow_skills;
 pub use access::WorkspaceAccess;
+pub(crate) use files::{attachment_digest, conversation_file};
 pub use registry::WorkspaceRegistry;
 pub use store::{Table, WorkspaceEvent, WorkspaceStore};
 
@@ -55,7 +59,9 @@ pub fn router() -> axum::Router<crate::db::State> {
     use axum::routing::{delete, get, patch, post, put};
     axum::Router::new()
         .merge(website_shares::router())
+        .merge(conversation_shares::router())
         .merge(private_skills::router())
+        .merge(human_voice_calls::router())
         .route("/api/workspaces/{wid}/auth/status", get(session::status))
         .route("/api/workspaces/{wid}/bootstrap", get(snapshot::bootstrap))
         .route("/api/workspaces/{wid}/usage", get(usage::get))
@@ -70,6 +76,14 @@ pub fn router() -> axum::Router<crate::db::State> {
         )
         .route("/api/workspaces/{wid}/events", get(snapshot::events))
         .route("/api/workspaces/{wid}/files", post(files::upload))
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/files",
+            post(files::conversation_upload),
+        )
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/files/{id}/download",
+            get(files::conversation_download),
+        )
         .route(
             "/api/workspaces/{wid}/files/{id}/download",
             get(files::download),
@@ -86,6 +100,18 @@ pub fn router() -> axum::Router<crate::db::State> {
         .route(
             "/api/workspaces/{wid}/website-projects/{id}/download",
             get(website_projects::download),
+        )
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/website-projects/{id}",
+            get(website_projects::conversation_manifest),
+        )
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/website-projects/{id}/files/{*path}",
+            get(website_projects::conversation_file),
+        )
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/website-projects/{id}/download",
+            get(website_projects::conversation_download),
         )
         .route(
             "/api/workspaces/{wid}/workspace-time-zone",
@@ -141,7 +167,11 @@ pub fn router() -> axum::Router<crate::db::State> {
             "/api/workspaces/{wid}/agents/{id}",
             patch(mutations::edit_agent).delete(mutations::remove_agent),
         )
-        .route("/api/workspaces/{wid}/conversations", post(groups::post))
+        .route(
+            "/api/workspaces/{wid}/conversations",
+            get(snapshot::conversations).post(groups::post),
+        )
+        .merge(collaboration::router())
         .route(
             "/api/workspaces/{wid}/conversations/{id}/export",
             get(conversation_export::get).head(conversation_export::authorize),

@@ -43,8 +43,9 @@ pub async fn create_bot(
     store: &WorkspaceStore,
     conn: &mut SqliteConnection,
     body: &Value,
+    owner_id: &str,
 ) -> Result<(Value, Value)> {
-    let (agent, conversation) = create_bot_unprovisioned(store, conn, body).await?;
+    let (agent, conversation) = create_bot_unprovisioned(store, conn, body, owner_id).await?;
     super::workflow_skills::ensure_foundation(conn, &agent).await?;
     Ok((agent, conversation))
 }
@@ -54,6 +55,7 @@ pub(crate) async fn create_bot_unprovisioned(
     store: &WorkspaceStore,
     conn: &mut SqliteConnection,
     body: &Value,
+    owner_id: &str,
 ) -> Result<(Value, Value)> {
     let mut agent = profiles::validate(body, false)?;
     super::model::validate_bot_selection(store, conn, &agent["modelProfileId"]).await?;
@@ -61,6 +63,7 @@ pub(crate) async fn create_bot_unprovisioned(
     agent["id"] = json!(uuid::Uuid::new_v4().to_string());
     agent["configRevision"] = json!(uuid::Uuid::new_v4().to_string());
     agent["status"] = json!("idle");
+    agent["ownerUserId"] = json!(owner_id);
     WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
     let conversation = super::groups::create_direct(conn, &agent).await?;
     Ok((agent, conversation))
@@ -74,7 +77,7 @@ pub async fn add_agent(
     let grant = access::require(&state, &headers, &wid, true, true).await?;
     let store = grant.store(&state).await?;
     let mut tx = store.begin().await?;
-    let (agent, _) = create_bot(&store, &mut tx, &body).await?;
+    let (agent, _) = create_bot(&store, &mut tx, &body, &grant.user_id).await?;
     grant.authorize(&state).await?;
     tx.commit().await?;
     store.emit("update", json!({}));
@@ -204,14 +207,28 @@ pub async fn delete_chat(
     headers: HeaderMap,
 ) -> Result<Json<Value>> {
     let grant = access::require(&state, &headers, &wid, false, true).await?;
+    let key = crate::agent::AgentRegistry::key(&wid, &id);
+    let _gate = state.agent_runs.queues.lock(&key).await;
     let store = grant.store(&state).await?;
     let mut tx = store.begin().await?;
     assert_idle(&state, &mut tx, &wid).await?;
     let chat = find(&mut tx, Table::Conversations, &id).await?;
     super::groups::assert_not_managed(&mut tx, &chat).await?;
+    let collaborative = super::collaboration::exists(&state, &wid, &id).await?;
+    if collaborative {
+        grant.authorize_owner(&state).await?;
+    }
     remove_chat(&mut tx, &id).await?;
     grant.authorize(&state).await?;
     tx.commit().await?;
+    if collaborative {
+        sqlx::query("DELETE FROM collaboration_groups WHERE workspace_id=? AND conversation_id=?")
+            .bind(&wid)
+            .bind(&id)
+            .execute(&state.pool)
+            .await?;
+        state.changed(None, Some(wid), None);
+    }
     store.emit("update", json!({}));
     Ok(Json(json!({"ok":true})))
 }

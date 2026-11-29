@@ -4,6 +4,7 @@ export default {
   packagedSkillsPreview: 'Preview package',
   packagedSkillsPreviewNamed: 'Preview package for {{name}}',
   packagedSkillsChooseBot: 'Choose a Bot',
+  packagedSkillsTargetLabel: 'Install on',
   packagedSkillsEdit: 'Install skill',
   packagedSkillsNewVersion: 'Update skill',
   packagedSkillsTarget: 'For {{bot}}',
@@ -23,7 +24,6 @@ export default {
   packagedSkillsInstalled: 'Installed',
   packagedSkillsSuccess: 'Enabled for {{bot}} and ready to use.',
   packagedSkillsFiles: '{{count}} files',
-  packagedSkillsReady: 'Instructions and supporting resources',
   packagedSkillsDetails: 'View instructions and files',
   packagedSkillsDone: 'Done',
   packagedSkillsReplace:

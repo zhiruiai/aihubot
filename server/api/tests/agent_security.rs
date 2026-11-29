@@ -84,9 +84,20 @@ async fn running_projection_is_safe_and_owner_cannot_stop_another_requester() {
     model.wait().await;
     let snapshot = f.bootstrap().await;
     assert_eq!(snapshot["runningConversationIds"], json!([cid]));
+    let requests = snapshot["runningRequests"].as_array().unwrap();
+    assert_eq!(requests.len(), 1);
+    let request = &requests[0];
+    let run_id = request["runId"].as_str().unwrap();
+    assert!(uuid::Uuid::parse_str(run_id).is_ok());
+    let activity_revision = request["activityRevision"].as_u64().unwrap();
     assert_eq!(
-        snapshot["runningRequests"],
-        json!([{"conversationId":cid,"requester":{"userId":f.member,"name":"member@example.test","messageId":input["id"]}}])
+        *request,
+        json!({
+            "conversationId":cid,
+            "runId":run_id,
+            "activityRevision":activity_revision,
+            "requester":{"userId":f.member,"name":"member@example.test","messageId":input["id"]},
+        })
     );
     for secret in [
         "SYNTHETIC_HELD_KEY",

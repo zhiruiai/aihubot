@@ -1,5 +1,13 @@
 import { uiText } from './i18n/account';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import type { AccountSession } from '../../shared/platform';
 import { parseBotTemplatePath } from '../../shared/bot-templates';
 import { parseSharedBotPath } from '../../shared/shared-bots';
@@ -8,10 +16,16 @@ import { parseWebsiteSharePath } from '../../shared/website-shares';
 import { AccountContext } from './AccountContext';
 import { parseAppAuthorizationPath } from './appOAuth';
 import { AppBrandMark } from './components/AppBrandMark';
+import type { GroupAccess } from './groupCollaboration';
 import { AccountPage } from './platform/AccountPages';
 import { AccountShell } from './platform/account/AccountShell';
 import { WorkspaceChooser } from './platform/AccountAccess';
-import { platformApi } from './platform/platformApi';
+import {
+  ConversationRouteContext,
+  isConversationRoute,
+  sharedConversationRoute,
+} from './platform/conversationRoutes';
+import { accountEntryPath, platformApi } from './platform/platformApi';
 
 const TeamPage = lazy(() =>
   import('./platform/TeamPage').then(({ TeamPage }) => ({ default: TeamPage })),
@@ -21,7 +35,11 @@ const InvitationPage = lazy(() =>
     default: InvitationPage,
   })),
 );
-const ChatApp = lazy(() => import('./App'));
+const GroupInvitationPage = lazy(() => import('./platform/account/GroupInvitationPage'));
+const sharedGroupPage = conversationPage(() => import('./platform/SharedGroupPage'));
+const workspaceChatPage = conversationPage(() => import('./App'));
+const SharedGroupPage = sharedGroupPage.Page;
+const ChatApp = workspaceChatPage.Page;
 const BotTemplatePage = lazy(() =>
   import('./platform/BotTemplatePage').then((module) => ({ default: module.BotTemplatePage })),
 );
@@ -40,13 +58,70 @@ const AccountSettings = lazy(() =>
   })),
 );
 
+function conversationPage<Props extends object>(
+  importPage: () => Promise<{ default: ComponentType<Props> }>,
+) {
+  let resolved: ComponentType<Props> | undefined;
+  let pending: ReturnType<typeof importPage> | undefined;
+  const load = () =>
+    (pending ??= importPage().then((module) => {
+      resolved = module.default;
+      return module;
+    }));
+  const Lazy = lazy(load);
+  function Page(props: Props) {
+    const [View] = useState<ComponentType<Props>>(() => resolved ?? Lazy);
+    return <View {...props} />;
+  }
+  return { Page, load, ready: () => !!resolved };
+}
+
 export default function PlatformRoot() {
-  const path = window.location.pathname;
+  const [location, setLocation] = useState(() => window.location.href);
+  const path = new URL(location).pathname;
   const [anonymous, setAnonymous] = useState<AccountSession>();
+  const navigation = useRef(0);
+  useEffect(() => {
+    const pop = () => {
+      navigation.current++;
+      setLocation(window.location.href);
+    };
+    window.addEventListener('popstate', pop);
+    return () => {
+      navigation.current++;
+      window.removeEventListener('popstate', pop);
+    };
+  }, []);
+  const navigateConversation = useCallback((href: string, replace = false) => {
+    const source = window.location.href;
+    const url = new URL(href, source);
+    if (url.origin !== window.location.origin || !isConversationRoute(url.pathname)) return false;
+    const ticket = ++navigation.current;
+    const current = () => navigation.current === ticket && window.location.href === source;
+    if (url.href === source) return true;
+    const commit = () => {
+      if (!current()) return;
+      if (replace) window.history.replaceState(null, '', url.href);
+      else window.history.pushState(null, '', url.href);
+      setLocation(url.href);
+    };
+    // Keep the old route active until the next view is available, then update the URL before rendering it.
+    const page = sharedConversationRoute(url.pathname) ? sharedGroupPage : workspaceChatPage;
+    if (page.ready()) commit();
+    else
+      void page.load().then(commit, () => {
+        if (!current()) return;
+        // A new deployment can invalidate a cached chunk; let the browser fetch the new document.
+        if (replace) window.location.replace(url.href);
+        else window.location.assign(url.href);
+      });
+    return true;
+  }, []);
   const openLogin = (session: AccountSession, next?: string) => {
-    const search = next ? `?next=${encodeURIComponent(next)}` : '';
-    window.history.replaceState(null, '', '/login' + search);
+    navigation.current++;
+    window.history.replaceState(null, '', accountEntryPath('login', next));
     setAnonymous(session);
+    setLocation(window.location.href);
   };
   if (path === '/team-skills' || path.startsWith('/team-skills/'))
     return (
@@ -115,6 +190,8 @@ export default function PlatformRoot() {
     );
   const invite = /^\/invite\/([\w-]+)\/?$/.exec(path);
   if (invite) return <InvitationPage token={invite[1]} />;
+  const groupInvite = /^\/join\/([A-Za-z0-9_-]{20,256})\/?$/.exec(path);
+  if (groupInvite) return <GroupInvitationPage token={groupInvite[1]} />;
   if (path === '/login' || path === '/register')
     return (
       <AccountPage
@@ -125,14 +202,23 @@ export default function PlatformRoot() {
     );
   const workspace = /^\/w\/([a-f0-9-]{36})(?:\/(manage|members))?\/?$/.exec(path);
   return (
-    <AccountWorkspace workspaceId={workspace?.[1]} panel={workspace?.[2]} openLogin={openLogin} />
+    <ConversationRouteContext.Provider value={navigateConversation}>
+      <AccountWorkspace
+        group={sharedConversationRoute(path)}
+        workspaceId={workspace?.[1]}
+        panel={workspace?.[2]}
+        openLogin={openLogin}
+      />
+    </ConversationRouteContext.Provider>
   );
 }
 function AccountWorkspace({
+  group,
   workspaceId,
   panel,
   openLogin,
 }: {
+  group?: GroupAccess;
   workspaceId?: string;
   panel?: string;
   openLogin: (session: AccountSession, next?: string) => void;
@@ -140,6 +226,11 @@ function AccountWorkspace({
   const [session, setSession] = useState<AccountSession | null>(null),
     [error, setError] = useState('');
   const request = useRef(0);
+  const lastWorkspace = useRef<{ id: string; userId?: string }>(undefined);
+  const returnPath = () => {
+    const { pathname, search } = window.location;
+    return pathname !== '/' ? pathname + search : undefined;
+  };
   const refresh = async () => {
     const current = ++request.current;
     try {
@@ -147,11 +238,7 @@ function AccountWorkspace({
       if (request.current !== current) return;
       setSession(value);
       setError('');
-      if (!value.authenticated)
-        openLogin(
-          value,
-          workspaceId ? window.location.pathname + window.location.search : undefined,
-        );
+      if (!value.authenticated) openLogin(value, returnPath());
     } catch (cause) {
       if (request.current === current) setError((cause as Error).message);
     }
@@ -160,7 +247,7 @@ function AccountWorkspace({
     void refresh();
     const expired = () => {
       request.current++;
-      openLogin({ authenticated: false, workspaces: [] });
+      openLogin({ authenticated: false, workspaces: [] }, returnPath());
     };
     const revalidate = () => {
       if (!document.hidden) void refresh();
@@ -191,7 +278,29 @@ function AccountWorkspace({
         )}
       </main>
     );
-  const workspace = session.workspaces.find((w) => w.id === workspaceId && w.status === 'active');
+  const routeWorkspace = session.workspaces.find(
+    (w) => w.id === workspaceId && w.status === 'active',
+  );
+  if (routeWorkspace && !panel)
+    lastWorkspace.current = { id: routeWorkspace.id, userId: session.user?.id };
+  const navigationWorkspace = group
+    ? (session.workspaces.find(
+        (w) =>
+          w.id === lastWorkspace.current?.id &&
+          w.status === 'active' &&
+          lastWorkspace.current.userId === session.user?.id,
+      ) ?? session.workspaces.find((w) => w.kind === 'personal' && w.status === 'active'))
+    : routeWorkspace;
+  if (group && session.user && !navigationWorkspace)
+    return (
+      <SharedGroupPage
+        key={session.user.id}
+        group={group}
+        session={session}
+        userId={session.user.id}
+      />
+    );
+  const workspace = navigationWorkspace;
   if (!workspace)
     return (
       <AccountShell
@@ -216,7 +325,7 @@ function AccountWorkspace({
         </main>
       )
     ) : (
-      <ChatApp />
+      <ChatApp group={group} routeSearch={window.location.search} />
     );
   return (
     <AccountContext.Provider

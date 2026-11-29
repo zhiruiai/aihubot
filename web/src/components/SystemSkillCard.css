@@ -39,5 +39,35 @@
   min-height: 34px;
 }
 .modal.system-skill-dialog {
-  width: min(620px, calc(100vw - 24px));
+  width: min(660px, calc(100vw - 24px));
+  padding: 23px 25px 17px;
+}
+.system-skill-dialog > .modal-header {
+  margin-block-end: 10px;
+}
+.system-skill-dialog > .modal-header > div:first-child {
+  min-width: 0;
+}
+.system-skill-dialog > .modal-header h2 {
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 650;
+}
+.system-skill-dialog > .modal-header p {
+  max-width: 65ch;
+  margin-block-start: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.system-skill-dialog > .modal-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  container-type: inline-size;
+}
+@media (max-width: 640px) {
+  .modal.system-skill-dialog {
+    padding: 16px 16px 12px;
+  }
 }

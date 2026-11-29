@@ -71,7 +71,7 @@ export function ConversationLibraryView({
     return (
       <div className="library-file">
         <FileCard
-          name={file.name}
+          name={item.title}
           size={file.size}
           href={workspaceApiUrl(`/api/files/${file.id}/download`)}
         />

@@ -181,7 +181,7 @@ test(
     let { shelf, teamSelector, publish, sync } = locators();
     async function openShelf() {
       await page.goto(url);
-      await page.locator('.apps-private-menu summary').click();
+      await page.locator('.apps-private-menu > summary').click();
       await page.getByRole('button', { name: 'Private skills', exact: true }).click();
     }
     async function review(teamId: string) {

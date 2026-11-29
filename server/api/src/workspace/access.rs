@@ -18,6 +18,7 @@ pub struct WorkspaceAccess {
     pub is_owner: bool,
     pub kind: String,
     owner_required: bool,
+    conversation_id: Option<String>,
 }
 pub async fn require(
     state: &State,
@@ -25,6 +26,46 @@ pub async fn require(
     id: &str,
     owner: bool,
     strong_expected: bool,
+) -> Result<WorkspaceAccess> {
+    authenticate(state, headers, id, owner, strong_expected, None, false).await
+}
+
+pub(crate) async fn require_conversation(
+    state: &State,
+    headers: &HeaderMap,
+    id: &str,
+    conversation: &str,
+    strong_expected: bool,
+) -> Result<WorkspaceAccess> {
+    authenticate(
+        state,
+        headers,
+        id,
+        false,
+        strong_expected,
+        Some(conversation),
+        false,
+    )
+    .await
+}
+
+pub(crate) async fn require_conversation_execution(
+    state: &State,
+    headers: &HeaderMap,
+    id: &str,
+    conversation: &str,
+) -> Result<WorkspaceAccess> {
+    authenticate(state, headers, id, false, true, Some(conversation), true).await
+}
+
+async fn authenticate(
+    state: &State,
+    headers: &HeaderMap,
+    id: &str,
+    owner: bool,
+    strong_expected: bool,
+    conversation: Option<&str>,
+    restrict_collaboration: bool,
 ) -> Result<WorkspaceAccess> {
     if uuid::Uuid::parse_str(id).is_err() {
         return Err(ApiError::new(403, "工作空间不可用。"));
@@ -39,23 +80,53 @@ pub async fn require(
     {
         return Err(ApiError::new(403, "请确认当前账户后重试。"));
     }
-    let workspace = workspaces::membership(&mut conn, &identity.user.id, id, owner, false).await?;
-    let key: String = sqlx::query_scalar("SELECT storage_key FROM workspaces WHERE id=?")
+    let membership = workspaces::membership(&mut conn, &identity.user.id, id, owner, false).await;
+    let scoped = match conversation {
+        Some(cid)
+            if restrict_collaboration
+                || membership.as_ref().is_ok_and(|m| m.role != "owner")
+                || membership.as_ref().is_err_and(|e| e.status.as_u16() == 403) =>
+        {
+            if super::collaboration::exists_in(&mut conn, id, cid).await? {
+                Some(cid)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    };
+    let is_owner = if scoped.is_none() {
+        membership?.role == "owner"
+    } else {
+        false
+    };
+    let row = sqlx::query("SELECT storage_key,kind FROM workspaces WHERE id=?")
         .bind(id)
         .fetch_one(&mut *conn)
         .await?;
-    Ok(WorkspaceAccess {
+    let grant = WorkspaceAccess {
         user_id: identity.user.id,
         user_name: identity.user.name,
         session_id: identity.session_id,
         workspace_id: id.to_owned(),
-        storage_key: key,
-        is_owner: workspace.role == "owner",
-        kind: workspace.kind,
+        storage_key: row.get("storage_key"),
+        is_owner,
+        kind: row.get("kind"),
         owner_required: owner,
-    })
+        conversation_id: scoped.map(str::to_owned),
+    };
+    if grant.is_scoped() {
+        grant.authorize_in(&mut conn).await?;
+    }
+    Ok(grant)
 }
 impl WorkspaceAccess {
+    pub(crate) fn conversation_scope(&self) -> Option<&str> {
+        self.conversation_id.as_deref()
+    }
+    pub(crate) fn is_scoped(&self) -> bool {
+        self.conversation_id.is_some()
+    }
     pub async fn authorize(&self, state: &State) -> Result<()> {
         self.authorize_in(&mut *state.pool.acquire().await?).await
     }
@@ -63,6 +134,32 @@ impl WorkspaceAccess {
         self.owner_in(conn).await.map(|_| ())
     }
     pub(super) async fn owner_in(&self, conn: &mut SqliteConnection) -> Result<bool> {
+        if let Some(cid) = self.conversation_scope() {
+            if self.owner_required {
+                return Err(ApiError::new(403, "会话授权不包含工作空间管理权限。"));
+            }
+            let row: Option<i64> = sqlx::query_scalar(
+                "SELECT 1 FROM account_sessions s
+                 JOIN users u ON u.id=s.user_id AND u.status='active'
+                 JOIN collaboration_people p ON p.user_id=u.id
+                 JOIN collaboration_groups g ON g.workspace_id=p.workspace_id AND g.conversation_id=p.conversation_id
+                 JOIN users creator ON creator.id=g.created_by AND creator.status='active'
+                 JOIN workspaces w ON w.id=p.workspace_id
+                 WHERE s.id=? AND s.user_id=? AND s.purpose='account' AND s.expires_at>?
+                 AND w.id=? AND w.status='active' AND w.storage_key=? AND p.conversation_id=?",
+            )
+            .bind(&self.session_id)
+            .bind(&self.user_id)
+            .bind(now())
+            .bind(&self.workspace_id)
+            .bind(&self.storage_key)
+            .bind(cid)
+            .fetch_optional(conn)
+            .await?;
+            return row
+                .map(|_| false)
+                .ok_or_else(|| ApiError::new(403, "账户或群聊权限已失效。"));
+        }
         let row=sqlx::query("SELECT m.role,w.storage_key FROM account_sessions s JOIN users u ON u.id=s.user_id JOIN memberships m ON m.user_id=u.id JOIN workspaces w ON w.id=m.workspace_id WHERE s.id=? AND s.user_id=? AND s.purpose='account' AND s.expires_at>? AND u.status='active' AND w.id=? AND w.status='active'")
             .bind(&self.session_id).bind(&self.user_id).bind(now()).bind(&self.workspace_id).fetch_optional(conn).await?.ok_or_else(||ApiError::new(403,"账户或工作空间权限已失效。"))?;
         let is_owner = row.get::<String, _>("role") == "owner";

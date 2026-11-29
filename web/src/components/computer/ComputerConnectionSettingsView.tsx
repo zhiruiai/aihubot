@@ -171,7 +171,7 @@ export function ComputerConnectionSettingsView({
         </div>
         <div className="computer-location-detail">
           {selected === 'server' && (
-            <>
+            <div className="computer-location-local">
               <p>
                 {uiText(localMac ? 'computer:locationHelpMac' : 'computer:location_help_server')}
               </p>
@@ -185,7 +185,7 @@ export function ComputerConnectionSettingsView({
                   {buttonContent(uiText('computer:location_connect_server'), 'connect')}
                 </button>
               )}
-            </>
+            </div>
           )}
           {showCloud && (!account || cloudState?.configured === false) && (
             <>
@@ -262,6 +262,7 @@ export function ComputerConnectionSettingsView({
           targetRevision={machine.targetRevision}
           targetName={machine.name}
           disabled={disabled}
+          compact={!onWatch}
           onBusyChange={setAuthorizationBusy}
         />
       )}

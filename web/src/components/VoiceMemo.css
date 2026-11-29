@@ -1,37 +1,75 @@
 .voice-memo-card {
-  width: min(100%, 360px);
-  border-radius: 17px;
-  background: var(--bubble);
+  width: min(100%, 252px);
   color: var(--text);
-  padding: 11px 13px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 .voice-memo-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 9px;
+  min-height: 50px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px 5px 5px;
+  background: var(--bubble);
+}
+.outgoing .voice-memo-controls {
+  background: var(--bubble-outgoing);
 }
 .voice-memo-play {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--solid);
   color: var(--solid-ink);
 }
-.voice-memo-controls input {
-  min-width: 0;
-  flex: 1;
-  accent-color: var(--accent);
+.voice-memo-play:hover:not(:disabled) {
+  background: var(--solid-hover);
 }
-.voice-memo-controls button:disabled,
-.voice-memo-controls input:disabled {
+.voice-memo-scrub {
+  position: relative;
+  min-width: 0;
+  height: 34px;
+  display: grid;
+  align-items: center;
+  border-radius: 5px;
+}
+.voice-memo-scrub:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.voice-memo-waveform {
+  display: block;
+  width: 100%;
+  height: 24px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-secondary) 78%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.voice-memo-waveform-played {
+  stroke: var(--accent);
+}
+.voice-memo-scrub input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.voice-memo-scrub input:disabled {
+  pointer-events: none;
+}
+.voice-memo-controls button:disabled {
   opacity: 0.5;
 }
 .voice-memo-time {

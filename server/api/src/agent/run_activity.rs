@@ -25,8 +25,13 @@ fn for_tool(name: &str) -> Option<RunActivity> {
     Some(match name {
         web_tools::SEARCH | web_tools::FETCH => RunActivity::Research,
         website_delivery::TOOL | website_delivery::READ_TOOL => RunActivity::Website,
-        "workspace_list" | "workspace_read" | "workspace_write" | "workspace_append"
-        | "workspace_edit" | "workspace_deliver" => RunActivity::Files,
+        "workspace_list"
+        | "workspace_read"
+        | "workspace_write"
+        | "workspace_append"
+        | "workspace_edit"
+        | "workspace_deliver"
+        | super::workspace_tools::DOCX_TOOL => RunActivity::Files,
         "read_skill" | "read_skill_resource" | computer_tools::RUN_SKILL_SCRIPT => {
             RunActivity::Skill
         }

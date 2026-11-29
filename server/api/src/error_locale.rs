@@ -72,6 +72,19 @@ pub async fn translate(response: Response) -> Response {
 }
 fn message_en(message: &str, code: &str) -> &'static str {
     match message {
+        "群聊跟进记录暂不可读。" => "This group follow-up is temporarily unavailable.",
+        "跟进标识无效。" => "The follow-up request ID is invalid.",
+        "请选择有效的跟进时间。" => "Choose a valid reminder time.",
+        "请先邀请同事加入群聊。" => "Invite a coworker to the group first.",
+        "同一跟进请求不能用于不同内容。" => "This follow-up request was already used with different details.",
+        "跟进时间须在未来 30 天内。" => "Choose a reminder time in the next 30 days.",
+        "确认人、Bot 或原消息已离开当前群聊。" => "The reviewer, Bot, or original message is no longer in this group.",
+        "当前群已有待确认的跟进。" => "This group already has a follow-up awaiting confirmation.",
+        "跟进不存在。" => "The follow-up does not exist.",
+        "当前账户不能提交这项确认。" => "This account cannot act on the follow-up.",
+        "请选择确认或取消。" => "Choose to confirm or cancel the follow-up.",
+        "跟进状态已变化。" => "The follow-up status has changed.",
+        "Bot 或原消息已离开当前群聊。" => "The Bot or original message is no longer in this group.",
         "请在会话中发送语音消息。" => "Send the voice message from a conversation.",
         "语音消息标识无效。" => "Invalid voice message identifier.",
         "请在会话中发送有效的WAV录音。" => {

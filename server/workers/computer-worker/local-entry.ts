@@ -26,7 +26,7 @@ const config = JSON.parse(raw) as {
   hostControl?: boolean;
   desktopDriver?: { kind: 'cua'; executablePath: string; socketPath: string };
   accessibilityHelper?: string | null;
-  egoBrowser?: { executablePath: string };
+  egoBrowser?: { executablePath: string } | null;
 };
 if (!isAbsolute(config.workspace) || !/^[a-f0-9-]{36}$/.test(config.workspaceId))
   throw new Error('Invalid local execution configuration.');
@@ -43,10 +43,10 @@ if (
 if (config.hostControl && config.publicOrigin)
   throw new Error('Host control requires personal mode.');
 if (
-  config.egoBrowser !== undefined &&
+  config.egoBrowser != null &&
   (config.publicOrigin ||
     process.platform !== 'darwin' ||
-    typeof config.egoBrowser?.executablePath !== 'string' ||
+    typeof config.egoBrowser.executablePath !== 'string' ||
     !isAbsolute(config.egoBrowser.executablePath))
 )
   throw new Error(
@@ -96,7 +96,9 @@ const disabledDesktop: DesktopAdapter = {
   },
   async close() {},
 };
-const egoBrowser = config.egoBrowser && createEgoBrowserSession(config.egoBrowser.executablePath);
+const egoBrowser = config.egoBrowser
+  ? createEgoBrowserSession(config.egoBrowser.executablePath)
+  : undefined;
 const browserEngine = egoBrowser
   ? undefined
   : createSharedBrowserEngine({

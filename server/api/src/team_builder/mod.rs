@@ -6,6 +6,7 @@ mod mutations;
 mod planning;
 mod proposals;
 mod routes;
+mod school_roles;
 mod starters;
 mod store;
 pub use jobs::TeamBuilderJobs;

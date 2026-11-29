@@ -3,12 +3,15 @@ use crate::{
     filesystem::{self, FileStamp},
 };
 use cap_std::fs::Dir;
+use sha2::{Digest, Sha256};
 use std::{
     fs::File,
-    io::{Read, Write},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Component, Path},
 };
 const LIMIT: usize = 10 * 1024 * 1024;
+// Includes headers on the largest website snapshot.
+pub(super) const SHARE_LIMIT: usize = LIMIT + 40 * 1024;
 
 pub struct Directory(pub(super) Dir);
 pub struct ReadFile {
@@ -84,7 +87,32 @@ impl Directory {
         Ok((parent, parts.last().unwrap().clone()))
     }
     pub fn upload(&self, name: &str, bytes: &[u8], id: &str) -> Result<(String, Uploaded)> {
-        if bytes.len() > LIMIT
+        self.upload_with_limit(name, bytes, id, LIMIT)
+    }
+    pub(super) fn conversation_shares(&self, create: bool) -> Result<Self> {
+        let name = ".openbot-shares";
+        let directory = if create {
+            filesystem::create_dir(&self.0, name)
+        } else {
+            filesystem::open_dir(&self.0, name)
+        };
+        Ok(Self(directory.map_err(io_failure)?))
+    }
+    pub(super) fn upload_share(&self, id: &str, bytes: &[u8]) -> Result<Uploaded> {
+        let (saved_name, uploaded) = self.upload_with_limit(id, bytes, id, SHARE_LIMIT)?;
+        if saved_name != id {
+            return Err(failure());
+        }
+        Ok(uploaded)
+    }
+    fn upload_with_limit(
+        &self,
+        name: &str,
+        bytes: &[u8],
+        id: &str,
+        limit: usize,
+    ) -> Result<(String, Uploaded)> {
+        if bytes.len() > limit
             || Path::new(name).file_name().and_then(|v| v.to_str()) != Some(name)
             || name == "."
             || name == ".."
@@ -154,6 +182,23 @@ impl Directory {
     }
 }
 impl ReadFile {
+    pub(super) fn verify_digest(mut self, expected: &str) -> Result<Self> {
+        if self.len() > SHARE_LIMIT as u64 {
+            return Err(failure());
+        }
+        let mut digest = Sha256::new();
+        while let Some(bytes) = self.next()? {
+            digest.update(bytes);
+        }
+        if hex::encode(digest.finalize()) != expected {
+            return Err(failure());
+        }
+        // Stream from the same descriptor. Each subsequent chunk checks its original file stamp.
+        self.file.seek(SeekFrom::Start(0))?;
+        self.remaining = self.len();
+        Ok(self)
+    }
+
     pub(crate) fn snapshot(&self) -> Result<FileStamp> {
         let meta = regular(&self.file)?;
         if !same(&self.initial, &meta) {

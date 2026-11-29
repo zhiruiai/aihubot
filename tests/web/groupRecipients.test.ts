@@ -68,7 +68,7 @@ test('actual recipient selector searches names and roles, preserves selected tag
   }
 });
 
-test('actual manual create suggests a title but preserves a custom title, protects its dirty draft and posts the selected order with the fixed actor', async () => {
+test('manual group creation preserves the draft, posts the selected order with the fixed actor and opens the resulting chat', async () => {
   const calls: any[] = [],
     created: any[] = [];
   const dispatched = deferred<void>();
@@ -154,11 +154,6 @@ test('actual manual create suggests a title but preserves a custom title, protec
       title: '伙伴2、伙伴1等 3 位的工作组',
       agentIds: ['bot-2', 'bot-1', 'bot-3'],
     });
-    assert.equal(created.length, 0);
-    ui.button('打开会话').props.onClick();
-    await ui.flush();
-    assert.equal(calls.length, 2);
-    assert.equal(calls[1].init.method, 'GET');
     assert.equal(created.length, 1);
     assert.equal(created[0].id, 'group-new');
   } finally {

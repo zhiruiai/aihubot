@@ -85,7 +85,7 @@ test(
     });
     async function open(member = false) {
       await page.goto(home + (member ? '?member' : ''));
-      await page.locator('.apps-private-menu summary').click();
+      await page.locator('.apps-private-menu > summary').click();
       await page.getByRole('button', { name: 'Publishing accounts' }).click();
     }
     const platform = page.getByRole('combobox', { name: 'Platform', exact: true });

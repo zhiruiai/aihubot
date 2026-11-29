@@ -13,7 +13,6 @@ import {
   type CustomAppProposalEntry,
 } from '../../appProposalEntry';
 import type { ProviderCategory } from './AppProviderCatalog';
-import { useCompactAppsViewport } from './appsViewport';
 
 const isPersonalOwner = (props: Props) =>
   !!props.workspaceId && !!props.userId && props.canManage && !props.team;
@@ -34,7 +33,6 @@ export function toolAccess(tool?: ManagedAppTool) {
 export function useAppsDialogContent(props: Props) {
   const latest = useRef(props);
   latest.current = props;
-  const compact = useCompactAppsViewport();
   const [scope] = useState(() =>
     createAppConnectionScope({ ...props, identity: () => latest.current }),
   );
@@ -446,7 +444,6 @@ export function useAppsDialogContent(props: Props) {
 
   return {
     view,
-    compact,
     selectedApp,
     personalOwner,
     props,

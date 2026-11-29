@@ -5,10 +5,10 @@ import { isSharedBot } from '../../../shared/shared-bots';
 import type { Message } from '../../../shared/types';
 import { useAccount } from '../AccountContext';
 import { canStopConversation } from '../approvalUi';
-import { createChatSendScope } from '../chatSendScope';
 import { composerScopeKey } from '../chatDrafts';
 import { useMobileHome } from '../components/MobileHome';
 import { type DictationCapture } from '../dictation';
+import { workspaceMessageName } from '../messageAuthors';
 import { createPendingSubmissions } from '../pendingSubmissions';
 import { conversationSelectionKey, defaultConversation, primaryConversation } from '../primaryBot';
 import { conversationRosterEntry, projectSidebar } from '../sidebarRoster';
@@ -34,9 +34,10 @@ import type { WorkspaceActionsContext } from './createWorkspaceActions.types';
 import { createWorkspaceDialogs } from './createWorkspaceDialogs';
 import type { WorkspaceDialogsContext } from './createWorkspaceDialogs.types';
 import { useWorkspaceEffects } from './useWorkspaceEffects';
+import { useWorkspaceChatScope } from './useWorkspaceChatScope';
 import { useWorkspaceState } from './useWorkspaceState';
 import { threadWorking, useReplyThread } from './useReplyThread';
-export function useWorkspaceController() {
+export function useWorkspaceController(localChat = true) {
   const readActionContext = (): WorkspaceDialogsContext &
     RoutineNavigationContext &
     ChatNavigationContext &
@@ -53,24 +54,14 @@ export function useWorkspaceController() {
     userId: currentUserId,
     workspaceId: account?.workspace.id || currentWorkspaceId(),
   });
-  const sendIdentity = useRef({
-    workspaceId: account?.workspace.id || currentWorkspaceId(),
-    userId: currentUserId,
-  });
-  sendIdentity.current = {
-    workspaceId: account?.workspace.id || currentWorkspaceId(),
-    userId: currentUserId,
-  };
-  const [sendScope] = useState(() =>
-    createChatSendScope({ ...sendIdentity.current, identity: () => sendIdentity.current }),
+  const { sendIdentity, sendScope } = useWorkspaceChatScope(
+    {
+      workspaceId: account?.workspace.id || currentWorkspaceId(),
+      userId: currentUserId,
+    },
+    localChat,
   );
-  useEffect(() => {
-    sendScope.resume();
-    return () => sendScope.suspend();
-  }, [sendScope]);
-
   const api = fixedWorkspaceApi(sendScope);
-
   const [receipts] = useState(() =>
     createPendingSubmissions({
       userId: currentUserId,
@@ -79,15 +70,8 @@ export function useWorkspaceController() {
   );
   const [, setReceiptCount] = useState(() => receipts.pending());
   const ownMessage = (message: Message) => !message.userId || message.userId === currentUserId;
-  const userName = (message: Message) => {
-    const author = message.metadata?.author as { name?: unknown } | undefined;
-    return ownMessage(message)
-      ? uiText('workspace:text_b70bb4acc048')
-      : typeof author?.name === 'string'
-        ? author.name
-        : uiText('workspace:text_2e6bfec616ad');
-  };
-  const workspaceState = useWorkspaceState({ selectionKey, canManage });
+  const userName = (message: Message) => workspaceMessageName(message, ownMessage(message));
+  const workspaceState = useWorkspaceState({ selectionKey, canManage, userId: currentUserId });
   const notifications = useWorkspaceNotifications({ ...sendIdentity.current, isOwner: canManage });
 
   const {
@@ -149,6 +133,7 @@ export function useWorkspaceController() {
   };
 
   const sync = useWorkspaceSync({
+    enabled: localChat,
     workspaceId: account?.workspace.id || currentWorkspaceId(),
     userId: currentUserId,
     setData: workspaceState.setData,
@@ -180,6 +165,7 @@ export function useWorkspaceController() {
     },
   });
   const roster = useSidebarRoster({
+    enabled: localChat,
     workspaceId: account?.workspace.id || currentWorkspaceId(),
     userId: currentUserId,
     state: workspaceState.data?.sidebarRoster,
@@ -213,7 +199,11 @@ export function useWorkspaceController() {
   useConversationReads({
     conversation,
     viewport: workspaceState.scrollRef,
-    enabled: !threadRootId && !workspaceState.modal && (!mobileHome || workspaceState.mobileChat),
+    enabled:
+      localChat &&
+      !threadRootId &&
+      !workspaceState.modal &&
+      (!mobileHome || workspaceState.mobileChat),
     current: () => sendScope.current(sendScope.ticket()),
     acknowledge: (id, readThrough) =>
       api(`/conversations/${id}`, 'PATCH', { read: true, readThrough }),
@@ -242,6 +232,7 @@ export function useWorkspaceController() {
     userId: currentUserId,
     agentId: selectedComputerAgentId,
     active:
+      localChat &&
       workspaceState.showDetail &&
       workspaceState.detailTab === 'computer' &&
       workspaceState.modal === null,
@@ -302,7 +293,11 @@ export function useWorkspaceController() {
 
   const dictation = useDictation({
     scope: dictationScope,
-    enabled: !!conversation && !workspaceState.modal && (!mobileHome || workspaceState.mobileChat),
+    enabled:
+      localChat &&
+      !!conversation &&
+      !workspaceState.modal &&
+      (!mobileHome || workspaceState.mobileChat),
     onInvalidate: () => {
       pendingDictation.current = null;
       compositionRef.current = false;
@@ -321,7 +316,11 @@ export function useWorkspaceController() {
     ...sendIdentity.current,
     conversationId: workspaceState.selected,
     agentId: currentComposer.agentId || conversation?.agentIds[0],
-    enabled: !!conversation && !workspaceState.modal && (!mobileHome || workspaceState.mobileChat),
+    enabled:
+      localChat &&
+      !!conversation &&
+      !workspaceState.modal &&
+      (!mobileHome || workspaceState.mobileChat),
     blocked: dictation.busy,
   });
   useEffect(() => {
@@ -409,6 +408,7 @@ export function useWorkspaceController() {
     roster,
   };
   useWorkspaceEffects({
+    localChat,
     workspaceState,
     navigationScope,
     mobileHome,

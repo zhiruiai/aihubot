@@ -154,6 +154,7 @@ export async function dialogHarness(
   const hooks = {
     ...React,
     useContext: () => account,
+    useId: () => `lifecycle-dialog-${cursor++}`,
     useState(initial: any) {
       const index = cursor++;
       if (!(index in slots))

@@ -46,8 +46,8 @@ pub async fn create(conn: &mut SqliteConnection, body: &Value) -> Result<Value> 
         .map(|v| v.as_bool().ok_or_else(|| ApiError::bad("会话类型无效。")))
         .transpose()?
         .unwrap_or(ids.len() > 1);
-    if (group && ids.len() < 2) || (!group && ids.len() != 1) {
-        return Err(ApiError::bad("新工作组需要2–6位Bot，私聊只能有一位。"));
+    if !group && ids.len() != 1 {
+        return Err(ApiError::bad("私聊只能有一位 Bot。"));
     }
     let title = body.get("title").cloned().unwrap_or(json!(if group {
         "新的工作组"
@@ -120,6 +120,9 @@ pub async fn patch(
     let mut tx = store.begin().await?;
     let mut chat = mutations::find(&mut tx, Table::Conversations, &id).await?;
     if body.get("title").is_some() || body.get("agentIds").is_some() {
+        if chat["isHumanDirect"] == true {
+            return Err(ApiError::bad("同事私聊的成员固定。"));
+        }
         assert_not_managed(&mut tx, &chat).await?;
     }
     if let Some(title) = body.get("title") {
@@ -197,6 +200,9 @@ pub async fn edit_settings(
         return Err(ApiError::bad("这不是工作组。"));
     }
     assert_not_managed(&mut tx, &chat).await?;
+    if chat["isHumanDirect"] == true {
+        return Err(ApiError::bad("同事私聊的成员固定。"));
+    }
     if body["expectedRevision"] != snapshot(&chat)["revision"] {
         return Err(ApiError::new(409, "工作组设置已变化，请重新载入。"));
     }

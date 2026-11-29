@@ -76,6 +76,7 @@ test(
             {saved && <output>Saved group settings</output>}
           </> : <CreateDialog agents={agents} canCreateBot workspaceId="${workspaceId}"
             userId="${userId}" onClose={() => {}} onTeamCreated={() => {}}
+            onBrowseShared={() => { document.body.dataset.browsedSharedBots = 'true'; }}
             onCreated={chat => chat.isGroup ? setGroup(chat) : setOpenedBot(chat.title)} />;
         }
         createRoot(document.getElementById('fixture')).render(<Fixture />);
@@ -184,15 +185,41 @@ test(
             animations: 'disabled',
           });
         await dialog.getByRole('tab', { name: 'Manual group chat' }).click();
+        await dialog
+          .locator('.modal-header')
+          .getByRole('button', { name: 'Browse shared Bots' })
+          .click();
+        assert.equal(await page.locator('body').getAttribute('data-browsed-shared-bots'), 'true');
         const search = dialog.getByRole('searchbox');
+        const before = writes.length;
         await search.fill('Quality');
         const reviewer = dialog.getByRole('checkbox', { name: /Synthetic Bot 23/ });
-        await reviewer.check();
+        await reviewer.press('Space');
+        assert.equal(await reviewer.isChecked(), true);
         await search.fill('Bot 0');
         await dialog.getByRole('checkbox', { name: /Synthetic Bot 0$/ }).check();
         assert.equal(await dialog.locator('.group-recipient-tag').count(), 2);
-        await search.fill('');
+        await search.press('Enter');
+        assert.equal(writes.length, before);
+        await dialog.getByRole('button', { name: 'Clear search' }).click();
+        assert.equal(await search.inputValue(), '');
+        assert.equal(await search.evaluate((field) => field === document.activeElement), true);
         assert.equal(await dialog.getByRole('checkbox').count(), 24);
+        const name = dialog.getByRole('textbox', { name: 'Group chat name' });
+        const suggestion = await name.inputValue();
+        assert.match(suggestion, /Synthetic Bot 23, Synthetic Bot 0/);
+        await name.fill('Quality review');
+        await search.fill('No matching name');
+        assert.match(
+          await dialog.locator('.group-recipient-empty').innerText(),
+          /No matching Bots/,
+        );
+        assert.equal(await dialog.locator('.group-recipient-tag').count(), 2);
+        assert.equal(await name.inputValue(), 'Quality review');
+        await search.press('Escape');
+        assert.equal(await search.inputValue(), '');
+        await dialog.getByRole('button', { name: 'Use suggested name' }).click();
+        assert.equal(await name.inputValue(), suggestion);
         await checkFooter(dialog, viewport.height);
         if (process.env.BAMBOOSHIFT_CAPTURE_UI === '1')
           await page.screenshot({
@@ -206,11 +233,11 @@ test(
         });
         assert.deepEqual(await footer.boundingBox(), anchored);
         if (viewport.width !== 320) continue;
-        const before = writes.length;
+        await name.fill('Quality review');
         await footer.locator('[type=submit]').click();
-        await dialog.getByRole('button', { name: 'Open conversation', exact: true }).click();
         await dialog.locator('.group-member-search').waitFor();
         assert.equal(writes.length, before + 1);
+        assert.equal(writes.at(-1)!.body.title, 'Quality review');
         assert.deepEqual(writes.at(-1)!.body.agentIds, ['bot-23', 'bot-0']);
         await dialog.getByRole('searchbox').fill('Bot 0');
         await dialog.getByRole('checkbox', { name: /Synthetic Bot 0$/ }).uncheck();

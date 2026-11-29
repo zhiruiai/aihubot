@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { uiText } from '../i18n';
 import { Download, FileText } from 'lucide-react';
 import { fileSize } from '../fileFormatting';
 import { useAccount } from '../AccountContext';
 import { currentWorkspaceId } from '../workspace-scope';
+import type { DeliveryComparisonFile } from '../deliveryComparison';
 import { previewFilePath, type FilePreviewIdentity } from '../filePreview';
 import { FilePreviewDialog } from './FilePreviewDialog';
 
-type FileCardProps = { name: string; size: number; href?: string };
+type FileCardProps = {
+  name: string;
+  size: number;
+  href?: string;
+  actions?: ReactNode;
+  comparisons?: readonly DeliveryComparisonFile[];
+};
 
 export function FileCard(props: FileCardProps) {
   const account = useAccount();
@@ -28,6 +35,8 @@ export function FileCardContent({
   size,
   href,
   identity,
+  actions,
+  comparisons,
 }: FileCardProps & { identity: FilePreviewIdentity }) {
   const latest = useRef({ name, href, identity, epoch: 0 });
   const previous = latest.current;
@@ -121,9 +130,14 @@ export function FileCardContent({
         >
           <Download size={16} />
         </a>
+        {actions}
       </div>
       {opened && valid(opened) && (
-        <FilePreviewDialog {...opened} onClose={() => setOpened(undefined)} />
+        <FilePreviewDialog
+          {...opened}
+          comparisons={comparisons}
+          onClose={() => setOpened(undefined)}
+        />
       )}
     </>
   );

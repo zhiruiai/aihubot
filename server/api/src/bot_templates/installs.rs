@@ -239,7 +239,8 @@ async fn perform(
             .await?;
         profile["avatarImageId"] = asset["id"].clone();
     }
-    let (agent, chat) = mutations::create_bot_unprovisioned(store, &mut tx, &profile).await?;
+    let (agent, chat) =
+        mutations::create_bot_unprovisioned(store, &mut tx, &profile, &grant.user_id).await?;
     let mut skill_ids = Vec::new();
     for (index, value) in current.blueprint["skills"]
         .as_array()

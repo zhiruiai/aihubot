@@ -1,0 +1,27 @@
+.chat-title-heading {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}
+
+.chat-title-heading > .chat-title {
+  max-width: calc(100% + 7px);
+}
+
+.chat-title-heading .chat-title > svg {
+  flex: none;
+}
+
+.chat-title .conversation-type-avatar {
+  --conversation-type-size: 36px;
+}
+
+.detail-identity .conversation-type-avatar {
+  --conversation-type-size: 46px;
+}
+
+@media (max-width: 760px) {
+  .chat-title-heading > .chat-title {
+    max-width: 100%;
+  }
+}

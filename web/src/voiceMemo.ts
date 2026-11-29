@@ -10,10 +10,16 @@ const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 const digest = /^[a-f0-9]{64}$/;
 
 type VoiceMemoAudio = Pick<WorkspaceFile, 'id' | 'size'> & { sha256: string };
+export type VoiceFile = Pick<
+  WorkspaceFile,
+  'id' | 'name' | 'size' | 'type' | 'sha256' | 'conversationId'
+>;
+export type VoiceMemoIdentity = FilePreviewIdentity & { conversationId?: string };
+export const VOICE_WAVEFORM_BARS = 27;
 
 export function messageVoiceMemo(
   message: Message,
-  files: WorkspaceFile[],
+  files: readonly VoiceFile[],
 ): (VoiceMemo & { audio?: VoiceMemoAudio }) | undefined {
   if (message.role !== 'assistant' || message.kind !== 'file' || message.status === 'error') return;
   const meta = message.metadata;
@@ -35,8 +41,8 @@ export function messageVoiceMemo(
   return audio ? { ...memo, audio } : memo;
 }
 
-export function messageVoiceRecording(message: Message, files: WorkspaceFile[]) {
-  if (message.role !== 'user' || message.kind !== 'file') return;
+export function messageVoiceRecording(message: Message, files: readonly VoiceFile[]) {
+  if (message.role !== 'user' || message.kind !== 'file' || message.status === 'error') return;
   const raw = message.metadata?.voiceRecording;
   if (!raw || typeof raw !== 'object' || !('durationMs' in raw)) return;
   const { durationMs } = raw;
@@ -50,7 +56,7 @@ export function messageVoiceRecording(message: Message, files: WorkspaceFile[]) 
   return { durationMs, audio: validatedAudio(message, files) };
 }
 
-function validatedAudio(message: Message, files: WorkspaceFile[]): VoiceMemoAudio | undefined {
+function validatedAudio(message: Message, files: readonly VoiceFile[]): VoiceMemoAudio | undefined {
   const meta = message.metadata;
   if (!meta) return;
   const { fileId, name, size, sha256 } = meta;
@@ -84,7 +90,7 @@ export function voiceMemoTime(seconds: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function wavDuration(bytes: Uint8Array) {
+function pcmSamples(bytes: Uint8Array) {
   if (bytes.length < 44) return;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const word = (offset: number) => view.getUint32(offset);
@@ -95,7 +101,7 @@ function wavDuration(bytes: Uint8Array) {
   )
     return;
   let hasFormat = false;
-  let samples: number | undefined;
+  let data: { start: number; samples: number } | undefined;
   for (let offset = 12; offset + 8 <= bytes.length;) {
     const length = view.getUint32(offset + 4, true);
     const start = offset + 8;
@@ -116,28 +122,44 @@ function wavDuration(bytes: Uint8Array) {
         hasFormat = true;
         break;
       case 0x64617461:
-        if (samples !== undefined || !length || length % 2) return;
-        samples = length / 2;
+        if (data || !length || length % 2) return;
+        data = { start, samples: length / 2 };
         break;
     }
     offset = start + length + (length % 2);
   }
-  return hasFormat && samples ? (samples * 1000) / SAMPLE_RATE : undefined;
+  return hasFormat ? data : undefined;
+}
+
+export function voiceWaveform(bytes: Uint8Array) {
+  const data = pcmSamples(bytes);
+  if (!data) return;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + data.start, data.samples * 2);
+  const levels = Array.from({ length: VOICE_WAVEFORM_BARS }, (_, bar) => {
+    const start = Math.floor((bar * data.samples) / VOICE_WAVEFORM_BARS);
+    const end = Math.floor(((bar + 1) * data.samples) / VOICE_WAVEFORM_BARS);
+    let peak = 0;
+    for (let index = start; index < end; index++) {
+      peak = Math.max(peak, Math.abs(view.getInt16(index * 2, true)));
+    }
+    return peak;
+  });
+  const reference = Math.max(1024, ...levels);
+  return levels.map((level) => Math.sqrt(level / reference));
 }
 
 export async function loadVoiceMemo(
   audio: VoiceMemoAudio,
   durationMs: number,
-  identity: FilePreviewIdentity,
+  identity: VoiceMemoIdentity,
   signal: AbortSignal,
   current: () => boolean,
   fetchAudio: typeof fetch = fetch,
 ) {
-  const { workspaceId, userId } = identity;
-  const path = previewFilePath(
-    `/api/workspaces/${workspaceId}/files/${audio.id}/download`,
-    identity,
-  );
+  const { workspaceId, userId, conversationId } = identity;
+  const base = `/api/workspaces/${workspaceId}`;
+  const room = conversationId ? `/conversations/${encodeURIComponent(conversationId)}` : '';
+  const path = previewFilePath(`${base}${room}/files/${audio.id}/download`, identity);
   const check = () => {
     if (signal.aborted || !current()) throw new Error('Voice memo scope changed');
   };
@@ -160,7 +182,8 @@ export async function loadVoiceMemo(
     )
       throw new Error('Invalid voice memo response');
     const bytes = await readBoundedBody(response, audio.size, check);
-    const actualDuration = wavDuration(bytes);
+    const pcm = pcmSamples(bytes);
+    const actualDuration = pcm ? (pcm.samples * 1000) / SAMPLE_RATE : undefined;
     if (
       bytes.length !== audio.size ||
       actualDuration === undefined ||

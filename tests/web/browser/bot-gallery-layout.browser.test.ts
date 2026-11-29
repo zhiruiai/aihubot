@@ -3,6 +3,7 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium, type Locator } from 'playwright-core';
 import catalog from '../../../shared/bot-starter-templates.json';
+import type { BotTemplateSummary } from '../../../shared/bot-templates';
 
 const origin = 'https://bot-gallery-layout.example.test';
 const total = Object.keys(catalog).length - 2;
@@ -31,6 +32,7 @@ test(
             ticket: () => 1,
             current: () => true,
             request: async (path, method, body) => {
+              if (path === '/bot-templates') return [];
               if (method !== 'POST' || body.locale !== 'zh-CN') throw Error('Invalid system request');
               const id = path.split('/').pop();
               return { systemBot: id, agentId: id, conversationId: 'chat-'+id,
@@ -41,7 +43,7 @@ test(
           createRoot(document.getElementById('root')).render(
             <TemplateLibrary owner scope={scope} onClose={() => {}} onSystemBotOpen={(receipt) => {
               document.getElementById('root').dataset.opened = receipt.conversation.id;
-            }} />
+            }} onOpenPublic={(path) => { document.getElementById('root').dataset.template = path; }} />
           );
         `,
         resolveDir: process.cwd(),
@@ -67,6 +69,7 @@ test(
     const page = await browser.newPage({ locale: 'zh-CN' });
     page.setDefaultTimeout(5000);
     const errors: string[] = [];
+    let published: BotTemplateSummary[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
@@ -76,6 +79,7 @@ test(
           contentType: 'text/html',
           body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${style}</style><div id="root"></div><script src="/fixture.js"></script>`,
         });
+      if (url.pathname === '/api/bot-template-gallery') return route.fulfill({ json: published });
       assert.equal(url.pathname, '/fixture.js');
       return route.fulfill({ contentType: 'text/javascript', body: script });
     });
@@ -186,7 +190,55 @@ test(
         false,
       );
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+
+      const publishedTab = dialog.getByRole('tab', { name: '用户发布' });
+      const savedTab = dialog.getByRole('tab', { name: '我的模板' });
+      const search = dialog.getByRole('searchbox', { name: '搜索模板' });
+      await publishedTab.click();
+      await dialog.getByRole('heading', { name: '暂无已发布模板' }).waitFor();
+      const collectionBounds = await bounds(dialog);
+      await search.fill('未匹配的关键词');
+      await dialog.getByRole('heading', { name: '没有匹配的模板' }).waitFor();
+      await savedTab.click();
+      await dialog.getByRole('heading', { name: '暂无已保存模板' }).waitFor();
+      assert.equal(await search.inputValue(), '');
+      assert.deepEqual(await bounds(dialog), collectionBounds);
+      await publishedTab.click();
+      assert.equal(await search.inputValue(), '未匹配的关键词');
+      await dialog.getByRole('button', { name: '清除搜索' }).click();
+      assert.equal(await search.inputValue(), '');
+      await dialog.getByRole('button', { name: '浏览原创模板' }).click();
+      assert.equal(
+        await dialog.getByRole('tab', { name: 'aihubot 原创' }).getAttribute('aria-selected'),
+        'true',
+      );
+      assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     }
+
+    const dialog = page.getByRole('dialog', { name: 'Bot 广场' });
+    published = Array.from({ length: 12 }, (_, index) => ({
+      token: String(index).padStart(43, 'a'),
+      name: `用户资料核对助手 ${index + 1}`,
+      role: '核对业务资料、查找证据并记录需要修正的条目',
+      description: '',
+      avatar: 'leaf',
+      color: '#1680eb',
+      audience: 'public',
+      skillCount: 3,
+      routineCount: 1,
+      publishedAt: '2026-11-10T00:00:00Z',
+    }));
+    await dialog.getByRole('tab', { name: '用户发布' }).click();
+    const toolbar = dialog.getByRole('searchbox', { name: '搜索模板' });
+    const toolbarBounds = await bounds(toolbar);
+    const lastTemplate = dialog.getByRole('link', { name: /^用户资料核对助手 12 / });
+    await lastTemplate.click();
+    assert.deepEqual(await bounds(toolbar), toolbarBounds);
+    assert.equal(
+      await page.locator('#root').getAttribute('data-template'),
+      `/templates/${published.at(-1)?.token}`,
+    );
+    assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     assert.deepEqual(errors, []);
   },
 );

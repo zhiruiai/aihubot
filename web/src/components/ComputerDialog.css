@@ -1,0 +1,231 @@
+.modal.computer-dialog {
+  --computer-dialog-inset: 22px;
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: hidden;
+}
+.computer-dialog > .modal-header {
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px var(--computer-dialog-inset) 10px;
+  overflow-wrap: anywhere;
+}
+.computer-dialog > .modal-header p {
+  margin-top: 3px;
+}
+.computer-dialog > .modal-header .icon-button {
+  flex: none;
+  margin: 0;
+}
+.computer-panel-tabs {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  padding: 0 var(--computer-dialog-inset);
+  border-bottom: 1px solid var(--border);
+}
+.computer-panel-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  min-width: 0;
+  padding: 5px 2px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: start;
+}
+.computer-panel-tabs button:hover:not(:disabled),
+.computer-panel-tabs button[aria-selected='true'] {
+  color: var(--text);
+}
+.computer-panel-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.computer-panel-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.computer-dialog > .modal-body {
+  margin: 0;
+  padding: 14px var(--computer-dialog-inset) 18px;
+}
+.computer-dialog .computer-location-chooser {
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.computer-dialog .computer-location-heading {
+  align-items: center;
+}
+.computer-dialog .computer-location-heading > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.computer-dialog .computer-location-heading p {
+  margin: 0;
+}
+.computer-dialog .computer-location-options {
+  width: min(480px, 100%);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+.computer-dialog .computer-location-option {
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-color: transparent;
+  border-radius: 5px;
+  background: transparent;
+  text-align: center;
+}
+.computer-dialog .computer-location-option:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.computer-dialog .computer-location-option[aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.computer-dialog .computer-location-option svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+}
+.computer-dialog .computer-location-detail {
+  gap: 4px;
+}
+.computer-dialog .computer-location-local {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.computer-dialog .computer-location-local p {
+  flex: 1 1 240px;
+}
+.computer-dialog .computer-location-local > .secondary-button {
+  min-height: 34px;
+}
+.computer-dialog .computer-authorization {
+  gap: 6px 14px;
+  margin-bottom: 12px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.computer-dialog .computer-authorization-heading > span {
+  margin-inline-start: 0;
+}
+.computer-dialog .computer-authorization-scope {
+  margin: 0 0 8px;
+}
+.computer-screen-meta {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.computer-screen-meta:has(.bot-screen-summary) {
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+}
+.computer-screen-meta .bot-screen-picker {
+  max-width: 320px;
+  gap: 4px;
+  margin: 0;
+}
+.computer-screen-meta .bot-screen-picker label {
+  gap: 4px;
+}
+.computer-screen-meta .bot-screen-picker select {
+  min-width: 0;
+  min-height: 39px;
+  padding: 6px 9px;
+  border-radius: 7px;
+}
+.computer-screen-meta .bot-screen-summary {
+  gap: 4px 10px;
+  align-content: start;
+  margin: 0;
+}
+.computer-screen-meta .bot-screen-summary strong {
+  font-size: 13px;
+}
+.computer-screen-meta .bot-screen-summary p {
+  margin-top: 2px;
+}
+.computer-dialog .takeover-bar {
+  margin: 0 0 8px;
+  padding: 7px 9px;
+  border-color: var(--border);
+  border-radius: 8px;
+}
+.computer-dialog .takeover-bar small {
+  margin-top: 2px;
+}
+.computer-main[data-unconnected] :is(.takeover-bar, .computer-screen-toolbar, .browser-address) {
+  display: none;
+}
+.computer-dialog .computer-screen:has(.computer-screen-empty) {
+  min-height: 160px;
+  aspect-ratio: auto;
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+.computer-dialog .computer-screen-empty {
+  gap: 5px;
+  padding: 12px;
+  color: var(--text-secondary);
+}
+.computer-dialog .computer-screen-empty h3 {
+  color: var(--text);
+}
+.computer-dialog .computer-screen-empty > svg {
+  width: 25px;
+  height: 25px;
+}
+
+@media (max-width: 760px) {
+  .modal.computer-dialog {
+    --computer-dialog-inset: 15px;
+    max-height: calc(100dvh - 24px);
+  }
+  .computer-panel-tabs button {
+    min-height: 44px;
+  }
+  .computer-dialog .computer-location-local > .secondary-button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .computer-screen-meta:has(.bot-screen-summary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .computer-screen-meta .bot-screen-picker {
+    max-width: none;
+  }
+}
+@media (min-width: 561px) {
+  .computer-dialog .computer-authorization:not(:has(details[open])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .computer-dialog .computer-authorization > :is(p, [role='alert']) {
+    grid-column: 1 / -1;
+  }
+}

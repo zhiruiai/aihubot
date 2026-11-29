@@ -15,7 +15,12 @@ use sha2::{Digest, Sha256};
 use sqlx::{Row, SqliteConnection};
 use std::collections::HashSet;
 
+mod conversation;
 mod source;
+pub(super) use conversation::{
+    download as conversation_download, file as conversation_file,
+    manifest as conversation_manifest, require_delivery,
+};
 pub(super) use source::asset_response;
 pub(crate) use source::quoted_source;
 
@@ -393,14 +398,26 @@ pub async fn download(
     let grant = access::require(&state, &headers, &wid, false, true).await?;
     let store = grant.store(&state).await?;
     let mut conn = store.pool.acquire().await?;
-    let manifest = find(&mut conn, &id).await?.ok_or_else(missing)?;
+    let (_, bytes) = archive_snapshot(&mut conn, &id).await?;
+    grant.authorize(&state).await?;
+    attachment(
+        bytes,
+        "application/zip",
+        &format!("website-{}.zip", &id[..12]),
+    )
+}
+
+pub(super) async fn archive_snapshot(
+    conn: &mut SqliteConnection,
+    id: &str,
+) -> Result<(String, Vec<u8>)> {
+    let manifest = find(conn, id).await?.ok_or_else(missing)?;
     let rows = sqlx::query(
         "SELECT path,bytes FROM website_project_files WHERE project_id=? ORDER BY path",
     )
-    .bind(&id)
-    .fetch_all(&mut *conn)
+    .bind(id)
+    .fetch_all(conn)
     .await?;
-    drop(conn);
     if rows.len() != manifest.files.len() {
         return Err(changed());
     }
@@ -423,16 +440,10 @@ pub async fn download(
     if total != manifest.summary.total_bytes {
         return Err(changed());
     }
-    grant.authorize(&state).await?;
     let bytes = tokio::task::spawn_blocking(move || super::website_zip::archive(files))
         .await
         .map_err(|_| changed())?;
-    grant.authorize(&state).await?;
-    attachment(
-        bytes,
-        "application/zip",
-        &format!("website-{}.zip", &id[..12]),
-    )
+    Ok((manifest.summary.title, bytes))
 }
 
 fn harden(mut response: Response) -> Response {

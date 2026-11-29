@@ -35,6 +35,20 @@ export class FilePreviewError extends Error {
 }
 
 export function previewFilePath(href: string, identity: FilePreviewIdentity): string | undefined {
+  const pathGroup = /^\/group\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/?$/.exec(identity.pathname);
+  if (pathGroup) {
+    const route =
+      /^\/api\/workspaces\/([a-f0-9-]{36})\/conversations\/([a-f0-9-]{36})\/files\/([A-Za-z0-9_-]{1,128})\/download$/.exec(
+        href,
+      );
+    return route &&
+      identity.userId &&
+      identity.workspaceId === pathGroup[1] &&
+      route[1] === pathGroup[1] &&
+      route[2] === pathGroup[2]
+      ? href
+      : undefined;
+  }
   const match =
     /^\/api\/(?:workspaces\/([a-f0-9-]{36})\/)?files\/([A-Za-z0-9_-]{1,128})\/download$/.exec(href);
   if (!match || match[1] !== identity.workspaceId) return;

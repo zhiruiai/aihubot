@@ -187,6 +187,7 @@ function Fixture() {
             refresh={async () => {}}
           />
           <ChatMessages
+            setToast={noOp}
             scrollRef={scrollRef}
             nearBottom={nearBottom}
             setUnreadBelow={noOp}

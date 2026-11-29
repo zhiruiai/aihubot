@@ -1,13 +1,4 @@
 @media (max-width: 760px) {
-  .computer-dialog {
-    padding: 18px;
-    overscroll-behavior: contain;
-  }
-  .computer-dialog > .modal-header {
-    background: light-dark(#fff, var(--surface));
-    padding: 14px 0 12px;
-    margin: -4px 0 15px;
-  }
   .computer-dialog > .modal-header .icon-button {
     width: 34px;
     height: 34px;

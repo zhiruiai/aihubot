@@ -147,7 +147,7 @@ test(
       });
     });
     await page.goto(home);
-    await page.locator('.apps-private-menu summary').click();
+    await page.locator('.apps-private-menu > summary').click();
     await page.getByRole('button', { name: 'Packaged skills', exact: true }).click();
     const catalog = page.getByRole('dialog', { name: 'Packaged skills' });
     const search = catalog.getByRole('searchbox', { name: 'Search packaged skills' });
@@ -187,7 +187,7 @@ test(
     assert.equal(await page.locator(':focus').textContent(), 'Back to packaged skills');
     const install = catalog.getByRole('button', { name: 'Install skill', exact: true });
     assert.equal(await install.isEnabled(), false);
-    await catalog.getByRole('combobox', { name: 'Choose a Bot' }).selectOption('review');
+    await catalog.getByRole('combobox', { name: 'Install on' }).selectOption('review');
     assert.equal(
       await install.evaluate((element) => {
         const rect = element.getBoundingClientRect();
@@ -321,6 +321,7 @@ test(
     await manager.getByRole('heading', { name: 'quality-review', exact: true }).waitFor();
 
     await page.goto(`${home}?member`);
+    await page.locator('.apps-private-menu > summary').click();
     await page.getByRole('button', { name: '内置技能', exact: true }).click();
     const member = page.getByRole('dialog', { name: '内置技能' });
     await member.getByRole('searchbox').fill('前端');

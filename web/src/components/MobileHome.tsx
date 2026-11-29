@@ -22,6 +22,7 @@ export function useMobileHome() {
 
 export function MobileHomeHeader({
   accountMenu,
+  collaborationAction,
   online,
   connectionLabel,
   onRetry,
@@ -33,6 +34,7 @@ export function MobileHomeHeader({
   createLabel,
 }: {
   accountMenu?: ReactNode;
+  collaborationAction?: ReactNode;
   online: boolean;
   connectionLabel?: string;
   onRetry: () => Promise<unknown>;
@@ -147,6 +149,7 @@ export function MobileHomeHeader({
           <AppBrandMark size={32} />
         </span>
         <div className="mobile-home-actions">
+          {collaborationAction}
           <button
             type="button"
             aria-label={uiText('common:text_db352a3a740b')}

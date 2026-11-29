@@ -50,6 +50,7 @@ pub async fn tick(state: &State, at: i64) -> Result<()> {
     if state.agent_runs.is_closed() {
         return Ok(());
     }
+    let _ = crate::workspace::human_voice_calls::expire(state, at).await;
     let rows=sqlx::query("SELECT w.id,w.storage_key,w.kind FROM workspaces w JOIN memberships m ON m.workspace_id=w.id AND m.role='owner' JOIN users u ON u.id=m.user_id WHERE w.status='active' AND u.status='active'").fetch_all(&state.pool).await?;
     for row in rows {
         let wid: String = row.get("id");
@@ -59,6 +60,7 @@ pub async fn tick(state: &State, at: i64) -> Result<()> {
             Ok(store) => store,
             Err(_) => continue,
         };
+        let _ = crate::workspace::collaboration::followups::tick(state, &store, at).await;
         let routines = match store.list(Table::Routines).await {
             Ok(routines) => routines,
             Err(_) => continue,

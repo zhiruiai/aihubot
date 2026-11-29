@@ -1,0 +1,96 @@
+.conversation-identity-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.conversation-type-avatar {
+  display: inline-grid;
+  width: var(--conversation-type-size, 40px);
+  height: var(--conversation-type-size, 40px);
+  place-items: center;
+  flex: none;
+  border-radius: 11px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.conversation-type-avatar[data-kind='direct'] {
+  background: transparent;
+}
+
+.conversation-type-avatar[data-group-tone] {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.conversation-type-avatar[data-group-tone='teal'] {
+  background: light-dark(#e4f1ed, #203b35);
+  color: light-dark(#265950, #b3dacf);
+}
+
+.conversation-type-avatar[data-group-tone='blue'] {
+  background: light-dark(#e6eef8, #27394f);
+  color: light-dark(#305779, #b6d5f0);
+}
+
+.conversation-type-avatar[data-group-tone='violet'] {
+  background: light-dark(#eee9f7, #3f3351);
+  color: light-dark(#5c4483, #dcc7f0);
+}
+
+.conversation-type-avatar[data-group-tone='rose'] {
+  background: light-dark(#f5e8ee, #48303d);
+  color: light-dark(#753f5a, #efbfd7);
+}
+
+.conversation-type-avatar[data-group-tone='amber'] {
+  background: light-dark(#f6eedf, #473928);
+  color: light-dark(#745121, #e9cea5);
+}
+
+.conversation-type-avatar[data-group-tone='slate'] {
+  background: light-dark(#e9edf1, #333d48);
+  color: light-dark(#445665, #c8d6e2);
+}
+
+.conversation-type-avatar .group-person-initial {
+  --person-avatar-size: 100%;
+  --person-avatar-font-size: 14px;
+}
+
+:is(.conversation-avatar, .conversation-identity-avatar):has(> .conversation-human-mark)
+  > .group-avatar {
+  background: var(--surface-hover);
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-secondary) 8%, transparent);
+}
+
+:is(.conversation-avatar, .conversation-identity-avatar):has(> .conversation-human-mark)
+  > .group-avatar
+  > .avatar:only-child {
+  inset: 0;
+  margin: auto;
+}
+
+.conversation-human-mark {
+  position: absolute;
+  inset-inline-end: 1px;
+  inset-block-end: 1px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 5px;
+  background: light-dark(#e0e8ef, #3c4a58);
+  box-shadow: 0 0 0 1px var(--surface);
+  color: light-dark(#3d566b, #e3edf4);
+  pointer-events: none;
+}
+
+.conversation-human-label {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+}

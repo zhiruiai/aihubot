@@ -1,12 +1,17 @@
-import { Clock3, Link2, Monitor, Settings, Sparkles, UserPlus, Users } from 'lucide-react';
+import { AtSign, Clock3, Link2, Monitor, Settings, Sparkles, UserPlus, Users } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { PersonInitial } from '../components/PersonInitial';
 import { Avatar } from '../components/Avatar';
 import { uiText } from '../i18n';
 import type { WorkspaceModel } from './types';
 import { useComposerCommands, type CommandProps } from './useComposerCommands';
 import './composerCommands.css';
 
-export type ComposerInputProps = CommandProps & { websitePrompt?: string } & Pick<
+export type ComposerInputProps = CommandProps & {
+  websitePrompt?: string;
+  sharedGroup?: boolean;
+  destinationId?: string;
+} & Pick<
     WorkspaceModel,
     | 'appearance'
     | 'setDraft'
@@ -22,9 +27,14 @@ export type ComposerInputProps = CommandProps & { websitePrompt?: string } & Pic
 export function ComposerInput(props: ComposerInputProps) {
   const commands = useComposerCommands(props);
   const imeEnding = useRef(false);
+  const mixed = props.sharedGroup;
+  const mentionTitle = uiText(
+    mixed ? 'collaboration:mentionMember' : 'workspace:composerMentionTitle',
+  );
   const { mentionOpen, active } = commands;
   const activeId = active
     ? active.kind === 'mention' ||
+      active.kind === 'personMention' ||
       active.kind === 'appMention' ||
       active.kind === 'everyoneMention' ||
       active.kind === 'recruiterNavigation'
@@ -89,14 +99,14 @@ export function ComposerInput(props: ComposerInputProps) {
       {mentionOpen && (
         <div className="mention-menu">
           <span>
-            {uiText('workspace:composerMentionTitle')}
+            {mentionTitle}
             <small>{uiText('workspace:text_fd748c59afe2')}</small>
           </span>
           <div
             className="mention-options"
             role="listbox"
             id="composer-mentions"
-            aria-label={uiText('workspace:composerMentionTitle')}
+            aria-label={mentionTitle}
           >
             {commands.mentions.map((mention, index) => (
               <button
@@ -121,6 +131,12 @@ export function ComposerInput(props: ComposerInputProps) {
                     <span>{mention.app.name}</span>
                     <small>{uiText('workspace:composerAppKind')}</small>
                   </>
+                ) : mention.kind === 'personMention' ? (
+                  <>
+                    <PersonInitial name={mention.person.name} />
+                    <span>{mention.person.name}</span>
+                    <small>{uiText('collaboration:person')}</small>
+                  </>
                 ) : mention.kind === 'everyoneMention' ? (
                   <>
                     <Users size={20} aria-hidden="true" />
@@ -143,13 +159,27 @@ export function ComposerInput(props: ComposerInputProps) {
                   <>
                     <Avatar agent={mention.agent} size={25} />
                     <span>{mention.agent.name}</span>
-                    <small>{mention.agent.role}</small>
+                    <small>{mixed ? 'Bot' : mention.agent.role}</small>
                   </>
                 )}
               </button>
             ))}
           </div>
         </div>
+      )}
+      {mixed && (
+        <button
+          type="button"
+          className="icon-button composer-mention-trigger"
+          aria-label={mentionTitle}
+          title={mentionTitle}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (!props.compositionRef.current && !imeEnding.current) commands.openMentions();
+          }}
+        >
+          <AtSign size={18} aria-hidden="true" />
+        </button>
       )}
       <textarea
         ref={props.composerRef}
@@ -190,6 +220,7 @@ export function ComposerInput(props: ComposerInputProps) {
           commands.open ? 'composer-commands' : mentionOpen ? 'composer-mentions' : undefined
         }
         aria-activedescendant={activeId}
+        aria-describedby={props.destinationId}
         onKeyDown={(event) => {
           if (
             props.composerRef.current?.readOnly ||
@@ -227,9 +258,11 @@ export function ComposerInput(props: ComposerInputProps) {
               ? uiText('workspace:composerSkillTaskPlaceholder')
               : props.threadRootId
                 ? uiText('workspace:threadComposer')
-                : uiText('workspace:text_97c58dddcb9f', {
-                    value0: props.conversation?.title || 'Bot',
-                  })
+                : mixed
+                  ? uiText('collaboration:message')
+                  : uiText('workspace:text_97c58dddcb9f', {
+                      value0: props.conversation?.title || 'Bot',
+                    })
         }
         rows={1}
         aria-label={

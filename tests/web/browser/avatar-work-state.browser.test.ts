@@ -126,8 +126,12 @@ test(
     assert.equal(await page.locator('#sidebar [data-avatar-sustained]').count(), 0);
     assert.equal(await page.locator('#message [data-avatar-sustained]').count(), 0);
     assert.match(
+      await page.locator('#sidebar .roster-run-status').innerText(),
+      /Needs reply|等待回应/,
+    );
+    assert.equal(
       await page.locator('#sidebar .conversation-preview').innerText(),
-      /Waiting for a response|等待回应/,
+      'Review the draft',
     );
     await page.getByRole('button', { name: 'automatic', exact: true }).click();
     await page.locator('#message [data-avatar-motion="working"][data-avatar-sustained]').waitFor();

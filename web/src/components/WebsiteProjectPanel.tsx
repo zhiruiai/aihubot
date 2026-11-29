@@ -1,9 +1,17 @@
-import { Download, FileText, History, House, Pencil, RefreshCw, Share2, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Download, History, House, Pencil, RefreshCw, Share2, X } from 'lucide-react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Message } from '../../../shared/types';
 import { uiText } from '../i18n';
 import type {
-  WebsiteProjectFile,
   WebsiteProjectSummary,
   WebsiteProjectVersion,
   WebsiteProjectViewState,
@@ -19,6 +27,7 @@ const modeLabels = {
   changes: 'workspace:websiteVersionChanges',
 } as const;
 type Mode = keyof typeof modeLabels;
+const WebsiteSource = lazy(() => import('./WebsiteSource'));
 
 export function useProjectOverlay() {
   const query = '(max-width: 900px)';
@@ -35,67 +44,6 @@ export function useProjectOverlay() {
   return overlay;
 }
 
-function fileSource(file: WebsiteProjectFile): string | undefined {
-  if (
-    !file.mime.startsWith('text/') &&
-    file.mime !== 'application/json' &&
-    file.mime !== 'image/svg+xml'
-  )
-    return;
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(file.bytes);
-  } catch {
-    return;
-  }
-}
-
-function WebsiteSource({
-  files,
-  selected,
-  onSelect,
-}: {
-  files: WebsiteProjectFile[];
-  selected: string;
-  onSelect: (path: string) => void;
-}) {
-  const file = files.find(({ path }) => path === selected) || files[0];
-  const content = useMemo(() => (file ? fileSource(file) : undefined), [file]);
-  if (!file) return <p className="website-project-status">{uiText('workspace:websiteNoFiles')}</p>;
-  return (
-    <div className="website-project-source">
-      <nav
-        className="website-project-file-list"
-        aria-label={uiText('workspace:websiteProjectFiles')}
-      >
-        <ul>
-          {files.map(({ path }) => (
-            <li key={path}>
-              <button
-                type="button"
-                aria-current={file.path === path ? 'true' : undefined}
-                onClick={() => onSelect(path)}
-              >
-                <FileText size={14} aria-hidden="true" />
-                <span>{path}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="website-project-file" key={file.path}>
-        <p className="website-project-path">{file.path}</p>
-        {content === undefined ? (
-          <p className="website-project-status">{uiText('workspace:websiteBinaryFile')}</p>
-        ) : (
-          <pre tabIndex={0} aria-label={file.path}>
-            <code>{content}</code>
-          </pre>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function WebsiteProjectPanel({
   project,
   state,
@@ -110,6 +58,7 @@ export function WebsiteProjectPanel({
   onOpenVersion,
   changes,
   onShare,
+  forwardAction,
 }: {
   project: WebsiteProjectSummary;
   state: WebsiteProjectViewState;
@@ -124,6 +73,7 @@ export function WebsiteProjectPanel({
   onOpenVersion?: (message: Message) => void;
   changes?: ReactNode;
   onShare?: () => void;
+  forwardAction?: ReactNode;
 }) {
   const overlay = useProjectOverlay();
   const panel = useRef<HTMLElement>(null);
@@ -164,6 +114,7 @@ export function WebsiteProjectPanel({
         <Pencil size={16} aria-hidden="true" />
         <span>{editLabel}</span>
       </button>
+      {forwardAction}
       {onShare && (
         <button
           type="button"
@@ -317,7 +268,15 @@ export function WebsiteProjectPanel({
               />
             </div>
             {mode === 'source' && (
-              <WebsiteSource files={state.files} selected={selected} onSelect={setSelected} />
+              <Suspense
+                fallback={
+                  <p className="website-project-status" role="status">
+                    {uiText('workspace:websiteSourceLoading')}
+                  </p>
+                }
+              >
+                <WebsiteSource files={state.files} selected={selected} onSelect={setSelected} />
+              </Suspense>
             )}
           </>
         )}

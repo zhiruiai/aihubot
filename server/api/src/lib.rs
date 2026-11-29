@@ -5,6 +5,7 @@ pub mod apps;
 pub mod bot_templates;
 pub mod computer;
 pub mod config;
+mod contacts;
 pub mod db;
 pub mod error;
 mod error_locale;

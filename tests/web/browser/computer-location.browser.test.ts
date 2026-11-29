@@ -167,7 +167,10 @@ test(
         }
         if (url.pathname === `${root}/computer/bots/fixture-bot/takeover/status`)
           return route.fulfill({ json: { active: false, width: 1440, height: 900, surface } });
-        if (url.pathname === `${root}/computer/bots/fixture-bot/actions`)
+        if (
+          url.pathname === `${root}/computer/bots/fixture-bot/actions` ||
+          url.pathname === `${root}/computer/actions`
+        )
           return route.fulfill({ json: [] });
         if (url.pathname === `${root}/computer/bots/fixture-bot/screenshot`) {
           if (surface === 'accessibility') accessibilityCaptures++;
@@ -194,6 +197,20 @@ test(
         return panel;
       }
       const owner = await open();
+      const dialog = page.getByRole('dialog');
+      const screenTab = dialog.getByRole('tab', { name: 'Screen & actions' });
+      const filesTab = dialog.getByRole('tab', { name: 'Files' });
+      const scroll = dialog.locator('.modal-body');
+      const tabTop = (await screenTab.boundingBox())!.y;
+      await scroll.evaluate((node) => (node.scrollTop = node.scrollHeight));
+      assert.equal((await screenTab.boundingBox())!.y, tabTop);
+      await screenTab.press('ArrowRight');
+      assert.equal(await filesTab.getAttribute('aria-selected'), 'true');
+      assert.equal(await owner.isVisible(), false);
+      assert.equal(await scroll.evaluate((node) => node.scrollTop), 0);
+      await filesTab.press('ArrowLeft');
+      assert.equal(await screenTab.getAttribute('aria-selected'), 'true');
+      await owner.waitFor();
       const local = owner.getByRole('button', { name: 'Local', exact: true });
       const cloudChoice = owner.getByRole('button', { name: 'Cloud computer', exact: true });
       const remote = owner.getByRole('button', { name: 'Other computer', exact: true });
@@ -424,6 +441,8 @@ test(
             .getByRole('region', { name: 'Default computer permissions' })
             .getByText('Changes require confirmation', { exact: true })
             .waitFor();
+          assert.equal(await dialog.getByRole('button', { name: /^Full access/ }).count(), 0);
+          await dialog.getByText('Manage default permissions', { exact: true }).click();
           assert.equal(
             await dialog.getByRole('button', { name: /^Full access/ }).isEnabled(),
             true,

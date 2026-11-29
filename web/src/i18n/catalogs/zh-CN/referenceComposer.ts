@@ -1,4 +1,5 @@
 export default {
+  composerEmoji: '表情',
   composerCommands: '命令',
   composerCommandHint: '↑ ↓ 选择 · Enter 确认 · Esc 关闭',
   composerNoCommands: '没有匹配的技能或入口',

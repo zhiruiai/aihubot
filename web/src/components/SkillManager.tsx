@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, Search, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Package, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BotAgent, Skill } from '../../../shared/types';
 import { uiText } from '../i18n';
 import { skillDisplayName, skillVersionsInView, type SkillView } from '../skillVersions';
 import { SkillManagerDetail } from './SkillManagerDetail';
+import { SkillMark } from './SkillMark';
 import './SkillManager.css';
 
 function usePageSize(compact: boolean) {
@@ -113,23 +114,27 @@ export function SkillManager({
           role="group"
           aria-label={uiText('common:text_1d724da1aa0c')}
         >
-          {tabs.map(([id, label]) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={view === id}
-              disabled={disabled}
-              onClick={() => {
-                onView(id);
-                setPage(0);
-                setSelected('');
-                setDetailOpen(false);
-              }}
-            >
-              <span>{label}</span>
-              <small>{skillVersionsInView(skills, id).length}</small>
-            </button>
-          ))}
+          {tabs.map(([id, label]) => {
+            const count =
+              id === view ? skillsInView.length : skillVersionsInView(skills, id).length;
+            return (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={view === id}
+                disabled={disabled}
+                onClick={() => {
+                  onView(id);
+                  setPage(0);
+                  setSelected('');
+                  setDetailOpen(false);
+                }}
+              >
+                <span>{label}</span>
+                {count > 0 && <small>{count}</small>}
+              </button>
+            );
+          })}
         </div>
         {visible.length ? (
           <ul className="skill-manager-list" ref={list}>
@@ -145,15 +150,16 @@ export function SkillManager({
                     setDetailOpen(true);
                   }}
                 >
-                  <span className="resource-icon lavender" aria-hidden="true">
-                    <Sparkles size={17} />
-                  </span>
+                  <SkillMark skill={skill} />
                   <span className="skill-picker-copy">
                     <strong>{skillDisplayName(skill)}</strong>
                     <small>
-                      v{skill.version} ·{' '}
-                      {agents.find((agent) => agent.id === skill.agentId)?.name ||
-                        uiText('common:text_25536a7889ed')}
+                      {agents.length === 1 && view === 'current'
+                        ? skill.description || `v${skill.version}`
+                        : `v${skill.version} · ${
+                            agents.find((agent) => agent.id === skill.agentId)?.name ||
+                            uiText('common:text_25536a7889ed')
+                          }`}
                     </small>
                   </span>
                   <ChevronRight size={14} aria-hidden="true" />
@@ -163,7 +169,7 @@ export function SkillManager({
           </ul>
         ) : (
           <div className="skill-manager-empty">
-            <Sparkles size={19} aria-hidden="true" />
+            <Package size={19} aria-hidden="true" />
             <p>
               {query.trim()
                 ? uiText('settings:skillSearchEmpty')
@@ -177,35 +183,47 @@ export function SkillManager({
             </p>
           </div>
         )}
-        <div className="skill-pagination">
-          <span role="status">
-            {uiText('settings:skillPage', { page: currentPage + 1, pages, count: filtered.length })}
-          </span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={uiText('settings:skillPreviousPage')}
-            disabled={currentPage === 0}
-            onClick={() => {
-              setPage(currentPage - 1);
-              setSelected('');
-            }}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={uiText('settings:skillNextPage')}
-            disabled={currentPage + 1 >= pages}
-            onClick={() => {
-              setPage(currentPage + 1);
-              setSelected('');
-            }}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
+        {!!filtered.length && (
+          <div className="skill-pagination">
+            <span role="status">
+              {pages === 1
+                ? uiText('settings:skillCount', { count: filtered.length })
+                : uiText('settings:skillPage', {
+                    page: currentPage + 1,
+                    pages,
+                    count: filtered.length,
+                  })}
+            </span>
+            {pages > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={uiText('settings:skillPreviousPage')}
+                  disabled={currentPage === 0}
+                  onClick={() => {
+                    setPage(currentPage - 1);
+                    setSelected('');
+                  }}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={uiText('settings:skillNextPage')}
+                  disabled={currentPage + 1 >= pages}
+                  onClick={() => {
+                    setPage(currentPage + 1);
+                    setSelected('');
+                  }}
+                >
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
       {selected ? (
         <SkillManagerDetail
@@ -228,7 +246,7 @@ export function SkillManager({
         />
       ) : (
         <div className="skill-detail-empty">
-          <Sparkles size={28} aria-hidden="true" />
+          <Package size={24} aria-hidden="true" />
           <p>{uiText('settings:skillChooseDetail')}</p>
         </div>
       )}

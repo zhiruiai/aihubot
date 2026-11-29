@@ -105,6 +105,109 @@ test(
             if (width <= 760) {
               await page.getByRole('button', { name: 'Back to chats', exact: true }).click();
               await withinViewport(page, '.mobile-home-header');
+              await withinViewport(page, '.sidebar-contacts-compact');
+              await page.getByRole('button', { name: 'Personal contacts', exact: true }).click();
+              const contacts = page.getByRole('dialog', { name: 'Personal contacts', exact: true });
+              await contacts.getByRole('heading', { name: 'No contacts yet' }).waitFor();
+              await contacts.getByRole('button', { name: 'Close', exact: true }).click();
+            }
+            const filters = page.getByRole('group', { name: 'Conversation type', exact: true });
+            assert.deepEqual(await filters.getByRole('button').allTextContents(), [
+              'Bots',
+              'Collaboration',
+              'All',
+            ]);
+            const bots = filters.getByRole('button', { name: 'Bots', exact: true });
+            assert.equal(await bots.getAttribute('aria-pressed'), 'true');
+            const collaboration = filters.getByRole('button', {
+              name: 'Collaboration',
+              exact: true,
+            });
+            await withinViewport(page, '.conversation-sidebar-filters');
+            const collaborationTextFits = await collaboration.evaluate(
+              (button) => button.scrollWidth <= button.clientWidth,
+            );
+            assert.equal(collaborationTextFits, true);
+            if (width > 760) {
+              const sidebar = page.locator('.workspace-sidebar');
+              if (width === 960) {
+                const search = sidebar.getByRole('searchbox', { name: 'Filter conversations' });
+                await withinViewport(page, '.conversation-sidebar-search');
+                await search.fill('Unavailable conversation title');
+                await sidebar
+                  .getByText('No matching conversations found', { exact: true })
+                  .waitFor();
+                await sidebar.getByRole('button', { name: 'Clear search', exact: true }).click();
+                assert.equal(await search.inputValue(), '');
+                assert.ok(await search.evaluate((element) => document.activeElement === element));
+                await search.fill('International research');
+                await search.press('Escape');
+                assert.equal(await search.inputValue(), '');
+              }
+              const collapse = sidebar.getByRole('button', { name: 'Collapse sidebar' });
+              const expand = sidebar.getByRole('button', { name: 'Expand sidebar' });
+              const expandedWidth = (await sidebar.boundingBox())!.width;
+              await collapse.click();
+              assert.equal(await expand.getAttribute('aria-expanded'), 'false');
+              assert.equal((await sidebar.boundingBox())!.width, 56);
+              assert.equal(
+                await sidebar.locator('.sidebar-toolbar .app-wordmark').isVisible(),
+                false,
+              );
+              assert.equal(await filters.isVisible(), false);
+              assert.ok(
+                (await sidebar.locator('.conversation-copy').first().boundingBox())!.width <= 1,
+              );
+              await sidebar
+                .getByRole('button', { name: /International research/ })
+                .first()
+                .click({ trial: true });
+              const railFilter = sidebar.getByRole('button', {
+                name: 'Conversation type',
+                exact: true,
+              });
+              const filterMenu = page.getByRole('menu', { name: 'Conversation type', exact: true });
+              await railFilter.press('Enter');
+              await filterMenu.waitFor();
+              assert.equal(
+                await filterMenu
+                  .getByRole('menuitemradio', { name: 'Bots' })
+                  .getAttribute('aria-checked'),
+                'true',
+              );
+              assert.ok((await filterMenu.boundingBox())!.x >= 56);
+              const collaborationItem = filterMenu.getByRole('menuitemradio', {
+                name: 'Collaboration',
+              });
+              await collaborationItem.click();
+              await filterMenu.waitFor({ state: 'hidden' });
+              await sidebar.getByRole('link', { name: /Contract review/ }).click({ trial: true });
+              await sidebar.getByRole('button', { name: 'Shortcuts' }).click();
+              const shortcuts = page.getByRole('menu', { name: 'Shortcuts' });
+              assert.deepEqual(await shortcuts.getByRole('menuitem').allTextContents(), [
+                'Personal contacts',
+                'Open invitation',
+                'Bot Gallery',
+                'Connect apps',
+                'Settings',
+              ]);
+              await shortcuts.getByRole('menuitem', { name: 'Personal contacts' }).click();
+              await page
+                .getByRole('dialog', { name: 'Personal contacts' })
+                .getByRole('button', { name: 'Close' })
+                .click();
+              await expand.click();
+              assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
+              assert.equal((await sidebar.boundingBox())!.width, expandedWidth);
+              assert.equal(await input.inputValue(), draft, 'the rail preserves the chat draft');
+            }
+            await collaboration.click();
+            await page.getByRole('link', { name: /Contract review/ }).waitFor();
+            assert.equal(await collaboration.getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('.roster-conversation').count(), 0);
+            await bots.click();
+            assert.equal(await page.getByRole('link', { name: /Contract review/ }).count(), 0);
+            if (width <= 760) {
               await page.locator('.conversation-row').first().click();
               assert.equal(await input.inputValue(), draft, 'navigation retains the draft');
             } else {

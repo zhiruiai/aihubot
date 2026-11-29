@@ -126,14 +126,14 @@ export default function SystemSkillCard({
       )}
       {review && current() && (
         <Dialog
-          title={review.title}
+          title={review.draft.skillPackage.frontmatter.metadata?.title?.trim() || review.title}
+          subtitle={review.draft.description}
           className="system-skill-dialog"
           onClose={() => {
             if (!installing) setReview(undefined);
           }}
           portal
         >
-          <p className="field-help">{review.draft.description}</p>
           <SkillInstallation
             skill={review.draft}
             bots={targets}

@@ -2,6 +2,7 @@ import type { CustomAppProposalEntry } from '../appProposalEntry';
 import { useRef, useState } from 'react';
 import type { Bootstrap, WorkspaceFile } from '../../../shared/types';
 import { emptyComposer, type ComposerState, type SendAttempt } from '../chatDrafts';
+import { useConversationDetailsState } from '../conversationDetailsState';
 import type { BotProfileDraft } from '../botProfiles';
 import { type BotTemplateDialogRequest } from '../components/BotTemplateDialog';
 import { type PrimaryBotMode } from '../components/PrimaryBotDialog';
@@ -14,9 +15,11 @@ import type { DetailTab, Modal } from './types';
 export function useWorkspaceState({
   selectionKey,
   canManage,
+  userId,
 }: {
   selectionKey: string;
   canManage: boolean;
+  userId?: string;
 }) {
   const initialMessageLink = useRef(
     (() => {
@@ -56,8 +59,8 @@ export function useWorkspaceState({
   const [settingsInitialView, setSettingsInitialView] = useState<'general' | 'computer' | 'models'>(
     'general',
   );
-  const [showDetail, setShowDetail] = useState(() => window.innerWidth > 1150),
-    [mobileChat, setMobileChat] = useState(
+  const [showDetail, setShowDetail] = useConversationDetailsState(userId);
+  const [mobileChat, setMobileChat] = useState(
       () => !!new URLSearchParams(window.location.search).get('conversation'),
     ),
     [toast, setToast] = useState(''),

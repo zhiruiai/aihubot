@@ -88,7 +88,9 @@ export function safeAccountNext(value: string | null | undefined): string {
     const url = new URL(value, base);
     if (
       url.origin !== base ||
-      !/^\/(account|invite\/[^/]+|w\/[^/]+(?:\/(?:manage|members))?)\/?$/.test(url.pathname)
+      !/^\/(account|invite\/[^/]+|join\/[A-Za-z0-9_-]{20,256}|group\/[a-f0-9-]{36}\/[a-f0-9-]{36}|w\/[^/]+(?:\/(?:manage|members))?)\/?$/.test(
+        url.pathname,
+      )
     )
       return '';
     return `${url.pathname}${url.search}${url.hash}`;

@@ -30,11 +30,11 @@ import type { useAppsDialogContent } from './useAppsDialogContent';
 export type AppsDialogContentModel = ReturnType<typeof useAppsDialogContent>;
 export function AppConnectionsListView({
   feedback,
+  sharing,
   ...model
-}: AppsDialogContentModel & { feedback: ReactNode }) {
+}: AppsDialogContentModel & { feedback: ReactNode; sharing: string }) {
   const {
     props,
-    compact,
     busy,
     navigate,
     uncertain,
@@ -120,10 +120,11 @@ export function AppConnectionsListView({
         </label>
         <button
           type="button"
-          className="secondary-button"
+          className="icon-button apps-list-refresh"
           disabled={busy || loading}
           onClick={() => void refresh()}
           aria-label={uiText('apps:text_43455c9d5f80')}
+          title={uiText('apps:text_43455c9d5f80')}
         >
           <RefreshCw size={15} className={loading ? 'spin' : ''} aria-hidden="true" />
         </button>
@@ -142,8 +143,8 @@ export function AppConnectionsListView({
       </div>
       <div className="apps-scroll" ref={listScroll}>
         {feedback}
-        <details className="apps-private-menu" open={compact ? undefined : true}>
-          <summary hidden={!compact}>
+        <details className="apps-private-menu">
+          <summary>
             <SlidersHorizontal size={16} aria-hidden="true" />
             {uiText('workspace:providerWorkspaceTools')}
             <ChevronDown size={15} aria-hidden="true" />
@@ -208,6 +209,14 @@ export function AppConnectionsListView({
               </>
             )}
           </div>
+          <details className="apps-permission-guide">
+            <summary>
+              <ShieldCheck size={16} aria-hidden="true" />
+              {uiText('workspace:providerConnectionPermissions')}
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <p>{sharing}</p>
+          </details>
         </details>
         {props.initialSharedBotId && publisher}
         {visible.length > 0 && connections}

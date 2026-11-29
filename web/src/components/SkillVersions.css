@@ -22,39 +22,6 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
 }
-.skill-version-tabs {
-  display: flex;
-  gap: 6px;
-  margin: 12px 0 11px;
-  padding: 4px;
-  background: light-dark(#f5f1f8, var(--surface-subtle));
-  border-radius: 9px;
-}
-.skill-version-tabs button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 3px 6px;
-  min-height: 38px;
-  padding: 7px;
-  border-radius: 6px;
-  color: light-dark(#887695, var(--text-secondary));
-  font-size: 12px;
-}
-.skill-version-tabs button[aria-pressed='true'] {
-  background: light-dark(white, var(--accent-soft));
-  color: light-dark(#594168, var(--text-secondary));
-  box-shadow: 0 1px 3px light-dark(#5e3e6712, var(--shadow-soft));
-}
-.skill-version-tabs small {
-  min-width: 18px;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-}
 .skill-version-review > p {
   font-size: 12px;
   line-height: 1.8;
@@ -129,55 +96,6 @@
   width: auto;
   color: var(--text-secondary);
 }
-.skill-manager-empty {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 16px 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-.skill-manager-empty p {
-  margin: 0;
-}
-.skill-manager-list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.skill-manager-list .skill-card {
-  margin: 0;
-  padding: 10px 12px;
-}
-.skill-manager-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.skill-manager-row .skill-heading {
-  flex: 1 1 225px;
-}
-.skill-manager-row .skill-heading span:nth-child(2) {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.skill-manager-row .skill-heading strong {
-  font-weight: 650;
-}
-.skill-manager-row .approve-skill {
-  margin: 0;
-}
-.skill-manager-description {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.skill-manager-list .skill-content,
 .bot-skills-dialog .skill-review-content {
   max-height: none;
   overflow: visible;

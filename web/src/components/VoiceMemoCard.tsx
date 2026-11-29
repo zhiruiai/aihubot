@@ -1,18 +1,34 @@
-import { AudioLines, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FilePreviewIdentity } from '../filePreview';
 import { uiText } from '../i18n';
 import {
   loadVoiceMemo,
   type messageVoiceMemo,
   type messageVoiceRecording,
+  type VoiceMemoIdentity,
+  VOICE_WAVEFORM_BARS,
   voiceMemoTime,
+  voiceWaveform,
 } from '../voiceMemo';
 import './VoiceMemo.css';
 
 type Memo = NonNullable<ReturnType<typeof messageVoiceMemo>>;
 type PlaybackPhase = 'idle' | 'loading' | 'playing' | 'paused' | 'ready' | 'error';
+type PlaybackSource =
+  | {
+      loadAudio: (signal: AbortSignal, valid: () => boolean) => Promise<Blob>;
+      previewAudio?: never;
+    }
+  | { previewAudio: Blob; loadAudio?: never };
 const activeMemos = new Map<string, () => void>();
+const unloadedWaveform = Array.from({ length: VOICE_WAVEFORM_BARS }, (_, index) => {
+  const center = Math.sin((Math.PI * (index + 1)) / (VOICE_WAVEFORM_BARS + 1));
+  return 0.14 + center * (0.27 + ((index * 19) % 11) * 0.041);
+});
+
+async function waveformFrom(blob: Blob) {
+  return voiceWaveform(new Uint8Array(await blob.arrayBuffer()));
+}
 export function stopVoicePlayback(scope: string) {
   activeMemos.get(scope)?.();
 }
@@ -24,29 +40,22 @@ export function VoiceMemoCard({
   current,
   blocked,
   speakingId,
-  stopReading,
+  stopReading = () => {},
 }: {
   memo: Memo | NonNullable<ReturnType<typeof messageVoiceRecording>>;
   scope: string;
-  identity: FilePreviewIdentity;
+  identity: VoiceMemoIdentity;
   current: () => boolean;
   blocked: boolean;
   speakingId?: string;
-  stopReading: () => void;
+  stopReading?: () => void;
 }) {
   const { audio, durationMs } = memo;
   const transcript = 'transcript' in memo ? memo.transcript : undefined;
   const recording = transcript === undefined;
   const title = uiText(recording ? 'workspace:voiceRecordingTitle' : 'workspace:voiceMemoTitle');
   return (
-    <section
-      className={`voice-memo-card${recording ? ' voice-recording-card' : ''}`}
-      aria-label={title}
-    >
-      <strong>
-        {recording && <AudioLines size={15} aria-hidden="true" />}
-        {title}
-      </strong>
+    <section className="voice-memo-card" aria-label={title}>
       {audio && identity.userId && identity.workspaceId ? (
         <VoicePlayback
           key={JSON.stringify([scope, identity.pathname, audio.id, audio.sha256])}
@@ -83,8 +92,8 @@ export function VoicePlayback({
   speakingId,
   stopReading,
   recording,
+  previewAudio,
 }: {
-  loadAudio: (signal: AbortSignal, valid: () => boolean) => Promise<Blob>;
   durationMs: number;
   scope: string;
   pathname: string;
@@ -93,7 +102,7 @@ export function VoicePlayback({
   speakingId?: string;
   stopReading: () => void;
   recording?: boolean;
-}) {
+} & PlaybackSource) {
   const elementRef = useRef<HTMLAudioElement>(null);
   const request = useRef<AbortController | undefined>(undefined);
   const objectUrl = useRef<string | undefined>(undefined);
@@ -101,6 +110,7 @@ export function VoicePlayback({
   latest.current = { current, blocked };
   const [phase, setPhase] = useState<PlaybackPhase>('idle');
   const [position, setPosition] = useState(0);
+  const [waveform, setWaveform] = useState<number[]>();
   const owner = useRef<() => void>(undefined);
   const release = useCallback(
     (update = true) => {
@@ -146,6 +156,18 @@ export function VoicePlayback({
   useEffect(() => {
     if (blocked || speakingId) release();
   }, [blocked, speakingId, release]);
+  useEffect(() => {
+    if (!previewAudio) return;
+    let active = true;
+    void waveformFrom(previewAudio)
+      .then((levels) => {
+        if (active) setWaveform(levels);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [previewAudio]);
 
   const allowed = () =>
     !!owner.current &&
@@ -172,10 +194,17 @@ export function VoicePlayback({
     const valid = () => request.current === controller && allowed();
     try {
       if (!objectUrl.current) {
-        const blob = await loadAudio(controller.signal, valid);
+        const blob = previewAudio ?? (await loadAudio(controller.signal, valid));
         if (!valid()) return;
-        objectUrl.current = URL.createObjectURL(blob);
-        element.src = objectUrl.current;
+        const url = URL.createObjectURL(blob);
+        objectUrl.current = url;
+        element.src = url;
+        if (!previewAudio)
+          void waveformFrom(blob)
+            .then((levels) => {
+              if (objectUrl.current === url && allowed()) setWaveform(levels);
+            })
+            .catch(() => {});
       }
       await element.play();
       if (valid()) setPhase('playing');
@@ -211,7 +240,11 @@ export function VoicePlayback({
       : phase === 'ready'
         ? uiText('workspace:voiceMemoReady')
         : phase === 'error'
-          ? uiText('workspace:voiceMemoPlaybackError')
+          ? uiText(
+              recording
+                ? 'workspace:voiceRecordingPlaybackError'
+                : 'workspace:voiceMemoPlaybackError',
+            )
           : undefined;
   return (
     <>
@@ -230,27 +263,28 @@ export function VoicePlayback({
             <Play size={16} aria-hidden="true" />
           )}
         </button>
-        <input
-          type="range"
-          aria-label={uiText(
-            recording ? 'workspace:voiceRecordingSeek' : 'workspace:voiceMemoSeek',
-          )}
-          aria-valuetext={voiceMemoTime(position)}
-          min={0}
-          max={duration}
-          step={0.001}
-          value={Math.min(position, duration)}
-          disabled={blocked || !objectUrl.current || phase === 'loading' || phase === 'error'}
-          onChange={(event) => {
-            const element = elementRef.current;
-            if (!element || !allowed() || !Number.isFinite(element.duration)) return;
-            element.currentTime = Math.min(event.target.valueAsNumber, element.duration);
-            setPosition(element.currentTime);
-          }}
-        />
-        <span className="voice-memo-time">
-          {voiceMemoTime(position)} / {voiceMemoTime(duration)}
-        </span>
+        <div className="voice-memo-scrub">
+          <Waveform levels={waveform ?? unloadedWaveform} progress={position / duration} />
+          <input
+            type="range"
+            aria-label={uiText(
+              recording ? 'workspace:voiceRecordingSeek' : 'workspace:voiceMemoSeek',
+            )}
+            aria-valuetext={`${voiceMemoTime(position)} / ${voiceMemoTime(duration)}`}
+            min={0}
+            max={duration}
+            step={0.001}
+            value={Math.min(position, duration)}
+            disabled={blocked || !objectUrl.current || phase === 'loading' || phase === 'error'}
+            onChange={(event) => {
+              const element = elementRef.current;
+              if (!element || !allowed() || !Number.isFinite(element.duration)) return;
+              element.currentTime = Math.min(event.target.valueAsNumber, element.duration);
+              setPosition(element.currentTime);
+            }}
+          />
+        </div>
+        <span className="voice-memo-time">{voiceMemoTime(duration)}</span>
       </div>
       {hint && (
         <p className="voice-memo-hint" role="status">
@@ -273,5 +307,24 @@ export function VoicePlayback({
         }}
       />
     </>
+  );
+}
+
+function Waveform({ levels, progress }: { levels: number[]; progress: number }) {
+  const bars = levels.map((level, index) => {
+    const height = Math.round(2 + level * 16);
+    return `M${index * 4 + 2} ${(24 - height) / 2}v${height}`;
+  });
+  const played = Math.floor(Math.min(1, Math.max(0, progress)) * bars.length);
+  return (
+    <svg
+      className="voice-memo-waveform"
+      viewBox={`0 0 ${VOICE_WAVEFORM_BARS * 4} 24`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d={bars.slice(played).join(' ')} />
+      <path className="voice-memo-waveform-played" d={bars.slice(0, played).join(' ')} />
+    </svg>
   );
 }

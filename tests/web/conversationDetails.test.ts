@@ -72,6 +72,26 @@ test('details show routines while computer is an independent pane and memory/mem
   }
 });
 
+test('a mixed group shows its people and Bot counts in place of personal visibility', async () => {
+  const h = await harness('web/src/workspace/ConversationDetails.tsx', 'ConversationDetails', {
+    ...base(),
+    account: { workspace: { kind: 'personal' } },
+  });
+  try {
+    await h.flush();
+    assert.match(h.copy, /仅你可见/);
+    h.setProps({ conversation: { ...chat, isGroup: true }, peopleCount: 1 });
+    await h.flush();
+    assert.match(h.copy, /仅你可见/);
+    h.setProps({ peopleCount: 4 });
+    await h.flush();
+    assert.match(h.copy, /4 位同事 · 1 个 Bot/);
+    assert.doesNotMatch(h.copy, /仅你可见/);
+  } finally {
+    h.dispose();
+  }
+});
+
 test('detail tabs retain all four destinations and arrow/Home/End focus follows the active panel', async () => {
   const changed: string[] = [],
     focused: string[] = [];

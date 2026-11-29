@@ -4,13 +4,49 @@
 .roster-conversation {
   padding-right: 43px;
 }
+.roster-recents .collaboration-conversation {
+  padding-inline-end: 43px;
+}
+.roster-recents .collaboration-conversation,
+.roster-conversation {
+  --conversation-type-size: 44px;
+}
+.roster-conversation[data-conversation-kind='human-group'] .status-dot {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+}
+.roster-conversation-detail {
+  display: flex;
+  min-width: 0;
+  min-height: 17px;
+  align-items: baseline;
+  gap: 6px;
+}
+.roster-conversation-detail .conversation-preview {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.roster-run-status {
+  flex: 0 0 auto;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roster-run-status.waiting {
+  color: var(--warning);
+}
 .roster-more {
   position: absolute;
   right: 0;
   top: 9px;
   width: 44px;
   height: 44px;
-  color: light-dark(#918399, var(--text-secondary));
+  color: var(--text-muted);
 }
 .roster-menu {
   z-index: 1100;
@@ -22,9 +58,9 @@
   min-height: 44px;
 }
 .roster-primary {
-  border-bottom: 1px solid light-dark(#e9e2ee, var(--border));
-  margin-bottom: 9px;
-  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 5px;
+  padding-bottom: 4px;
 }
 .roster-conversation .primary-bot-badge {
   margin-left: 6px;
@@ -38,7 +74,7 @@
   gap: 6px;
   min-height: 40px;
   padding: 7px 9px;
-  color: light-dark(#968a9f, var(--text-muted));
+  color: var(--text-secondary);
   font-size: 12px;
   text-align: left;
 }
@@ -48,8 +84,7 @@
   white-space: nowrap;
 }
 .roster-section-title small {
-  color: light-dark(#b2a8b7, var(--text-muted));
-  margin-left: 2px;
+  color: var(--text-muted);
 }
 .roster-section-toggle {
   width: 100%;
@@ -59,34 +94,36 @@
   top: 0;
 }
 .roster-section-empty {
-  color: light-dark(#a89aad, var(--text-muted));
+  color: var(--text-muted);
   font-size: 12px;
   line-height: 1.7;
   margin: 2px 12px 14px;
 }
 .roster-list-tools {
-  border-top: 1px solid light-dark(#e9e2ee, var(--border));
-  padding: 8px 2px;
-  display: grid;
-  gap: 2px;
+  border-top: 1px solid var(--border);
+  padding: 3px 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
 }
 .roster-list-tools button {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 6px;
+  flex: 1 0 auto;
   min-height: 44px;
   text-align: left;
   padding: 8px;
-  color: light-dark(#908097, var(--text-secondary));
+  color: var(--text-secondary);
   border-radius: 8px;
   font-size: 12px;
 }
 .roster-list-tools button:hover {
-  background: light-dark(#f0ebf4, var(--surface-hover));
+  background: var(--surface-hover);
 }
 .roster-list-tools button > span {
   margin-left: auto;
-  color: light-dark(#b1a4b9, var(--text-muted));
+  color: var(--text-muted);
   font-size: 12px;
 }
 .roster-note,

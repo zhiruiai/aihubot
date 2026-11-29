@@ -9,8 +9,15 @@ import {
   type EngineSession,
 } from '../../plugin-runtime/engines.js';
 import type { RustToolBridge, WorkerToolRegistry } from '../../plugin-runtime/services.js';
+import { KILO_FREE_PROFILE } from '../../../../shared/free-model.js';
 import { createWorkerModel } from './model.js';
 import { toWorkerEvent } from './events.js';
+
+const MODEL_RETRY_TIMEOUT_MS = 20_000;
+
+function modelTimedOut(details = ''): boolean {
+  return /^(Request timed out\.|(?:408|504)(?=[:\s]|$))/.test(details);
+}
 
 /** All Pi SDK objects stay behind this engine boundary. Rust remains the tool authority. */
 export class PiEngineSession implements EngineSession {
@@ -21,6 +28,7 @@ export class PiEngineSession implements EngineSession {
   private initializing?: Promise<void>;
   private aborting?: Promise<void>;
   private stopping?: Promise<void>;
+  private retryDeadline?: AbortSignal;
   constructor(
     private readonly options: EngineOptions,
     private readonly bridge: RustToolBridge,
@@ -59,6 +67,17 @@ export class PiEngineSession implements EngineSession {
       execute: async (callId, args, signal) =>
         (await this.tools.invoke(tool.name, callId, args, signal)) as AgentToolResult<unknown>,
     }));
+    const settingsManager = pi.SettingsManager.inMemory({
+      retry: {
+        enabled: false,
+        maxRetries: 1,
+        baseDelayMs: 500,
+        ...(run.profile.provider === KILO_FREE_PROFILE.provider && {
+          provider: { timeoutMs: MODEL_RETRY_TIMEOUT_MS },
+        }),
+      },
+      compaction: { enabled: false },
+    });
     const { session } = await pi.createAgentSession({
       cwd: run.cwd,
       agentDir: run.cwd,
@@ -69,15 +88,42 @@ export class PiEngineSession implements EngineSession {
       resourceLoader: loader,
       customTools,
       sessionManager: pi.SessionManager.inMemory(run.cwd),
-      settingsManager: pi.SettingsManager.inMemory({
-        retry: { enabled: false },
-        compaction: { enabled: false },
-      }),
+      settingsManager,
     });
     this.session = session;
     this.signal.throwIfAborted();
+    let canRetryTimeout = true;
+    let retryPending = false;
+    const stream = session.agent.streamFunction;
+    session.agent.streamFunction = (model, context, options) => {
+      if (!retryPending) return stream(model, context, options);
+      retryPending = false;
+      const deadline = AbortSignal.timeout(MODEL_RETRY_TIMEOUT_MS);
+      this.retryDeadline = deadline;
+      const signals = [this.signal, deadline];
+      if (options?.signal) signals.push(options.signal);
+      return stream(model, context, { ...options, signal: AbortSignal.any(signals) });
+    };
     this.unsubscribe = session.subscribe((event) => {
       if (this.signal.aborted || this.stopping) return;
+      if (event.type === 'auto_retry_start') {
+        canRetryTimeout = false;
+        retryPending = true;
+      }
+      if (event.type === 'tool_execution_start') canRetryTimeout = false;
+      if (
+        (event.type === 'message_update' || event.type === 'message_end') &&
+        event.message.role === 'assistant'
+      ) {
+        if (event.message.content.length) canRetryTimeout = false;
+        // Let Pi retry the model request once before the assistant emits any output or starts a tool.
+        const retry =
+          event.type === 'message_end' &&
+          canRetryTimeout &&
+          event.message.stopReason === 'error' &&
+          modelTimedOut(event.message.errorMessage);
+        if (retry !== settingsManager.getRetryEnabled()) settingsManager.setRetryEnabled(retry);
+      }
       const adapted = toWorkerEvent(event);
       if (adapted) this.options.onEvent(adapted);
     });
@@ -92,12 +138,13 @@ export class PiEngineSession implements EngineSession {
     await session.prompt(text, { expandPromptTemplates: false });
     this.signal.throwIfAborted();
     const last = session.messages.filter((message) => message.role === 'assistant').at(-1);
+    if (last?.stopReason === 'aborted' && this.retryDeadline?.aborted)
+      throw new ModelTurnError('MODEL_TIMEOUT');
     if (last?.stopReason === 'length') throw new ModelTurnError('MODEL_OUTPUT_LIMIT');
     if (last?.stopReason === 'error') {
       const details = last.errorMessage ?? '';
       if (/^429(?=[:\s]|$)/.test(details)) throw new ModelTurnError('MODEL_RATE_LIMITED');
-      if (/^(Request timed out\.|(?:408|504)(?=[:\s]|$))/.test(details))
-        throw new ModelTurnError('MODEL_TIMEOUT');
+      if (modelTimedOut(details)) throw new ModelTurnError('MODEL_TIMEOUT');
     }
     if (last?.stopReason !== 'stop') throw Error('Model did not finish its reply.');
   }

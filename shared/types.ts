@@ -32,6 +32,9 @@ export interface Conversation {
   title: string;
   agentIds: string[];
   isGroup: boolean;
+  isHumanDirect?: boolean;
+  /** Projected from current, active participants other than the viewer. */
+  hasOtherPeople?: boolean;
   updatedAt: string;
   unread: number;
   /** Latest durable delivery observed in this snapshot; acknowledgements are actor scoped. */
@@ -78,6 +81,7 @@ export interface Message {
   /** The exact approved skill version selected for this human message. */
   skillId?: string;
   mentions?: import('./chat-mentions').ResolvedChatMentions;
+  mentionedUserIds?: string[];
   threadRootId?: string;
   replyTo?: {
     id: string;
@@ -162,6 +166,7 @@ export interface Skill {
 export interface WorkspaceFile {
   id: string;
   name: string;
+  downloadName?: string;
   size: number;
   type: string;
   sha256?: string;

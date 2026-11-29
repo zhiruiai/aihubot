@@ -157,7 +157,7 @@ function createController(
     if (window && !window.isDestroyed()) {
       if (window.webContents.getURL() === SETUP_URL)
         window.webContents.send('openbot-client:state', snapshot());
-      window.setTitle(productName);
+      window.setTitle(t('windowTitle'));
     }
     installMenu();
     return snapshot();

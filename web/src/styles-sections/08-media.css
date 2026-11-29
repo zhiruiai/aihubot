@@ -60,19 +60,6 @@
     height: 33px;
     width: 33px;
   }
-  .search-box {
-    margin: 0 20px 15px;
-    height: 35px;
-    border-radius: 9px;
-    background: var(--surface-subtle);
-    border-color: var(--border);
-  }
-  .search-box input {
-    font-size: 13px;
-  }
-  .search-box kbd {
-    display: none;
-  }
   .conversation-list {
     padding: 0 10px;
   }
@@ -103,13 +90,6 @@
   .conversation-preview {
     font-size: 12px;
     margin-top: 5px;
-  }
-  .sidebar-bottom {
-    padding: 15px 20px 20px;
-  }
-  .connect-apps {
-    height: 40px;
-    font-size: 12px;
   }
   .profile-button > span:last-child {
     font-size: 12px;

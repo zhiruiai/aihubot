@@ -92,10 +92,12 @@ impl<'a> SystemBot<'a> {
         store: &WorkspaceStore,
         conn: &mut SqliteConnection,
         locale: &str,
+        owner_id: &str,
     ) -> Result<(Value, Value, bool)> {
         let profile = self.profile(locale)?;
         let packs = starter_skills::selected(&self.template["skills"], locale)?;
-        let (mut agent, conversation) = mutations::create_bot(store, conn, &profile).await?;
+        let (mut agent, conversation) =
+            mutations::create_bot(store, conn, &profile, owner_id).await?;
         agent["systemBot"] = json!(self.id);
         WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
         starter_skills::install(conn, &packs, &agent["id"]).await?;
@@ -140,6 +142,7 @@ async fn find_or_create(
     role: &SystemBot<'_>,
     binding: &Value,
     locale: &str,
+    owner_id: &str,
 ) -> Result<(Value, Value, bool)> {
     let agent = match binding["agentId"].as_str() {
         Some(id) => WorkspaceStore::get_in(conn, Table::Agents, id)
@@ -156,7 +159,7 @@ async fn find_or_create(
         (agent, None)
     };
     let Some(mut agent) = agent else {
-        return role.create(store, conn, locale).await;
+        return role.create(store, conn, locale, owner_id).await;
     };
 
     let remembered = match binding["conversationId"].as_str() {
@@ -280,7 +283,7 @@ async fn open(
         .await?
         .unwrap_or_default();
     let (mut agent, mut conversation, changed) =
-        find_or_create(&store, &mut tx, &role, &prior, locale).await?;
+        find_or_create(&store, &mut tx, &role, &prior, locale, &grant.user_id).await?;
     let binding = json!({
         "id":binding_id,"agentId":agent["id"],"conversationId":conversation["id"]
     });

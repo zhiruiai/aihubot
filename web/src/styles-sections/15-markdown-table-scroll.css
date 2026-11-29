@@ -35,15 +35,6 @@
   }
 }
 
-/* Account controls reuse the sidebar space instead of adding a second app header. */
-.profile-row > .account-menu {
-  flex: 1;
-  min-width: 0;
-}
-.profile-row .account-menu-trigger {
-  width: 100%;
-  max-width: 100%;
-}
 .mobile-home-header > .account-menu {
   flex: 1;
   min-width: 0;
@@ -58,11 +49,6 @@
 }
 .mobile-home-header .mobile-home-actions {
   flex-shrink: 0;
-}
-.teammate-avatar {
-  width: 32px;
-  height: 32px;
-  font-size: 12px;
 }
 .reaction-chip > span {
   margin-left: 4px;

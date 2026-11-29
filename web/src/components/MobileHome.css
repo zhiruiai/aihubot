@@ -211,9 +211,9 @@
   background: light-dark(#86b199, var(--success));
 }
 @media (max-width: 760px) {
-  .sidebar > .sidebar-toolbar,
-  .sidebar > .search-box,
-  .sidebar > .sidebar-bottom {
+  .workspace-sidebar > .sidebar-toolbar,
+  .workspace-sidebar > .search-box,
+  .workspace-sidebar > .sidebar-bottom {
     display: none;
   }
   .sidebar > .conversation-list {

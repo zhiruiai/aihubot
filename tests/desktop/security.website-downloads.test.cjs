@@ -51,6 +51,20 @@ test('native website save routes bind the workspace, immutable project and porta
   );
 });
 
+test('guest website downloads are scoped to the exact open conversation', () => {
+  const conversation = '87654321-4321-4321-4321-210987654321';
+  const guestPage = `${origin}/group/${workspace}/${conversation}`;
+  const scope = `/api/workspaces/${workspace}/conversations/${conversation}/website-projects/${version}`;
+  const request = { expectedUser, path: scope + '/download' };
+  assert.equal(websiteDownloadRequest(request, guestPage, origin).manifestPath, scope);
+  assert.equal(websiteDownloadRequest(request, page, origin), null);
+  assert.equal(
+    websiteDownloadRequest(request, guestPage.replace(conversation, workspace), origin),
+    null,
+  );
+  assert.equal(websiteDownloadRequest({ expectedUser, path: asset }, guestPage, origin), null);
+});
+
 test('the native sheet saves a verified website CSV and ZIP on an explicit main-frame action', async (t) => {
   for (const archive of [false, true])
     await t.test(archive ? 'archive' : 'asset', async () => {

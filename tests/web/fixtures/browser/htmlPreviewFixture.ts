@@ -1,3 +1,35 @@
+import assert from 'node:assert/strict';
+import type { Locator } from 'playwright-core';
+
+export async function verifyToolbar(dialog: Locator, labels: string[]) {
+  const actions = dialog.locator('.modal-header-actions :is(button, a)');
+  assert.deepEqual(
+    await actions.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('title'))),
+    labels,
+  );
+  const geometry = await dialog.evaluate((node) => {
+    const header = node.querySelector('.modal-header')!;
+    const row = header.getBoundingClientRect();
+    const controls = [...header.querySelectorAll('h2, button, a')].map((item) =>
+      item.getBoundingClientRect(),
+    );
+    const body = node.querySelector('.file-preview-body')!.getBoundingClientRect();
+    const frame = node.querySelector('iframe')!.getBoundingClientRect();
+    return (
+      controls.every(
+        (item) =>
+          Math.abs(item.y + item.height / 2 - row.y - row.height / 2) < 2 &&
+          item.x >= row.x &&
+          item.right <= row.right,
+      ) &&
+      body.top === row.bottom &&
+      body.width === frame.width &&
+      body.height === frame.height
+    );
+  });
+  assert.equal(geometry, true, 'The toolbar fits on one row and the frame fills the content area');
+}
+
 export function interactiveHtmlFixture(external: string) {
   return `<!doctype html>
 <html>

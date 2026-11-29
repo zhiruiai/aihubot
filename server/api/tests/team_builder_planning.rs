@@ -81,6 +81,88 @@ async fn real_pi_plans_without_tools_then_owner_commit_creates_once_and_reuses_l
     task.abort();
     f.close().await;
 }
+
+#[tokio::test]
+async fn grade_seven_team_uses_the_existing_teacher_and_proposes_missing_teachers() {
+    let f = Fixture::new().await;
+    let boot = f.bootstrap().await;
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let profiles = [
+        ("初一语文老师", "初一语文备课、出题、批改、课文解析"),
+        ("数据分析师傅", "数据分析与 SQL 查询专家"),
+        ("发布编辑", "文案起草"),
+        ("小学数学老师", "小学数学辅导"),
+    ];
+    let mut ids = Vec::new();
+    for (name, role) in profiles {
+        let mut agent = boot["agents"][0].clone();
+        agent["id"] = json!(uuid::Uuid::new_v4().to_string());
+        agent["name"] = json!(name);
+        agent["role"] = json!(role);
+        store.put(Table::Agents, &agent).await.unwrap();
+        ids.push(agent["id"].clone());
+    }
+    // The old model behavior fabricated apparent teaching assignments for
+    // general-purpose Bots. Use the persisted profiles as the evidence instead.
+    let wrong = json!({"title":"七年级辅导教师团队","summary":"按学科辅导","leadKey":"a","members":[
+        {"key":"a","kind":"reuse","agentId":ids[0],"assignment":"七年级语文辅导"},
+        {"key":"b","kind":"reuse","agentId":ids[1],"assignment":"七年级数学辅导"},
+        {"key":"c","kind":"reuse","agentId":ids[2],"assignment":"七年级英语辅导"}
+    ]});
+    let (task, calls) = model(&f, wrong, None).await;
+    let (status, initial) = f
+        .request(
+            "POST",
+            &f.path("/bot-team-plans"),
+            Some(json!({"requestId":uuid::Uuid::new_v4().to_string(),"goal":"我希望组建一个七年级辅导教师团队。"})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 202, "{initial}");
+    let id = initial["id"].as_str().unwrap();
+    let plan = ready(&f, id).await;
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(plan["status"], "ready", "{plan}");
+    let members = plan["draft"]["members"].as_array().unwrap();
+    assert_eq!(members.len(), 3);
+    assert_eq!(members[0]["kind"], "reuse");
+    assert_eq!(members[0]["agentId"], ids[0]);
+    for (member, subject) in members[1..].iter().zip(["数学", "英语"]) {
+        assert_eq!(member["kind"], "create");
+        assert_eq!(member["role"], format!("七年级{subject}辅导教师"));
+        assert!(member["instructions"].as_str().unwrap().contains(subject));
+    }
+    let before_approval = f.bootstrap().await;
+    assert_eq!(before_approval["agents"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        before_approval["conversations"].as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(before_approval["messages"].as_array().unwrap().len(), 0);
+    let (status, approved) = f
+        .request(
+            "POST",
+            &f.path(&format!("/bot-team-plans/{id}/commit")),
+            Some(commit(&plan)),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200, "{approved}");
+    assert_eq!(approved["status"], "committed");
+    let snapshot = f.bootstrap().await;
+    assert_eq!(snapshot["agents"].as_array().unwrap().len(), 7);
+    assert!(snapshot["messages"].as_array().unwrap().is_empty());
+    task.abort();
+    f.close().await;
+}
+
 #[tokio::test]
 async fn owner_session_member_foreign_and_injected_fields_have_no_side_effects() {
     let f = Fixture::new().await;

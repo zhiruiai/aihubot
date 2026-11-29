@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { interactiveHtmlFixture } from '../fixtures/browser/htmlPreviewFixture';
+import { interactiveHtmlFixture, verifyToolbar } from '../fixtures/browser/htmlPreviewFixture';
 
 const unsafeMarkup =
   'a[href],link,base,meta[http-equiv="refresh"],iframe,object,form,input,template,' +
@@ -62,11 +62,13 @@ test(
       const entry = `import React,{useState,useEffect} from 'react';import{createRoot}from'react-dom/client';
       import{FileCard}from'./web/src/components/FileCard';import{AccountContext}from'./web/src/AccountContext';
       import{Dialog}from'./web/src/components/UI';
+      import{initializeLanguage}from'./web/src/i18n';
       window.fixture={ready:false};
       function App(){const[user,setUser]=useState('owner-a');const[name,setName]=useState('report.html');
         const[library,setLibrary]=useState(false);
         useEffect(()=>{window.fixture.ready=true;return()=>{window.fixture.ready=false}},[]);
         window.fixture.switchActor=()=>setUser('member-b');window.fixture.setName=setName;
+      window.fixture.setLanguage=initializeLanguage().setLanguage;
         return <AccountContext.Provider value={{session:{user:{id:user}},workspace:{id:'${wid}'}}}>
         <main data-actor={user}><FileCard name={name} size={1024} href="${downloadPath}"/>
           <button onClick={()=>setLibrary(true)}>Open fixture library</button>
@@ -165,6 +167,7 @@ test(
       await page.getByRole('button', { name: '预览 report.html' }).click();
       const iframe = page.locator('iframe');
       await iframe.waitFor();
+      await verifyToolbar(page.getByRole('dialog'), ['预览', '源码', '下载', '关闭']);
       assert.equal(await iframe.getAttribute('sandbox'), '');
       assert.equal(await iframe.getAttribute('referrerpolicy'), 'no-referrer');
       const frame = await (await iframe.elementHandle())!.contentFrame();
@@ -354,13 +357,14 @@ test(
       }
       const preview = dialog.getByRole('tab', { name: '预览', exact: true });
       await preview.click();
-      await preview.press('Tab');
-      assert.ok(
-        await iframe.evaluate((node) => node === document.activeElement),
-        'the narrow preview can move from its tabs to the interactive document',
-      );
-      await page.keyboard.press('Shift+Tab');
-      assert.ok(await preview.evaluate((node) => node === document.activeElement));
+      for (const control of [
+        dialog.getByRole('link', { name: '下载' }),
+        dialog.getByRole('button', { name: '关闭' }),
+        iframe,
+      ]) {
+        await page.keyboard.press('Tab');
+        assert.ok(await control.evaluate((node) => node === document.activeElement));
+      }
       const reopened = await (await iframe.elementHandle())?.contentFrame();
       assert.ok(
         reopened === lesson,
@@ -368,6 +372,7 @@ test(
       );
       assert.equal(await right.getAttribute('aria-pressed'), 'true');
       assert.equal(await lesson.locator('[data-ob-status]').textContent(), '回答正确');
+      await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'detached' });
       assert.deepEqual(unexpected, []);
@@ -434,6 +439,22 @@ test(
       assert.equal(await openNested.evaluate((node) => document.activeElement === node), true);
       await page.keyboard.press('Escape');
       await library.waitFor({ state: 'detached' });
+      stage('dark English toolbar at 320px');
+      await page.setViewportSize({ width: 320, height: 480 });
+      const longName = 'A long attachment name for truncation in a narrow toolbar.html';
+      mime = 'text/html';
+      reply = html;
+      await page.evaluate((name) => {
+        document.documentElement.dataset.theme = 'dark';
+        (window as any).fixture.setLanguage('en');
+        (window as any).fixture.setName(name);
+      }, longName);
+      await page.getByRole('button', { name: `Preview ${longName}` }).click();
+      await iframe.waitFor();
+      const dark = page.getByRole('dialog', { name: longName });
+      await verifyToolbar(dark, ['Preview', 'Source', 'Download', 'Close']);
+      assert.match(await dark.locator('.file-preview-note').innerText(), /Static preview/);
+      await dark.getByRole('button', { name: 'Close' }).click();
       assert.deepEqual(unexpected, []);
       assert.deepEqual(pageErrors, []);
       stage('complete');

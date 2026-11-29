@@ -125,7 +125,7 @@ function createSetupWindow({
     height: 840,
     minWidth: 760,
     minHeight: 540,
-    title: productName,
+    title: t('windowTitle'),
     backgroundColor: '#fbfaf9',
     // Native captions retain Windows Snap, system menus and accessible controls.
     // Alt reveals the application menu without a permanent second header row.
@@ -142,6 +142,7 @@ function createSetupWindow({
   for (const event of ['blur', 'hide', 'minimize']) window.on(event, onBlur);
   window.on('close', onClose);
   window.on('closed', () => onClosed(window));
+  window.on('page-title-updated', (event) => event.preventDefault());
   const contents = window.webContents;
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   contents.on('will-navigate', (event, url) => {
@@ -151,7 +152,6 @@ function createSetupWindow({
     if (event.url !== SETUP_URL || !event.isMainFrame) event.preventDefault();
   });
   contents.on('will-attach-webview', (event) => event.preventDefault());
-  contents.on('page-title-updated', (event) => event.preventDefault());
   contents.on('did-finish-load', () => {
     publish();
     window.show();

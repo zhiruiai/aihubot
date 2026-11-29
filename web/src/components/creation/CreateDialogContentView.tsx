@@ -1,5 +1,6 @@
 import { uiText } from '../../i18n';
 import { ChevronRight, Layers3, Loader2, Plus, Sparkles, UserPlus, Users } from 'lucide-react';
+import { useRef } from 'react';
 import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { StarterTemplateCatalog } from '../StarterTemplateCatalog';
 import { BotProfileFields } from '../BotProfileFields';
@@ -50,6 +51,22 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
     customTitle,
     formId,
   } = model;
+  const groupNameInput = useRef<HTMLInputElement>(null);
+  const sharedLabel = uiText('bots:text_357c867bffdb');
+  const browseShared = props.onBrowseShared && (
+    <button
+      type="button"
+      className={mode === 'group' ? 'group-create-browse' : 'secondary-button'}
+      aria-label={sharedLabel}
+      title={sharedLabel}
+      disabled={locked}
+      onClick={() => navigate(props.onBrowseShared!)}
+    >
+      <Users size={15} aria-hidden="true" />
+      <span>{sharedLabel}</span>
+      <ChevronRight size={14} aria-hidden="true" />
+    </button>
+  );
   return (
     <>
       <Dialog
@@ -63,6 +80,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
         }
         className={`bot-create bot-create-${mode}`}
         wide={mode === 'team'}
+        headerActions={mode === 'group' ? browseShared : undefined}
         onClose={() => navigate(props.onClose)}
         footer={
           mode !== 'team' &&
@@ -87,7 +105,11 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                     (ids.length < GROUP_MIN_MEMBERS || ids.length > GROUP_MAX_MEMBERS))
                 }
               >
-                {saving ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
+                {saving ? (
+                  <Loader2 size={15} className="spin" aria-hidden="true" />
+                ) : mode === 'bot' ? (
+                  <Plus size={15} aria-hidden="true" />
+                ) : null}
                 {mode === 'group' ? (
                   uiText('workspace:text_675ee6eef7be')
                 ) : (
@@ -98,18 +120,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
           )
         }
       >
-        {props.onBrowseShared && (
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={locked}
-            onClick={() => navigate(props.onBrowseShared!)}
-          >
-            <Users size={16} />
-            {uiText('bots:text_357c867bffdb')}
-            <ChevronRight size={14} />
-          </button>
-        )}
+        {mode !== 'group' && browseShared}
         {props.canCreateBot && !props.botOnly && (
           <div className="segmented" role="tablist" aria-label={uiText('bots:text_7dc7ed46b007')}>
             {(
@@ -135,7 +146,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                   });
                 }}
               >
-                <Icon size={15} />
+                <Icon size={15} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -324,7 +335,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
           <>
             <form
               id={formId}
-              className="dialog-form"
+              className={mode === 'group' ? 'dialog-form group-create-form' : 'dialog-form'}
               onSubmit={(event) => {
                 event.preventDefault();
                 void create();
@@ -362,6 +373,46 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 />
               ) : (
                 <>
+                  <div className="group-create-name">
+                    <label>
+                      {uiText('bots:text_12633e741c9a')}
+                      <input
+                        ref={groupNameInput}
+                        required
+                        maxLength={100}
+                        disabled={manualLocked}
+                        value={groupTitle}
+                        onChange={(event) => {
+                          if (!canEditManual()) return;
+                          manual.current = {
+                            ...manual.current,
+                            customTitle: true,
+                            title: event.target.value,
+                          };
+                          setCustomTitle(true);
+                          setTitle(event.target.value);
+                        }}
+                        placeholder={uiText('bots:text_9c32e5c65412')}
+                      />
+                    </label>
+                    {customTitle && ids.length > 0 && (
+                      <button
+                        type="button"
+                        className="group-create-reset"
+                        disabled={manualLocked}
+                        onClick={() => {
+                          if (canEditManual()) {
+                            manual.current = { ...manual.current, customTitle: false, title: '' };
+                            setCustomTitle(false);
+                            setTitle('');
+                            groupNameInput.current?.focus();
+                          }
+                        }}
+                      >
+                        {uiText('bots:text_856375e847e4')}
+                      </button>
+                    )}
+                  </div>
                   <GroupRecipients
                     agents={props.agents}
                     ids={ids}
@@ -373,42 +424,6 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                       }
                     }}
                   />
-                  <label>
-                    {uiText('bots:text_12633e741c9a')}
-                    <input
-                      required
-                      maxLength={100}
-                      disabled={manualLocked}
-                      value={groupTitle}
-                      onChange={(event) => {
-                        if (!canEditManual()) return;
-                        manual.current = {
-                          ...manual.current,
-                          customTitle: true,
-                          title: event.target.value,
-                        };
-                        setCustomTitle(true);
-                        setTitle(event.target.value);
-                      }}
-                      placeholder={uiText('bots:text_9c32e5c65412')}
-                    />
-                  </label>
-                  {customTitle && ids.length > 0 && (
-                    <button
-                      type="button"
-                      className="text-button"
-                      disabled={manualLocked}
-                      onClick={() => {
-                        if (canEditManual()) {
-                          manual.current = { ...manual.current, customTitle: false, title: '' };
-                          setCustomTitle(false);
-                          setTitle('');
-                        }
-                      }}
-                    >
-                      {uiText('bots:text_856375e847e4')}
-                    </button>
-                  )}
                 </>
               )}
             </form>

@@ -1,5 +1,5 @@
 import { uiText } from '../../i18n';
-import { ArrowLeft, ChevronDown, Info, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Info, Loader2, ShieldCheck } from 'lucide-react';
 import '../AppsDialog.css';
 import './AppsDialogLayout.css';
 import { Dialog } from '../UI';
@@ -36,16 +36,7 @@ export function AppsDialogContentView(model: AppsDialogContentModel) {
     .join(' ');
   const feedback = (
     <>
-      {view === 'list' ? (
-        <details className="apps-permission-guide">
-          <summary>
-            <ShieldCheck size={16} aria-hidden="true" />
-            {uiText('workspace:providerConnectionPermissions')}
-            <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <p>{sharing}</p>
-        </details>
-      ) : (
+      {view !== 'list' && (
         <p className="apps-sharing">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>{sharing}</span>
@@ -129,7 +120,7 @@ export function AppsDialogContentView(model: AppsDialogContentModel) {
       ) : view === 'channels' ? (
         <MessageChannelsPanel />
       ) : view === 'list' ? (
-        <AppConnectionsListView {...model} feedback={feedback} />
+        <AppConnectionsListView {...model} feedback={feedback} sharing={sharing} />
       ) : view === 'packaged-skills' && props.packagedSkills ? (
         <PackagedSkillsCatalog
           bots={props.packagedSkills.bots}

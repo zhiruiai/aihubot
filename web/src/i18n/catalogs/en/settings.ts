@@ -34,6 +34,7 @@ export default {
   botSkillsPackageDraft: 'Skill package draft',
   botSkillsScope: 'Skills for {{name}}',
   skillSearch: 'Search skills',
+  skillCount: 'Skills ({{count}})',
   skillSearchEmpty: 'No matching skills in this view.',
   skillPage: '{{page}} / {{pages}} · {{count}} skills',
   skillPreviousPage: 'Previous skills',

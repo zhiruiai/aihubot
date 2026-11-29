@@ -2,6 +2,7 @@ import { uiText } from './i18n';
 import type { Message, WorkspaceFile } from '../../shared/types';
 import type { ChatAppContext, ChatAppSelection } from '../../shared/app-connections';
 import type { ChatMentions } from '../../shared/chat-mentions';
+import { hasInlineMention } from './inlineMentions';
 import { workspaceApiUrl } from './workspace-scope';
 export type ComposerState = {
   text: string;
@@ -12,6 +13,7 @@ export type ComposerState = {
   appContext?: ChatAppContext;
   skillId?: string;
   mentions?: ChatMentions;
+  peopleMentions?: Record<string, string>;
   requestVoiceMemo?: true;
 };
 export type SendAttempt = {
@@ -22,6 +24,7 @@ export type SendAttempt = {
   threadRootId?: string;
   mode: 'steer' | 'followUp';
   agentId?: string;
+  mentionedUserIds?: string[];
   appContext?: ChatAppSelection;
   skillId?: string;
   mentions?: ChatMentions;
@@ -46,6 +49,12 @@ export function composerContent(draft: ComposerState): string {
     .filter(Boolean)
     .join('\n');
 }
+export function mentionedUsers(draft: ComposerState): string[] {
+  return Object.entries(draft.peopleMentions || {})
+    .filter(([, name]) => hasInlineMention(draft.text, name))
+    .map(([id]) => id);
+}
+
 function submissionMode(draft: ComposerState): ComposerState['mode'] {
   return draft.requestVoiceMemo || draft.skillId ? 'followUp' : draft.mode;
 }
@@ -60,16 +69,19 @@ export function submissionKey(
   const mode = submissionMode(draft);
   const fields = [composerContent(draft), replyToMessageId || '', mode];
   if (draft.agentId !== undefined) fields.push(draft.agentId);
+  const mentionedUserIds = mentionedUsers(draft);
   if (
     !threadRootId &&
     !draft.appContext &&
     !draft.skillId &&
     !draft.mentions &&
+    !mentionedUserIds.length &&
     !draft.requestVoiceMemo
   )
     return JSON.stringify(fields);
   return JSON.stringify({
     fields,
+    ...(mentionedUserIds.length ? { mentionedUserIds } : {}),
     ...(threadRootId ? { threadRootId } : {}),
     ...(draft.mentions ? { mentions: draft.mentions } : {}),
     ...(draft.requestVoiceMemo ? { requestVoiceMemo: true } : {}),
@@ -96,6 +108,7 @@ export function makeSendAttempt(
       submissionKey(draft, threadRootId, replyToMessageId)
   )
     return previous.snapshot === draft ? previous : { ...previous, snapshot: draft };
+  const mentionedUserIds = mentionedUsers(draft);
   return {
     conversationId,
     clientId: crypto.randomUUID(),
@@ -103,6 +116,7 @@ export function makeSendAttempt(
     replyToMessageId,
     ...(threadRootId ? { threadRootId } : {}),
     mode: submissionMode(draft),
+    ...(mentionedUserIds.length ? { mentionedUserIds } : {}),
     ...(draft.requestVoiceMemo ? { requestVoiceMemo: true } : {}),
     ...(draft.skillId ? { skillId: draft.skillId } : {}),
     ...(draft.agentId !== undefined ? { agentId: draft.agentId } : {}),
@@ -142,6 +156,7 @@ export function clearSubmittedDraft(
     appContext: _appContext,
     skillId: _skillId,
     mentions: _mentions,
+    peopleMentions: _peopleMentions,
     requestVoiceMemo: _requestVoiceMemo,
     ...remaining
   } = current;

@@ -98,6 +98,30 @@ test('reply routing uses the author Bot before the conversation leader and check
   );
 });
 
+test('mixed group quotes can post without a model while a website revision or selected Bot needs one', () => {
+  const reply = chatMessage({ agentId: peer.id, kind: 'text' });
+  const draft = { text: `Thanks @${peer.name}`, replyTo: { id: reply.id, agentId: peer.id } };
+  const mixed = { sharedGroup: true, messages: [reply] };
+  assert.equal(composerModelConfigured(draft, [lead, peer], group, false, mixed), true);
+  assert.equal(
+    composerModelConfigured(
+      { ...draft, mentions: { agentIds: [peer.id] } },
+      [lead, peer],
+      group,
+      false,
+      mixed,
+    ),
+    false,
+  );
+  assert.equal(
+    composerModelConfigured(draft, [lead, peer], group, false, {
+      ...mixed,
+      messages: [{ ...reply, kind: 'website_project' }],
+    }),
+    false,
+  );
+});
+
 test('legacy text mentions follow stored Bot order and take priority over replies', () => {
   const reply = chatMessage({ agentId: lead.id });
   const draft = {
@@ -179,6 +203,48 @@ test('unresolved active routing is not rendered as missing model configuration',
   for (const canManage of [true, false]) {
     const view = ComposerModelNoticeView({ configured: undefined, canManage, onConfigure() {} });
     assert.equal(all(view, (node) => node.props?.className === 'setup-note').length, 0);
+  }
+});
+
+test('a shared group draft only offers Bot delivery controls for a Bot recipient', async () => {
+  const { compile, all } = await import('./fixtures/botProfilesFixture');
+  const { ChatComposerView } = await compile('web/src/workspace/ChatComposer.tsx');
+  const props = {
+    conversation: group,
+    selected: group.id,
+    sharedGroup: true,
+    data: { settings: { configured: false }, skills: [] },
+    lead,
+    members: [lead, peer],
+    people: [{ userId: 'coworker', name: 'Zoe', role: 'member' }],
+    sendErrors: {},
+    sending: new Set(),
+    uploading: new Set(),
+    attachments: [],
+    working: true,
+    receipts: { pending: () => 0 },
+    dictation: { busy: false },
+    voice: {},
+  };
+  const draft = {
+    text: '@Zoe @Researcher Thanks for the update.',
+    attachments: [],
+    peopleMentions: { coworker: 'Zoe' },
+    mode: 'steer',
+  };
+  for (const bot of [undefined, peer]) {
+    const view = ChatComposerView({
+      ...props,
+      currentComposer: { ...draft, agentId: bot?.id },
+      draft: draft.text,
+    });
+    const [status] = all(view, (node) => node.type?.name === 'ComposerDestination');
+    assert.equal(status.props.people.join(), 'Zoe');
+    assert.equal(status.props.bots.join(), bot?.name ?? '');
+    assert.equal(
+      all(view, (node) => node.props?.className === 'composer-delivery-mode').length,
+      bot ? 1 : 0,
+    );
   }
 });
 

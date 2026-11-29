@@ -9,6 +9,61 @@ use axum::{
 use serde_json::{Value, json};
 use tokio_stream::wrappers::ReceiverStream;
 
+#[derive(serde::Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+struct ConversationSummary {
+    id: String,
+    title: String,
+    is_group: bool,
+    updated_at: String,
+    #[sqlx(skip)]
+    has_other_people: bool,
+}
+
+pub async fn conversations(
+    Extract(state): Extract<State>,
+    Path(wid): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>> {
+    let grant = access::require(&state, &headers, &wid, false, true).await?;
+    let store = grant.store(&state).await?;
+    // Match the sidebar's target: a one-Bot chat uses its Bot's roster entry.
+    // Human direct chats are already returned by the collaboration memberships API.
+    let mut conversations = sqlx::query_as::<_, ConversationSummary>(
+        "WITH sidebar AS (
+             SELECT json_extract(entry.value,'$.target.kind') AS kind,
+                    json_extract(entry.value,'$.target.id') AS target_id
+             FROM sidebar_rosters AS roster, json_each(roster.data,'$.entries') AS entry
+             WHERE roster.actor_id=? AND json_extract(entry.value,'$.hidden')=1
+         ), chats AS (
+             SELECT id, COALESCE(json_extract(data,'$.title'),'') AS title,
+                    COALESCE(json_extract(data,'$.isGroup'),0) AS is_group,
+                    COALESCE(json_extract(data,'$.updatedAt'),'') AS updated_at,
+                    CASE WHEN json_extract(data,'$.isGroup') IS NOT 1
+                         AND json_array_length(data,'$.agentIds') = 1
+                         THEN json_extract(data,'$.agentIds[0]') END AS bot_id
+             FROM conversations WHERE json_extract(data,'$.isHumanDirect') IS NOT 1
+         )
+         SELECT id,title,is_group,updated_at FROM chats
+         WHERE NOT EXISTS (
+             SELECT 1 FROM sidebar
+             WHERE kind=(CASE WHEN chats.bot_id IS NULL THEN 'conversation' ELSE 'bot' END)
+                   AND target_id=COALESCE(chats.bot_id,chats.id)
+         )
+         ORDER BY julianday(updated_at) DESC,id LIMIT 200",
+    )
+    .bind(format!("user:{}", grant.user_id))
+    .fetch_all(&store.pool)
+    .await?;
+    let with_other_people =
+        super::collaboration::conversations_with_other_people(&state, &grant).await?;
+    for chat in &mut conversations {
+        chat.has_other_people = with_other_people.contains(&chat.id);
+    }
+    grant.authorize(&state).await?;
+    Ok(Json(json!({ "conversations": conversations })))
+}
+
 pub async fn bootstrap(
     Extract(state): Extract<State>,
     Path(wid): Path<String>,
@@ -86,6 +141,17 @@ pub async fn bootstrap(
     )
     .await?;
     tx.commit().await?;
+    let with_other_people =
+        super::collaboration::conversations_with_other_people(&state, &grant).await?;
+    if let Some(conversations) = data["conversations"].as_array_mut() {
+        for chat in conversations {
+            chat["hasOtherPeople"] = json!(
+                chat["id"]
+                    .as_str()
+                    .is_some_and(|id| with_other_people.contains(id))
+            );
+        }
+    }
     data["computer"] = state
         .computer
         .get(&state, store.clone())

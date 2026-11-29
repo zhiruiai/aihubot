@@ -1,10 +1,16 @@
 import { uiText } from '../i18n';
-import { BookOpen, ChevronRight, Plus, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { BookOpen, ChevronRight, Plus, Sparkles } from 'lucide-react';
 import { conversationVisibility } from '../approvalUi';
 import { Avatar, GroupAvatar } from '../components/Avatar';
+import { ConversationDetailsPane } from '../components/ConversationHeader';
+import {
+  ConversationHumanMark,
+  ConversationTypeAvatar,
+} from '../components/ConversationTypeAvatar';
 import { BotTeamBrief } from '../components/BotTeamBrief';
 import type { OpenWebsiteProject } from '../websiteProjects';
 import { IconButton } from '../components/UI';
+import { conversationKind } from '../groupCollaboration';
 import type { WorkspaceModel } from './types';
 import { DetailTabs } from './details/DetailTabs';
 import { ConversationComputer } from './details/ConversationComputer';
@@ -19,6 +25,8 @@ export function ConversationDetails({
   members,
   lead,
   account,
+  peopleCount = 0,
+  onOpenPeople,
   detailTab,
   setDetailTab,
   data,
@@ -85,32 +93,43 @@ export function ConversationDetails({
   | 'fileRef'
   | 'setTransferFile'
   | 'jumpToMessage'
-> & { openWebsiteProject?: OpenWebsiteProject }) {
+> & { peopleCount?: number; onOpenPeople?: () => void; openWebsiteProject?: OpenWebsiteProject }) {
+  const kind =
+    conversation &&
+    conversationKind({
+      ...conversation,
+      hasOtherPeople: peopleCount > 1 || conversation.hasOtherPeople,
+    });
   return (
     <>
       {showDetail && conversation && (
-        <aside className="details-panel" aria-label={uiText('workspace:text_1448e376cbc5')}>
-          <div className="details-toolbar">
-            <span>{uiText('workspace:text_6fed7e860168')}</span>
-            <IconButton
-              label={uiText('workspace:text_9071cfe7cd01')}
-              onClick={() => toggleDetails(false)}
-            >
-              <X size={16} />
-            </IconButton>
-          </div>
+        <ConversationDetailsPane onClose={() => toggleDetails(false)}>
           <div className="detail-identity">
-            {conversation.isGroup ? (
-              <GroupAvatar agents={members} size={46} />
-            ) : (
-              <Avatar agent={lead} size={46} />
-            )}
+            <span className="conversation-identity-avatar">
+              {!conversation.isGroup ? (
+                <Avatar agent={lead} size={46} />
+              ) : members.length ? (
+                <GroupAvatar agents={members} size={46} />
+              ) : (
+                kind && <ConversationTypeAvatar kind={kind} title={conversation.title} />
+              )}
+              {kind && <ConversationHumanMark kind={kind} />}
+            </span>
             <div className="detail-identity-copy">
               <h2>{conversation.title}</h2>
               {!conversation.isGroup && lead?.role && <p>{lead.role}</p>}
               <p>
-                {conversationVisibility(account?.workspace.kind)}
-                {account?.workspace.kind === 'team' && uiText('workspace:text_09c95b68e4ff')}
+                {conversation.isGroup && peopleCount > 1 ? (
+                  uiText('collaboration:membersCount', {
+                    people: peopleCount,
+                    bots: members.length,
+                  })
+                ) : (
+                  <>
+                    {conversationVisibility(account?.workspace.kind)}
+                    {account?.workspace.kind === 'team' && uiText('workspace:text_09c95b68e4ff')}
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -123,6 +142,16 @@ export function ConversationDetails({
           >
             {detailTab === 'details' ? (
               <>
+                {kind === 'human-group' && onOpenPeople && (
+                  <section className="detail-section">
+                    <div className="section-label">
+                      <span>{uiText('collaboration:person')}</span>
+                      <button type="button" className="text-button" onClick={onOpenPeople}>
+                        {uiText('workspace:text_fa2ff3c379a7')}
+                      </button>
+                    </div>
+                  </section>
+                )}
                 {conversation?.teamBrief && (
                   <BotTeamBrief
                     conversation={conversation}
@@ -292,11 +321,7 @@ export function ConversationDetails({
               </>
             )}
           </div>
-          <div className="details-footer">
-            <ShieldCheck size={12} />
-            {uiText('workspace:text_c4a503753984')}
-          </div>
-        </aside>
+        </ConversationDetailsPane>
       )}
     </>
   );

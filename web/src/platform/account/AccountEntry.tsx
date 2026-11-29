@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AppBrandMark } from '../../components/AppBrandMark';
 import { uiText } from '../../i18n/account';
 import './AccountEntry.css';
+
+const illustration = { '--account-entry-illustration': 'url(/auth-orca.webp)' } as CSSProperties;
 
 export function AccountEntry({
   title,
@@ -15,7 +17,7 @@ export function AccountEntry({
   return (
     <main className="account-entry">
       <div className="account-entry-layout">
-        <div className="account-entry-identity">
+        <div className="account-entry-identity" style={illustration}>
           <a className="account-entry-brand" href="/login">
             <AppBrandMark size={28} />
             <span>aihubot</span>

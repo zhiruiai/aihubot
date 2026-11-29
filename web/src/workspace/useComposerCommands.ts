@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { BotAgent } from '../../../shared/types';
 import type { ConnectedApp } from '../../../shared/app-connections';
 import { isSharedBot } from '../../../shared/shared-bots';
+import type { GroupPerson } from '../groupCollaboration';
 import { MAX_GROUP_MENTIONS } from '../../../shared/chat-mentions';
 import {
   groupMentionsUnavailable,
@@ -16,6 +17,7 @@ import {
   matchingCommands,
   mentionToken,
   replaceCommand,
+  startMention,
   type ComposerCommand,
 } from './composerCommands';
 import { recruiterMentionToken } from './recruiterMention';
@@ -43,13 +45,20 @@ export type CommandProps = Pick<
   | 'setRoutineToEdit'
   | 'setModal'
   | 'sharedUnavailable'
-> & { composerKey?: string; threadRootId?: string; recruiter?: RecruiterShortcut };
+> & {
+  composerKey?: string;
+  threadRootId?: string;
+  recruiter?: RecruiterShortcut;
+  people?: readonly GroupPerson[];
+  currentUserId?: string;
+};
 
 type Mention = { id: string; kind: 'mention'; agent: BotAgent };
+type PersonMention = { id: string; kind: 'personMention'; person: GroupPerson };
 type AppMention = { id: string; kind: 'appMention'; app: ConnectedApp };
 type EveryoneMention = { id: 'group-everyone'; kind: 'everyoneMention' };
 type RecruiterMention = { id: 'recruiter-navigation'; kind: 'recruiterNavigation' };
-type MentionChoice = Mention | AppMention | EveryoneMention | RecruiterMention;
+type MentionChoice = Mention | PersonMention | AppMention | EveryoneMention | RecruiterMention;
 type Choice = ComposerCommand | MentionChoice;
 
 export function useComposerCommands(props: CommandProps) {
@@ -98,6 +107,22 @@ export function useComposerCommands(props: CommandProps) {
           )
           .map((agent) => ({ id: agent.id, kind: 'mention', agent }))
       : [];
+  if (mention && group) {
+    const query = mention.query.toLocaleLowerCase();
+    mentions.push(
+      ...(props.people || [])
+        .filter(
+          (person) =>
+            person.userId !== props.currentUserId &&
+            person.name.toLocaleLowerCase().includes(query),
+        )
+        .map((person): PersonMention => ({
+          id: `person-${person.userId}`,
+          kind: 'personMention',
+          person,
+        })),
+    );
+  }
   if (
     mention &&
     group &&
@@ -171,6 +196,44 @@ export function useComposerCommands(props: CommandProps) {
     setSelection({ start: field.selectionStart, end: field.selectionEnd });
     props.rememberSelection();
   }
+  function restoreCaret(field: HTMLTextAreaElement, next: { text: string; caret: number }) {
+    requestAnimationFrame(() => {
+      if (
+        latest.current.scope !== scope ||
+        !props.sendScope.current(ticket) ||
+        props.composerRef.current !== field ||
+        field.readOnly ||
+        field.disabled ||
+        field.value !== next.text ||
+        latest.current.props.modal
+      )
+        return;
+      field.focus();
+      field.setSelectionRange(next.caret, next.caret);
+      readSelection(field);
+    });
+  }
+  function openMentions() {
+    const field = props.composerRef.current;
+    if (
+      !field ||
+      props.modal ||
+      composing ||
+      !props.sendScope.current(ticket) ||
+      field.readOnly ||
+      field.disabled ||
+      field.value !== props.draft
+    )
+      return;
+    const next = startMention(props.draft, field.selectionStart, field.selectionEnd);
+    setIndex(0);
+    setDismissed('');
+    consumed.current = '';
+    props.updateComposer(composerKey, (previous) =>
+      previous.text === props.draft ? { ...previous, text: next.text } : previous,
+    );
+    restoreCaret(field, next);
+  }
   function choose(choice: Choice) {
     const current = latest.current;
     if (
@@ -217,14 +280,19 @@ export function useComposerCommands(props: CommandProps) {
         ? selected.skillId
           ? ''
           : uiText('workspace:composerSkillDraft', { name: selected.skillName })
-        : selected.kind === 'mention'
-          ? `@${selected.agent.name}${following ? '' : ' '}`
+        : selected.kind === 'mention' || selected.kind === 'personMention'
+          ? `@${selected.kind === 'mention' ? selected.agent.name : selected.person.name}${following ? '' : ' '}`
           : selected.kind === 'everyoneMention'
             ? `@everyone${following ? '' : ' '}`
             : '';
     const next = replaceCommand(props.draft, selectedToken, insertion);
     if (!next) return;
-    if ((selected.kind === 'mention' || selected.kind === 'everyoneMention') && following === ' ')
+    if (
+      (selected.kind === 'mention' ||
+        selected.kind === 'personMention' ||
+        selected.kind === 'everyoneMention') &&
+      following === ' '
+    )
       next.caret++;
     consumed.current = key;
     setDismissed(key);
@@ -236,6 +304,14 @@ export function useComposerCommands(props: CommandProps) {
               ? selectBotMention(previous, selected.agent.id, group)
               : previous),
             text: next.text,
+            ...(selected.kind === 'personMention'
+              ? {
+                  peopleMentions: {
+                    ...previous.peopleMentions,
+                    [selected.person.userId]: selected.person.name,
+                  },
+                }
+              : {}),
             ...(selected.kind === 'skill'
               ? { agentId: selected.agentId, skillId: selected.skillId }
               : selected.kind === 'everyoneMention'
@@ -259,21 +335,7 @@ export function useComposerCommands(props: CommandProps) {
       props.setModal('routine');
     } else {
       // React commits the controlled draft before restoring the insertion caret.
-      requestAnimationFrame(() => {
-        if (
-          latest.current.scope !== scope ||
-          !props.sendScope.current(ticket) ||
-          props.composerRef.current !== field ||
-          field.readOnly ||
-          field.disabled ||
-          field.value !== next.text ||
-          latest.current.props.modal
-        )
-          return;
-        field.focus();
-        field.setSelectionRange(next.caret, next.caret);
-        readSelection(field);
-      });
+      restoreCaret(field, next);
     }
   }
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -308,6 +370,7 @@ export function useComposerCommands(props: CommandProps) {
     index,
     setIndex,
     choose,
+    openMentions,
     keyDown,
     readSelection,
     focus() {

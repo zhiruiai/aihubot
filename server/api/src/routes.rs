@@ -23,6 +23,7 @@ fn product() -> Router<State> {
         .merge(crate::teaching::router())
         .merge(crate::shared_bots::router())
         .merge(crate::bot_templates::router())
+        .merge(crate::contacts::router())
         .route(
             "/api/health",
             get(|| async {

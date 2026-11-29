@@ -1,0 +1,30 @@
+.shared-group-composer .shared-group-mention-options button {
+  min-height: 38px;
+  padding: 4px 8px;
+}
+
+.shared-group-composer .mention-options .group-person-initial {
+  --person-avatar-size: 28px;
+}
+
+.shared-group-mention-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-group-mention-options small {
+  flex: none;
+}
+
+.shared-group-no-matches {
+  margin: 0;
+  padding: 4px 8px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.shared-group-composer-area .composer-reply .icon-button {
+  align-self: center;
+}

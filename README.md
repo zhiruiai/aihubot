@@ -1,95 +1,80 @@
 <h1 align="center"><img src="web/public/icon-192.png" width="66" height="66" alt=""><br>aihubot</h1>
 
-<p align="center"><strong>Give Bots a task, get files and websites back, and revise them in the same conversation.</strong></p>
+<p align="center"><strong>A self-hosted workspace for working with Bots, on your own or with your team.</strong></p>
 
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="https://github.com/zhiruiai/aihubot/releases">Download</a></p>
 
-aihubot is a self-hostable workspace for Bots. Share materials with one Bot or a workgroup. Open the deliverable, check the changes, and download it from the conversation. Your team can resume work from any version.
+Give a Bot a brief, review the file or website it delivers, and ask for changes in the same conversation. For recurring work, pick the Bot, instructions, and schedule, then check the results when they come back.
 
-## Human-in-the-loop collaboration · desktop preview
+## Work with colleagues and Bots in one group
 
-Reviewers set the rules, weigh trade-offs, and approve changes. Bots check drafts against those decisions, flag risks, and return a revision to the group. The discussion and the current draft stay together.
+**Desktop development preview.** The workspace owner invites colleagues to a group on a shared service. Invitees join with their own accounts and get access to that group's conversation and shared files. They can mention each other or a Bot, discuss the draft, and open the delivered file in the group. In this human-in-the-loop workflow, people set the rules and make the calls. Bots compare options, flag risks, and revise the deliverable.
 
-These examples come from an unreleased desktop build, using sample projects and test accounts.
+Private chats with colleagues, group conversations, and Bot chats share the same composer. Send a voice note as a playable waveform, insert emoji while writing, or start a one-to-one voice call from a colleague's conversation. The call and its duration appear in chat history after you hang up.
 
-### Review a contract
+![Private chat with a waveform voice note, an emoji reply, and call history](docs/demo/hitl-private-chat.png)
 
-Sales flags ambiguity in the payment and acceptance terms. Delivery confirms sign-off for each store, a 99% sync threshold, and payment of the final 40% within 15 business days after the acceptance form is signed. A Bot applies those decisions and returns an editable Word revision to the group. [Full-size screenshot](docs/demo/hitl-contract.webp)
+### Review a contract and deliver the Word revision
 
-![Contract review in a group with colleagues and Bots, from review comments to a revised document](docs/demo/hitl-contract-flow.webp)
+Sales spots ambiguity in the draft. Delivery confirms a 99% sync threshold, sign-off for each store, and payment of the final 40% within 15 business days after the acceptance form is signed. The Bot returns an editable Word contract with those changes. [Full-size screenshot](docs/demo/hitl-contract.webp)
+
+For the next review, the Bot reminds the assigned colleague in the group. After the colleague confirms five business days for remediation, the Bot delivers a third Word revision. The prior file remains available in the conversation.
+
+![Colleagues review the contract with Bots and receive the revised Word file in the group](docs/demo/hitl-contract-flow.webp)
 
 ### Agree on an implementation plan
 
-Product and delivery set a two-hour first-assignment target. A Bot compares full automation with a supervised pilot. The reviewer chooses the pilot, and the Bot delivers a three-week plan with acceptance checks and rollback conditions. [Watch the workflow](docs/demo/hitl-plan-flow.webp)
+Product and delivery set a two-hour target for assigning new tickets. A Bot compares automation options, the reviewer chooses a supervised pilot, and the Bot delivers a three-week plan with acceptance checks and rollback conditions. [Watch the workflow](docs/demo/hitl-plan-flow.webp)
 
-![Colleagues and Bots review an implementation plan in their shared desktop conversation](docs/demo/hitl-plan.webp)
+![Colleagues and Bots review the implementation plan in a shared conversation](docs/demo/hitl-plan.webp)
 
 ### Guide a grade 7 math session
 
-A parent asks for an attempt first, then a hint. The tutor shares a linear equation with a mistake in the distribution step. After the coaching Bot gives a hint, the tutor corrects the expansion and checks a new exercise by substitution. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
+A parent asks for an attempt first, then a hint. The tutor shares an equation with a missed term in the expansion. The coaching Bot prompts the tutor to revisit distribution, and the tutor checks the corrected approach on another problem. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
 
-![A parent, a tutor, and coaching Bots in the same group for a grade 7 equation exercise](docs/demo/hitl-learning.webp)
+![Parent, tutor, and Bots discuss a grade 7 equation in a shared group](docs/demo/hitl-learning.webp)
 
-## Deliver, revise, and review in one conversation
+Recorded in a local desktop build using sample projects and test accounts. For current downloads and hosting instructions, see [Quick start](#quick-start).
 
-The main hall closes before opening, and the backup theater is available at 13:15. The project coordinator delivers a revised website and an exportable emergency calendar. All six sessions stay on the schedule, and venue conflicts drop from three to zero. [Try the event board](https://zhiruiai.github.io/aihubot/work/operations/) · [Workflow verification](docs/office-workflows.md)
+## Set a schedule for Bot work
 
-![The original conversation beside the updated event board, showing all six sessions and zero venue conflicts](docs/demo/workspace-delivery-current.webp)
+- **Group follow-up.** In the group details, the owner can assign a Bot to follow up on a specific message at a set time. The Bot reminds the named reviewer in the same group. The reviewer confirms completion, and the owner can cancel the follow-up. Bot ownership is shown beside each Bot in the group.
+- **Daily check-in.** In your personal workspace, choose a primary Bot and turn on daily check-in. It uses available workspace context to suggest what to follow up on in its conversation, on the schedule you set.
+- **Scheduled tasks.** Open **Routines** or describe the task to a Bot in chat. Review the instructions, frequency, time zone, and assigned Bot. You can run a test, pause the schedule, or open a previous result from its run history. [Schedule a task in chat](docs/routine-chat.md)
 
-Open the original version or compare revisions file by file. Select **Revise this version** to continue in the same conversation.
+## Deliver, inspect, and revise
 
-![File changes between two versions next to the original conversation](docs/demo/workspace-diff-current.webp)
+- **Open the result where the work happened.** Preview and download delivered files. For website deliveries, open an earlier version, compare file changes, and continue with **Revise this version**. [File previews](docs/file-previews.md)
+- **Find the right Bot for the job.** The Bot Gallery includes a Recruiter, Skill Finder, Skill Creator, and Connector Builder. Start a conversation, choose a team template, or bring several Bots into a workgroup. [Bot templates](docs/bot-templates.md)
+- **Review tools before granting access.** Inspect a skill package's instructions, scripts, and supporting files before enabling it. Connect apps through MCP and review the tools each connection exposes. [Skills and models](docs/bot-models-and-skills.md) · [App connections](docs/app-connections.md)
 
-The event walkthrough uses fictional data and scripted model responses.
+![The website delivery shows a version comparison beside the original conversation](docs/demo/workspace-diff-current.webp)
 
-## Open a system Bot
+## Control your workspace
 
-The **Bot Gallery** lets you talk to the Recruiter, Skill Finder, Skill Creator, or Connector Builder. Describe the task to get an editable Bot proposal, a skill package you can review, a connection approval card, or source files. Each system Bot reopens the same conversation.
-
-![The Bot Gallery shows four system Bots with direct links to their conversations](docs/demo/bot-gallery-current.en.webp)
-
-To work with several Bots, create a workgroup. Search by name or role and check the selected members before starting the conversation.
-
-<p align="center"><img src="docs/demo/create-group-current.en.webp" width="540" alt="Workgroup setup with selected Bots and the Create group button"></p>
-
-## Review a skill and install it on a Bot
-
-A skill can contain `SKILL.md`, scripts, references, and templates. In Data Quality Review, you can read the checklist and see the supporting CSV template and Python script before installing the package on the Researcher. [Skill packages and execution](docs/bot-models-and-skills.md)
-
-<p align="center"><img src="docs/demo/skill-package-current.en.webp" width="650" alt="Data Quality Review shows its package files and the Researcher as the target Bot"></p>
-
-## Connect apps and check the available tools
-
-**Connect apps** has 22 MCP presets. The directory shows connection status and sign-in requirements. The available tools depend on the provider and the permissions granted to your account. The example shows Exa connected alongside public tools that require no sign-in. [App connections](docs/app-connections.md)
-
-![The app directory shows an active Exa connection and public tools](docs/demo/app-directory-current.en.webp)
-
-## Send voice messages in chat
-
-Record up to 60 seconds and listen before sending. Play the voice message in the conversation or reply thread where you sent it.
-
-![An inline voice message with playback controls, progress, and duration](docs/demo/voice-recording-current.webp)
+- **Choose where it runs.** On a self-hosted service, workspace data and delivered files are stored on the server you operate. The macOS personal workspace preview starts the bundled service on your computer without a separate sign-up. Shared groups use a service that all participants can reach. [Desktop client](docs/desktop-client.md) · [Deployment](server/api/deployment/README.md#install-and-configure)
+- **Choose the model and its access.** Configure your provider and model in workspace settings, and assign a saved profile to a Bot when it needs a different model. Model requests go to your configured provider. Access to connected apps and computers follows the permissions you grant. [Model configuration](docs/bot-models-and-skills.md) · [Computer access](docs/computer.md)
 
 ## Quick start
 
-**Join a workspace** at the URL your administrator provides. The desktop connector supports Apple silicon macOS and Windows x64. Extract the Windows ZIP before opening it. A Linux x64 service package is available for self-hosting. Computer access is governed by the execution device's permissions. [Download](https://github.com/zhiruiai/aihubot/releases) · [Desktop installation](docs/desktop-client.md) · [Linux deployment](server/api/deployment/README.md#install-and-configure)
+**Connect to an existing workspace.** Use your administrator's service URL in a browser or the desktop connector. The release page provides desktop connectors for Apple silicon macOS and Windows x64, and a Linux x64 service package. Extract the Windows ZIP before launching it. [Download](https://github.com/zhiruiai/aihubot/releases) · [Install and connect](docs/desktop-client.md)
 
-**Run from source** with Rust, Node.js 22.19 or later, and npm.
+One-to-one calls use WebRTC on the shared service. Both people must be signed in, with microphone access on HTTPS or localhost. For calls across networks that require a relay, add your STUN/TURN servers to `voiceIceServers` in the private Rust service config. Each entry accepts a `urls` array and optional TURN `username` and `credential`. Signed-in accounts receive the configured ICE credentials, so reserve static TURN credentials for deployments with trusted users.
 
-~~~sh
+**Run from source.** Install Rust, Node.js 22.19 or later, and npm.
+
+```sh
 git clone https://github.com/zhiruiai/aihubot.git
 cd aihubot
 npm ci
 npm run configure:local
 npm run dev
-~~~
+```
 
-Open the URL printed in the terminal. Under **Settings → Models**, choose **Free trial · Kilo** as the provider and select **Save and use in chats**. If you already have a model, save the trial as a separate profile and choose **Set as default** when you want to use it. Kilo requires no account or API key. Requests are limited by IP address, and providers may retain prompts and outputs. Use sample data for the trial. [Kilo free model and data policy](https://kilo.ai/docs/gateway/models-and-providers#kilo-autofree)
-
-Use the local preview to try file delivery in a temporary workspace. [Local preview](CONTRIBUTING.md#run-a-sample-task-locally)
+Open the URL printed in the terminal. In **Settings → Models**, save your model profile and set it as the default. Try asking a Bot to organize sample notes and attach the result as a Markdown file. [Run the sample workspace](CONTRIBUTING.md#run-a-sample-task-locally)
 
 ## Architecture and license
 
-The web app and Electron client share a React interface. Rust owns workspace data, task state, and permissions. Pi calls the selected model in a separate worker. Rust checks each tool invocation. MCP connects external tools, and Flutter source is available for mobile. [Architecture](docs/architecture.md) · [Protocols](docs/capabilities-and-protocols.md)
+React powers the web and Electron interface. Rust manages workspace storage, permissions, and scheduling. Pi runs the selected model in an isolated worker, and Rust checks tool requests. MCP connects external tools. Flutter source is available for mobile. [Architecture](docs/architecture.md) · [Capabilities and protocols](docs/capabilities-and-protocols.md)
 
-Original code is MIT-licensed. Bundled avatars, skill packages, and dependencies retain their own licenses. [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/zhiruiai/aihubot/issues) · [Security](SECURITY.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+Original code uses the MIT license. Bundled assets and dependencies retain their respective licenses. [License](LICENSE) · [Third-party notices](THIRD_PARTY.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)

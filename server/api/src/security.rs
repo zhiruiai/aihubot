@@ -128,6 +128,19 @@ fn entry_navigation(request: &Request, operations: bool, redirect_admin: bool) -
                         .bytes()
                         .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
             })
+            || path
+                .strip_prefix("/join/")
+                .is_some_and(crate::password::valid_token)
+            || path.strip_prefix("/group/").is_some_and(|path| {
+                let canonical = |id: &str| {
+                    uuid::Uuid::parse_str(id)
+                        .is_ok_and(|value| value.hyphenated().to_string() == id)
+                };
+                path.split_once('/')
+                    .is_some_and(|(workspace, conversation)| {
+                        canonical(workspace) && canonical(conversation)
+                    })
+            })
             || path.strip_prefix("/shared-bots/").is_some_and(|id| {
                 uuid::Uuid::parse_str(id).is_ok_and(|value| value.hyphenated().to_string() == id)
             })

@@ -4,12 +4,15 @@ import type { ComposerState } from '../chatDrafts';
 
 type RoutingContext = Partial<Pick<Bootstrap, 'messages' | 'runningRequests'>> & {
   threadRootId?: string;
+  sharedGroup?: boolean;
 };
 
 /** Match known dispatch targets. An unpublished active target must not produce a false setup hint. */
 export function composerModelConfigured(
-  draft: Partial<Pick<ComposerState, 'agentId' | 'mentions' | 'text'>> & {
-    replyTo?: Pick<NonNullable<ComposerState['replyTo']>, 'id' | 'agentId'>;
+  draft: Partial<
+    Pick<ComposerState, 'agentId' | 'mentions' | 'text' | 'appContext' | 'skillId'>
+  > & {
+    replyTo?: Pick<NonNullable<ComposerState['replyTo']>, 'id' | 'agentId' | 'kind'>;
   },
   members: BotAgent[],
   conversation: Conversation | undefined,
@@ -29,15 +32,25 @@ export function composerModelConfigured(
       'everyone' in draft.mentions ? conversation.agentIds : draft.mentions.agentIds,
     );
   if (draft.agentId !== undefined) return configured([draft.agentId]);
+  const message = (id?: string) =>
+    id
+      ? context.messages?.find((item) => item.id === id && item.conversationId === conversation.id)
+      : undefined;
+  const reply = message(draft.replyTo?.id || context.threadRootId);
+  if (
+    conversation.isGroup &&
+    context.sharedGroup &&
+    !draft.appContext &&
+    !draft.skillId &&
+    (reply?.kind ?? draft.replyTo?.kind) !== 'website_project'
+  )
+    return true;
   // The server's legacy text-mention routing uses stored Bot order and substring matching.
   const mentioned = members.find(
     (bot) => conversation.agentIds.includes(bot.id) && draft.text?.includes(`@${bot.name}`),
   );
   if (mentioned) return configured([mentioned.id]);
-  const message = (id?: string) =>
-    context.messages?.find((item) => item.id === id && item.conversationId === conversation.id);
   const root = message(context.threadRootId);
-  const reply = message(draft.replyTo?.id || context.threadRootId);
   const replyAgent = reply?.agentId ?? draft.replyTo?.agentId;
   if (replyAgent && conversation.agentIds.includes(replyAgent)) return configured([replyAgent]);
   const active = context.runningRequests?.some(

@@ -90,10 +90,7 @@ test('successful profile acceptance retains a temporarily switched new Bot draft
   const f = await fixture();
   try {
     const members = () =>
-      all(
-        f.ui.tree,
-        (node) => node.type === 'section' && node.props.className === 'smart-team-member',
-      );
+      all(f.ui.tree, (node) => node.type === 'li' && node.props.className === 'smart-team-member');
     const select = () => all(members()[2], (node) => node.type === 'select')[0];
     select().props.onChange({ target: { value: 'c' } });
     await f.ui.flush();

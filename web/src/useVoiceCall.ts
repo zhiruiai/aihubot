@@ -62,7 +62,7 @@ function readCallReply(
 
 const emptyMessages: Message[] = [];
 
-export function useVoiceCall(model: WorkspaceModel) {
+export function useVoiceCall(model: WorkspaceModel, microphoneReserved = false) {
   const conversation = model.conversation;
   const workspaceId = model.account?.workspace.id;
   const userId = model.currentUserId;
@@ -75,6 +75,7 @@ export function useVoiceCall(model: WorkspaceModel) {
     conversation.agentIds.length === 1;
   const viewAllowed =
     isDirect &&
+    !microphoneReserved &&
     !model.sharedUnavailable &&
     !model.threadRootId &&
     (!model.mobileHome || model.mobileChat);

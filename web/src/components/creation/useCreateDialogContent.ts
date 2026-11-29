@@ -5,7 +5,7 @@ import { createAppConnectionScope } from '../../appConnections';
 import { useAvatarEdits } from '../../avatarImages';
 import { botProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
 import { useCreationRequests } from '../../creationRequests';
-import type { CreationStarter } from '../../../../shared/creation-requests';
+import type { CreationReceipt, CreationStarter } from '../../../../shared/creation-requests';
 import { starterBotPacks } from '../../starterSkillPacks';
 import '../BotProfiles.css';
 import { suggestedGroupTitle } from '../GroupRecipients';
@@ -157,12 +157,13 @@ export function useCreateDialogContent(props: Props) {
     setSaving(true);
     setError('');
     try {
-      if (mode === 'group')
-        await creation.createGroup({
+      if (mode === 'group') {
+        const receipt = await creation.createGroup({
           title: selectedTitle.trim(),
           agentIds: selectedIds,
         });
-      else await creation.createBot(draft, starter);
+        await enterCreated(receipt, ticket);
+      } else await creation.createBot(draft, starter);
     } catch (cause) {
       if (!scope.current(ticket)) return;
       setError((cause as Error).message);
@@ -211,6 +212,16 @@ export function useCreateDialogContent(props: Props) {
     manual.current = { title: '', customTitle: false, ids: [] };
     setError('');
   }
+  async function enterCreated(receipt: CreationReceipt | undefined, ticket: number) {
+    if (!scope.current(ticket) || receipt?.status !== 'created' || !receipt.conversation) return;
+    try {
+      const opened = latest.current.onCreated(receipt.conversation, receipt.agents);
+      if (opened && typeof opened.then === 'function') await opened;
+      if (scope.current(ticket)) creation.finish();
+    } catch {
+      if (scope.current(ticket)) setError(uiText('bots:text_6b35398f4f31'));
+    }
+  }
   async function openCreated() {
     const ticket = scope.ticket();
     if (!scope.current(ticket) || running.current || creation.getState().busy) return;
@@ -218,13 +229,7 @@ export function useCreateDialogContent(props: Props) {
     setSaving(true);
     setError('');
     try {
-      const receipt = await creation.check();
-      if (!scope.current(ticket) || receipt?.status !== 'created' || !receipt.conversation) return;
-      const opened = latest.current.onCreated(receipt.conversation, receipt.agents);
-      if (opened && typeof opened.then === 'function') await opened;
-      if (scope.current(ticket)) creation.finish();
-    } catch {
-      if (scope.current(ticket)) setError(uiText('bots:text_6b35398f4f31'));
+      await enterCreated(await creation.check(), ticket);
     } finally {
       running.current = false;
       if (scope.current(ticket)) setSaving(false);

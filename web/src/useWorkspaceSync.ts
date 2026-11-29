@@ -9,6 +9,7 @@ import { createWorkspaceSnapshotSource } from './workspaceSnapshot';
 import { createWorkspaceSync, type SyncState } from './workspaceSync';
 
 export function useWorkspaceSync(callbacks: {
+  enabled?: boolean;
   workspaceId?: string;
   userId?: string;
   snapshot: (data: Bootstrap) => void;
@@ -20,6 +21,7 @@ export function useWorkspaceSync(callbacks: {
   const controller = useRef<ReturnType<typeof createWorkspaceSync> | null>(null);
   const [state, setState] = useState<SyncState>({ phase: 'connecting', error: '' });
   useEffect(() => {
+    if (callbacks.enabled === false) return;
     const workspaceId = callbacks.workspaceId;
     const source = createWorkspaceSnapshotSource({
       workspaceId,
@@ -103,7 +105,7 @@ export function useWorkspaceSync(callbacks: {
       window.removeEventListener('focus', resume);
       document.removeEventListener('visibilitychange', resume);
     };
-  }, []);
+  }, [callbacks.enabled, callbacks.userId, callbacks.workspaceId]);
   return {
     ...state,
     refresh: () => controller.current?.refresh() || Promise.resolve(),

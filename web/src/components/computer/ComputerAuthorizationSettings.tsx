@@ -19,12 +19,14 @@ export function ComputerAuthorizationSettings({
   targetRevision,
   targetName,
   disabled,
+  compact = false,
   onBusyChange,
 }: {
   scope: ReturnType<typeof createComputerScope>;
   targetRevision: string;
   targetName: string;
   disabled: boolean;
+  compact?: boolean;
   onBusyChange: (busy: boolean) => void;
 }) {
   const titleId = useId();
@@ -115,6 +117,7 @@ export function ComputerAuthorizationSettings({
     }
   }
   const full = state?.mode === 'full';
+  const details = uiText('computer:authorizationScope', { name: state?.targetName || targetName });
   return (
     <section className="computer-authorization" aria-labelledby={titleId} aria-busy={saving}>
       <div className="computer-authorization-heading">
@@ -137,9 +140,10 @@ export function ComputerAuthorizationSettings({
           </span>
         )}
       </div>
-      <p>{uiText('computer:authorizationScope', { name: state?.targetName || targetName })}</p>
-      <details open={!full || !scope.baseUrl}>
+      {!compact && <p>{details}</p>}
+      <details open={!compact && (!full || !scope.baseUrl)}>
         <summary>{uiText('computer:authorizationManageDefault')}</summary>
+        {compact && <p className="computer-authorization-scope">{details}</p>}
         <div
           className="computer-authorization-options"
           role="group"

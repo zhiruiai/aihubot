@@ -10,15 +10,14 @@ use crate::{
     db::{State, iso, now},
     error::{ApiError, Body, Result, only_fields, text},
     speech::calls as voice_calls,
-    workspace::{Table, WorkspaceStore, access},
+    workspace::{Table, WorkspaceStore, access, collaboration},
 };
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Path, Query, State as Extract},
+    extract::{DefaultBodyLimit, Path, State as Extract},
     http::{HeaderMap, StatusCode},
     routing::post,
 };
-use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -32,7 +31,10 @@ pub fn router() -> Router<State> {
             "/api/workspaces/{wid}/conversations/{cid}/messages",
             post(submit),
         )
-        .route("/api/workspaces/{wid}/conversations/{cid}/stop", post(stop))
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/stop",
+            post(super::stop::stop),
+        )
         .route(
             "/api/workspaces/{wid}/messages/{mid}/reactions",
             post(messages::react),
@@ -45,7 +47,7 @@ async fn submit(
     headers: HeaderMap,
     Body(body): Body,
 ) -> Result<(StatusCode, Json<Value>)> {
-    let grant = access::require(&state, &headers, &wid, false, true).await?;
+    access::require_conversation(&state, &headers, &wid, &cid, true).await?;
     only_fields(
         &body,
         &[
@@ -58,6 +60,7 @@ async fn submit(
             "appContext",
             "skillId",
             "mentions",
+            "mentionedUserIds",
             "voiceCallId",
             "requestVoiceMemo",
         ],
@@ -112,11 +115,23 @@ async fn submit(
     let key = AgentRegistry::key(&wid, &cid);
     let admission = state.agent_runs.admission(&wid).await?;
     let _gate = state.agent_runs.queues.lock(&key).await;
+    let grant = access::require_conversation_execution(&state, &headers, &wid, &cid).await?;
+    let collaboration = grant.is_scoped();
+    if collaboration
+        && (requested_app.is_some()
+            || requested_skill.is_some()
+            || voice_call.is_some()
+            || voice_memo)
+    {
+        return Err(ApiError::new(403, "共享群聊的 Bot 仅可使用群聊资料。"));
+    }
     let store = grant.store(&state).await?;
     let mut tx = store.begin().await?;
     let conversation = WorkspaceStore::get_in(&mut tx, Table::Conversations, &cid)
         .await?
         .ok_or_else(|| ApiError::new(404, "会话不存在。"))?;
+    let mentioned_people =
+        collaboration::human_mentions(&state, &wid, &cid, body.get("mentionedUserIds")).await?;
     for message in WorkspaceStore::list_in(&mut tx, Table::Messages).await? {
         if message["role"] == "user"
             && message["conversationId"] == cid
@@ -133,6 +148,12 @@ async fn submit(
                 || message["skillId"] != body["skillId"]
                 || message["metadata"]["voiceCallId"] != body["voiceCallId"]
                 || (message["metadata"]["requestVoiceMemo"] == true) != voice_memo
+                || (!mentioned_people.is_empty()
+                    && message["mentionedUserIds"] != json!(mentioned_people))
+                || (mentioned_people.is_empty()
+                    && message["mentionedUserIds"]
+                        .as_array()
+                        .is_some_and(|ids| !ids.is_empty()))
                 || !mentions::same_intent(requested_mentions.as_ref(), &message)
             {
                 return Err(ApiError::new(409, "同一消息请求不能用于不同内容。"));
@@ -151,6 +172,23 @@ async fn submit(
         Some(id) => Some(threads::root(&mut tx, &cid, id).await?),
         None => None,
     };
+    if collaboration {
+        if root
+            .as_ref()
+            .is_some_and(|message| !collaboration::visible_message(message))
+        {
+            return Err(threads::unavailable());
+        }
+        if let Some(id) = reply_id.as_str() {
+            let original = WorkspaceStore::get_in(&mut tx, Table::Messages, id)
+                .await?
+                .filter(collaboration::visible_message)
+                .ok_or_else(threads::unavailable)?;
+            if original["conversationId"] != cid {
+                return Err(threads::unavailable());
+            }
+        }
+    }
     let reply = messages::reply(&mut tx, &cid, &reply_id, thread).await?;
     let agents = WorkspaceStore::list_in(&mut tx, Table::Agents).await?;
     let group_mentions = requested_mentions
@@ -174,14 +212,41 @@ async fn submit(
     if explicit.is_some_and(|id| !id.is_string()) {
         return Err(ApiError::bad("请选择当前会话中的有效 Bot。"));
     }
-    let mentioned = agents.iter().find(|agent| {
-        conversation["agentIds"]
-            .as_array()
-            .is_some_and(|ids| ids.contains(&agent["id"]))
-            && agent["name"]
-                .as_str()
-                .is_some_and(|name| content.contains(&format!("@{name}")))
-    });
+    let mentioned = (!collaboration)
+        .then(|| {
+            agents.iter().find(|agent| {
+                conversation["agentIds"]
+                    .as_array()
+                    .is_some_and(|ids| ids.contains(&agent["id"]))
+                    && agent["name"]
+                        .as_str()
+                        .is_some_and(|name| content.contains(&format!("@{name}")))
+            })
+        })
+        .flatten();
+    let revising_website = reply
+        .as_ref()
+        .is_some_and(|quote| quote["websiteProject"].is_object());
+    if collaboration && group_mentions.is_none() && explicit.is_none() && !revising_website {
+        let mut message = json!({"id":Uuid::new_v4().to_string(),"conversationId":cid,
+            "userId":grant.user_id,"role":"user","kind":"text","content":content,"createdAt":iso(now()),
+            "delivery":{"state":"delivered","mode":mode,"clientId":client},
+            "metadata":{"author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"}}});
+        threads::stamp(&mut message, thread);
+        if let Some(reply) = reply {
+            message["replyTo"] = reply;
+        }
+        if !mentioned_people.is_empty() {
+            message["mentionedUserIds"] = json!(mentioned_people);
+        }
+        persist_submission(&state, &grant, tx, &message, &conversation, None).await?;
+        store.emit("message", message.clone());
+        store.emit("update", json!({}));
+        return Ok((
+            StatusCode::ACCEPTED,
+            Json(json!({"message":collaboration::project_message(&message)})),
+        ));
+    }
     let active = state.agent_runs.get(&key).await;
     if voice_call.is_some() && (active.is_some() || state.agent_runs.queues.len(&key).await > 0) {
         return Err(voice_calls::busy());
@@ -223,7 +288,7 @@ async fn submit(
                 .and_then(|message| message["delivery"]["agentId"].as_str())
                 .filter(member)
         })
-        .or_else(|| conversation["agentIds"][0].as_str())
+        .or_else(|| conversation["agentIds"].get(0).and_then(Value::as_str))
         .ok_or_else(|| ApiError::bad("请选择负责的 Bot。"))?
         .to_owned();
     if !conversation["agentIds"]
@@ -235,6 +300,12 @@ async fn submit(
     let agent = WorkspaceStore::get_in(&mut tx, Table::Agents, &agent_id)
         .await?
         .ok_or_else(|| ApiError::new(404, "Bot 不存在。"))?;
+    if collaboration && agent.get("sharedBot").is_some() {
+        return Err(ApiError::new(
+            403,
+            "共享群聊无法借用其他工作空间授予 Bot 的权限。",
+        ));
+    }
     if let Some(id) = requested_skill {
         if explicit.is_none() || agent.get("sharedBot").is_some() {
             return Err(selected_skill::unavailable());
@@ -298,6 +369,9 @@ async fn submit(
         .map(|reservation| reservation.active.run_id.clone());
     let mut message = json!({"id":message_id,"conversationId":cid,"userId":grant.user_id,"role":"user","kind":"text","content":content,"createdAt":iso(now()),"delivery":{"state":"queued","mode":mode,"agentId":agent_id,"clientId":client,"runId":run_id}});
     threads::stamp(&mut message, thread);
+    if !mentioned_people.is_empty() {
+        message["mentionedUserIds"] = json!(mentioned_people);
+    }
     if let Some(resolved) = group_mentions {
         mentions::attach(&mut message, resolved, run_id.as_deref());
     }
@@ -402,69 +476,6 @@ async fn submit(
     });
     Ok((StatusCode::ACCEPTED, Json(json!({"message":message}))))
 }
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct StopQuery {
-    thread_root_id: Option<String>,
-    scope: Option<String>,
-}
-
-async fn stop(
-    Extract(state): Extract<State>,
-    Path((wid, cid)): Path<(String, String)>,
-    Query(query): Query<StopQuery>,
-    headers: HeaderMap,
-) -> Result<Json<Value>> {
-    let grant = access::require(&state, &headers, &wid, false, true).await?;
-    let scope = match (query.thread_root_id.as_deref(), query.scope.as_deref()) {
-        (None, None) => None,
-        (None, Some("main")) => Some(None),
-        (Some(id), None) if messages::opaque(id) => Some(Some(id)),
-        _ => return Err(ApiError::bad("请选择有效的任务范围。")),
-    };
-    let key = AgentRegistry::key(&wid, &cid);
-    let _gate = state.agent_runs.queues.lock(&key).await;
-    let store = grant.store(&state).await?;
-    let mut cancel_user_queue = true;
-    if let Some(active) = state.agent_runs.get(&key).await {
-        cancel_user_queue = active.kind != "memory_import";
-        if active.user_id != grant.user_id {
-            return Err(ApiError::new(403, "只能停止自己发起的任务。"));
-        }
-        if scope.is_some_and(|scope| scope != active.thread_root_id.as_deref()) {
-            return Err(threads::unavailable());
-        }
-        active
-            .cancelled
-            .store(true, std::sync::atomic::Ordering::Release);
-        active
-            .generation
-            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        let abort = active
-            .commands
-            .send(json!({"type":"abort","runId":active.run_id}))
-            .await;
-        if abort.is_err() && active.family.mentioned_agents.get().is_none() {
-            return Err(ApiError::new(409, "任务已经结束。"));
-        }
-    }
-    if cancel_user_queue {
-        state
-            .agent_runs
-            .queues
-            .cancel_actor(
-                &key,
-                &grant.user_id,
-                scope,
-                true,
-                &store,
-                "发起者已取消等待中的消息。",
-            )
-            .await?;
-    }
-    Ok(Json(json!({"ok":true})))
-}
-
 async fn persist_submission(
     state: &State,
     grant: &crate::workspace::WorkspaceAccess,

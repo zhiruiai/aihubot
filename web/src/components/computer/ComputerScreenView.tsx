@@ -3,7 +3,6 @@ import { currentLanguage } from '../../i18n';
 import { uiText } from '../../i18n';
 import {
   ArrowUp,
-  FolderOpen,
   Image,
   Info,
   Loader2,
@@ -27,13 +26,12 @@ import { ComputerManualControlsView } from './ComputerManualControlsView';
 import { ComputerScreenError, EgoTakeoverView } from './ComputerScreenFeedback';
 import { type ComputerDialogModel } from './types';
 import type { PublishingSite } from '../../publishingAccounts';
+
 export function ComputerScreenView(
   model: ComputerDialogModel & { publishingSite?: PublishingSite },
 ) {
   const {
     panel,
-    lifecyclePending,
-    setPanel,
     machine,
     conversationId,
     conversationTitle,
@@ -89,34 +87,7 @@ export function ComputerScreenView(
   const egoBrowser = usesEgoBrowser(computer);
   const nativeTakeover = egoBrowser && controlled;
   const privateControlsPaused = controlled && model.privateFramesPaused.current;
-  const tabs = (
-    <div
-      className="computer-panel-tabs"
-      role="tablist"
-      aria-label={uiText('computer:text_5802516f1e10')}
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={panel === 'screen'}
-        disabled={lifecyclePending}
-        onClick={() => setPanel('screen')}
-      >
-        <Monitor size={15} />
-        {uiText('computer:text_fd9f1c90bafd')}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={panel === 'files'}
-        disabled={lifecyclePending}
-        onClick={() => setPanel('files')}
-      >
-        <FolderOpen size={15} />
-        {uiText('computer:text_39932f24fe11')}
-      </button>
-    </div>
-  );
+  const connected = machine.connected || computer.connected;
   const surfacePicker =
     screenReady &&
     canManage &&
@@ -131,7 +102,7 @@ export function ComputerScreenView(
         onCheck={() => void refreshPermissions()}
         onSelect={(surface) => void selectSurface(surface)}
       />
-    ) : !computer.botScreen?.shared ? (
+    ) : connected && !computer.botScreen?.shared ? (
       <p className="field-help">{uiText('computer:text_ed1e4dc0d3d2')}</p>
     ) : null;
   const activity = (
@@ -171,7 +142,6 @@ export function ComputerScreenView(
   if (isAccessibility && panel === 'screen')
     return (
       <div className="computer-main">
-        {tabs}
         {surfacePicker}
         <MacAppsStatus
           ready={computer.desktop?.accessibilityReady === true}
@@ -183,8 +153,10 @@ export function ComputerScreenView(
     );
   return (
     <>
-      <div className="computer-main">
-        {tabs}
+      <div
+        className="computer-main"
+        data-unconnected={(!connected && !controlled && !otherControlled) || undefined}
+      >
         {panel === 'files' ? (
           <>
             <ComputerFiles
@@ -344,21 +316,19 @@ export function ComputerScreenView(
                   </h3>
                   <p>
                     {(otherControlled ? uiText('computer:privateTakeoverMasked') : shotError) ||
-                      (!screenReady
-                        ? serviceText(computer.botScreen?.reason || computer.status)
-                        : isDesktop
-                          ? uiText('computer:text_111793f7f6ed', {
-                              value0: virtualDesktop
-                                ? uiText('computer:text_33491e07b151')
-                                : uiText('computer:text_efa898a02a2d'),
-                            })
-                          : uiText('computer:text_3c2deab96981'))}
+                      (!connected
+                        ? serviceText(machine.status) || uiText('computer:text_3d52574ce150')
+                        : !screenReady
+                          ? serviceText(computer.botScreen?.reason || computer.status)
+                          : isDesktop
+                            ? uiText('computer:text_111793f7f6ed', {
+                                value0: virtualDesktop
+                                  ? uiText('computer:text_33491e07b151')
+                                  : uiText('computer:text_efa898a02a2d'),
+                              })
+                            : uiText('computer:text_3c2deab96981'))}
                   </p>
-                  <span>
-                    {computer.connected
-                      ? uiText('computer:text_9011c8748978')
-                      : uiText('computer:text_cc5e9da32ca6')}
-                  </span>
+                  {connected && <span>{uiText('computer:text_9011c8748978')}</span>}
                 </div>
               )}
               {controlled && inputBusy && (

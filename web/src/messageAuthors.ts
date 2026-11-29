@@ -3,6 +3,12 @@ import type { BotAgent, Message } from '../../shared/types';
 import { validAvatarImageId } from './avatarImages';
 import { botShapes as shapes } from './botProfiles';
 
+export function workspaceMessageName(message: Message, own: boolean) {
+  if (own) return uiText('workspace:text_b70bb4acc048');
+  const author = message.metadata?.author as { name?: unknown } | undefined;
+  return typeof author?.name === 'string' ? author.name : uiText('workspace:text_2e6bfec616ad');
+}
+
 export function removedAuthor(id: string): BotAgent {
   return {
     id,

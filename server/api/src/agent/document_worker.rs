@@ -17,6 +17,8 @@ use tokio::{
 
 const INPUT_LIMIT: usize = 10 * 1024 * 1024;
 const OUTPUT_LIMIT: usize = 12 * 1024 * 1024;
+pub(crate) const WORD_MIME: &str =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 static SLOTS: OnceLock<Arc<Semaphore>> = OnceLock::new();
 fn unavailable() -> ApiError {
     ApiError::new(422, "附件解析失败，文件可能损坏、不受支持或超过限制。")
@@ -31,18 +33,55 @@ pub(crate) async fn parse(
     if bytes.is_empty() || bytes.len() > INPUT_LIMIT {
         return Err(ApiError::new(413, "附件为空或超过 10 MiB。"));
     }
+    let size = bytes.len();
+    let input = json!({"version":1,"name":name,"data":STANDARD.encode(bytes)}).to_string();
+    validate(run(state, input, authorize).await?, &name, size)
+}
+
+pub(super) async fn render_docx(
+    state: &State,
+    title: &Value,
+    orientation: Option<&Value>,
+    blocks: &Value,
+    authorize: Authority,
+) -> Result<Vec<u8>> {
+    let mut input = json!({"version":1,"kind":"render_docx","title":title,"blocks":blocks});
+    if let Some(orientation) = orientation {
+        input["orientation"] = orientation.clone();
+    }
+    let input = input.to_string();
+    if input.len() > 512 * 1024 {
+        return Err(ApiError::new(413, "Word 内容过大，请分成多个文档。"));
+    }
+    let value = run(state, input, authorize).await?;
+    let invalid = || {
+        ApiError::new(422, "无法生成 Word，请检查标题、正文块和表格格式。")
+            .with_code("DOCX_RENDER_FAILED")
+    };
+    if value["version"] != 1 || value["ok"] != true || value["result"]["kind"] != "docx" {
+        return Err(invalid());
+    }
+    let data = value["result"]["data"].as_str().ok_or_else(invalid)?;
+    let bytes = STANDARD.decode(data).map_err(|_| invalid())?;
+    if bytes.len() > 4 * 1024 * 1024 || !bytes.starts_with(b"PK\x03\x04") {
+        return Err(invalid());
+    }
+    Ok(bytes)
+}
+
+async fn run(state: &State, input: String, authorize: Authority) -> Result<Value> {
     authorize().await?;
     let permit = SLOTS
         .get_or_init(|| Arc::new(Semaphore::new(2)))
         .clone()
         .try_acquire_owned()
-        .map_err(|_| ApiError::new(429, "正在解析其它附件，请稍后重试（同时最多 2 个）。"))?;
+        .map_err(|_| ApiError::new(429, "正在处理其它文档，请稍后重试（同时最多 2 个）。"))?;
     let state = state.clone();
     let (sender, receiver) = oneshot::channel();
     // The supervisor outlives a dropped HTTP/tool future and releases its slot only after wait.
     let worker_authorize = authorize.clone();
     tokio::spawn(async move {
-        supervise(state, name, bytes, worker_authorize, sender, permit).await;
+        supervise(state, input, worker_authorize, sender, permit).await;
     });
     let value = receiver.await.map_err(|_| unavailable())??;
     authorize().await?;
@@ -50,14 +89,11 @@ pub(crate) async fn parse(
 }
 async fn supervise(
     state: State,
-    name: String,
-    bytes: Vec<u8>,
+    input: String,
     authorize: Authority,
     mut sender: oneshot::Sender<Result<Value>>,
     permit: tokio::sync::OwnedSemaphorePermit,
 ) {
-    let original_size = bytes.len();
-    let input = json!({"version":1,"name":name,"data":STANDARD.encode(bytes)}).to_string();
     let mut command = match crate::workers::command(
         &state.config,
         crate::workers::Worker::Document,
@@ -89,7 +125,7 @@ async fn supervise(
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(_) => {
-            let _ = sender.send(Err(ApiError::new(503, "无法启动附件解析进程。")));
+            let _ = sender.send(Err(ApiError::new(503, "无法启动文档处理进程。")));
             return;
         }
     };
@@ -114,12 +150,12 @@ async fn supervise(
     let outcome = 'running: loop {
         tokio::select! {
             biased;
-            _=sender.closed()=>break Err(ApiError::new(409,"附件读取已取消。")),
-            _=&mut deadline=>break Err(ApiError::new(422,"附件解析超时，请缩小文件或拆分后重试。")),
+            _=sender.closed()=>break Err(ApiError::new(409,"文档处理已取消。")),
+            _=&mut deadline=>break Err(ApiError::new(422,"文档处理超时，请缩小文件或拆分后重试。")),
             _=watch.tick()=>tokio::select! {
                 biased;
-                _=sender.closed()=>break 'running Err(ApiError::new(409,"附件读取已取消。")),
-                _=&mut deadline=>break 'running Err(ApiError::new(422,"附件解析超时，请缩小文件或拆分后重试。")),
+                _=sender.closed()=>break 'running Err(ApiError::new(409,"文档处理已取消。")),
+                _=&mut deadline=>break 'running Err(ApiError::new(422,"文档处理超时，请缩小文件或拆分后重试。")),
                 result=authorize()=>if let Err(error)=result {break 'running Err(error)},
             },
             output=&mut reader=>break match output {
@@ -144,7 +180,7 @@ async fn supervise(
         let _ = reader.await;
     }
     let result = match outcome {
-        Ok(value) if waited.is_ok() => validate(value, &name, original_size),
+        Ok(value) if waited.is_ok() => Ok(value),
         Ok(_) => Err(unavailable()),
         Err(error) => Err(error),
     };

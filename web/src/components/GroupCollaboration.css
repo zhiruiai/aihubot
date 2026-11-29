@@ -1,0 +1,119 @@
+.group-people-dialog {
+  max-width: 530px;
+}
+.group-people-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+.group-people-list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 45px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.group-people-list small {
+  color: var(--muted);
+}
+.group-people-error,
+.group-invite-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.group-invite-copy > button {
+  flex: none;
+}
+.group-invite-result {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+.group-invite-copy input,
+.group-share-search input {
+  flex: 1;
+  min-width: 0;
+}
+.group-invite-copy input {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  padding: 8px;
+  font-size: 12px;
+}
+.group-share-search,
+.group-share-targets label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  min-height: 38px;
+  padding: 0 10px;
+}
+.group-share-search {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.group-share-search input {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.group-share-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.group-share-targets {
+  padding: 0;
+  margin: 8px 0 0;
+  border: 0;
+  max-height: 250px;
+  overflow: auto;
+}
+.group-share-targets label {
+  cursor: pointer;
+  border-radius: 8px;
+}
+.group-share-targets label:hover,
+.group-share-targets label:has(input:checked) {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.group-share-targets label span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.group-people-dialog .dialog-actions .field-help {
+  margin: 0 auto 0 0;
+}
+.group-member-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.group-member-actions .icon-button {
+  height: 30px;
+  width: 30px;
+}
+.group-member-removal {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 0;
+}
+.group-member-removal p {
+  flex: 1;
+  margin: 0;
+}

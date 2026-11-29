@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Message } from '../../../shared/types';
 import { composerScopeKey } from '../chatDrafts';
 import { useProjectOverlay, WebsiteProjectPanel } from '../components/WebsiteProjectPanel';
+import { ForwardDeliveryButton } from '../components/ForwardDeliveryButton';
+import { uiText } from '../i18n';
 import { WebsiteShareDialog } from '../components/WebsiteShareDialog';
 import { WebsiteVersionChanges } from '../components/WebsiteVersionChanges';
 import { websiteVersionNumber } from '../components/WebsiteVersionHistory';
@@ -155,6 +157,17 @@ export function useWorkspaceWebsite(model: WorkspaceModel) {
         workspaceId={workspaceId}
         userId={userId}
         team={model.account?.workspace.kind === 'team'}
+        onForwarded={
+          model.account?.session.user?.localOnly
+            ? undefined
+            : () => {
+                if (!current()) return;
+                model.setToast(uiText('collaboration:shared'));
+                model.sync.written();
+                void model.refresh();
+              }
+        }
+        sourceConversationId={active.conversationId}
         api={model.api}
         current={current}
         onOpenVersion={open}
@@ -187,12 +200,15 @@ export function useWorkspaceWebsite(model: WorkspaceModel) {
   };
 }
 
-function WorkspaceWebsite({
+export function WorkspaceWebsite({
   project,
   versions,
   workspaceId,
   userId,
   team,
+  sourceConversationId,
+  guest = false,
+  onForwarded,
   api,
   current,
   onClose,
@@ -203,8 +219,11 @@ function WorkspaceWebsite({
   versions: WebsiteProjectVersion[];
   workspaceId: string;
   userId: string;
-  team: boolean;
-  api: FixedWorkspaceApi;
+  team?: boolean;
+  sourceConversationId: string;
+  guest?: boolean;
+  onForwarded?: () => void;
+  api?: FixedWorkspaceApi;
   current: () => boolean;
   onClose: () => void;
   onDiscuss: () => void;
@@ -213,8 +232,13 @@ function WorkspaceWebsite({
   const isCurrent = useRef(current);
   isCurrent.current = current;
   const access = useMemo(
-    () => ({ workspaceId, userId, current: () => isCurrent.current() }),
-    [workspaceId, userId],
+    () => ({
+      workspaceId,
+      userId,
+      ...(guest ? { conversationId: sourceConversationId } : {}),
+      current: () => isCurrent.current(),
+    }),
+    [workspaceId, userId, guest, sourceConversationId],
   );
   const client = useMemo(() => websiteProjectClient(project, access), [project, access]);
   const version = versions.find(({ project: entry }) => entry.id === project.id);
@@ -285,14 +309,31 @@ function WorkspaceWebsite({
             />
           )
         }
-        onShare={state.kind === 'ready' ? () => setSharing(true) : undefined}
+        onShare={api && state.kind === 'ready' ? () => setSharing(true) : undefined}
+        forwardAction={
+          onForwarded &&
+          state.kind === 'ready' && (
+            <ForwardDeliveryButton
+              key={project.id}
+              delivery={{
+                source: { workspaceId, conversationId: sourceConversationId },
+                kind: 'website',
+                id: project.id,
+                name: project.title,
+                version: version?.number,
+              }}
+              userId={userId}
+              onForwarded={onForwarded}
+            />
+          )
+        }
       />
-      {sharing && (
+      {sharing && api && (
         <WebsiteShareDialog
           project={project}
           workspaceId={workspaceId}
           userId={userId}
-          team={team}
+          team={!!team}
           api={api}
           current={() => isCurrent.current()}
           onClose={() => setSharing(false)}

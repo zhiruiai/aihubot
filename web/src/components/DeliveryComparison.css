@@ -1,0 +1,54 @@
+.delivery-comparison {
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.delivery-comparison > p {
+  margin: 0;
+}
+.delivery-comparison-control {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 350px);
+  align-items: center;
+  gap: 10px;
+}
+.delivery-comparison-control select {
+  min-height: 36px;
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.delivery-comparison-lines {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.delivery-comparison-lines li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px;
+  min-height: 25px;
+  padding: 4px 8px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.delivery-comparison-lines li[data-kind='gap'] {
+  display: block;
+  padding-inline: 34px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+.delivery-comparison-lines li[data-kind='added'] {
+  background: light-dark(#e8f5ed, #17362a);
+}
+.delivery-comparison-lines li[data-kind='removed'] {
+  background: light-dark(#fae9e8, #442b2b);
+}

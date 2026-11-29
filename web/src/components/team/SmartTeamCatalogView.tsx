@@ -28,12 +28,16 @@ export function SmartTeamCatalogView({
   | 'saveCatalog'
 >) {
   if (!draft) return null;
+  if (!draft.members.some((member) => member.kind === 'reuse'))
+    return <p className="field-help">{uiText('bots:text_834b02fe7fbd')}</p>;
   return (
     <>
-      <section className="smart-team-catalog" aria-label={uiText('bots:text_c9b98a14d5a3')}>
-        <h3>{uiText('bots:text_8e135b83a488')}</h3>
-        <p className="field-help">{uiText('bots:text_399f8b70560c')}</p>
-        {draft.members.some((member) => member.kind === 'reuse') ? (
+      <section
+        className="smart-team-catalog smart-team-catalog-review"
+        aria-label={uiText('bots:text_c9b98a14d5a3')}
+      >
+        <div className="smart-team-catalog-toolbar">
+          <p className="field-help">{uiText('workspace:smartTeamReviewCatalog')}</p>
           <button
             type="button"
             className="secondary-button"
@@ -42,12 +46,14 @@ export function SmartTeamCatalogView({
             }
             onClick={() => void reviewBots()}
           >
-            {catalogLoading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
+            {catalogLoading ? (
+              <Loader2 size={14} className="spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw size={14} aria-hidden="true" />
+            )}
             {catalogLoading ? uiText('bots:text_34fbe0cbd5b9') : uiText('bots:text_8e135b83a488')}
           </button>
-        ) : (
-          <p className="field-help">{uiText('bots:text_834b02fe7fbd')}</p>
-        )}
+        </div>
         {catalogPreview && (
           <div className="smart-team-catalog-preview">
             {catalogPreview.value.members.map((member) => (

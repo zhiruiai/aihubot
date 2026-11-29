@@ -70,13 +70,19 @@ test('real setup IPC and native menus change only device language, retain connec
     controller.start();
     await Promise.resolve();
     const setup = electron.windows[0].webContents;
+    const window = electron.windows[0];
     const sender = { sender: setup, senderFrame: setup.mainFrame };
     const invoke = (value, actor = sender) =>
       electron.ipc.get('openbot-client:set-language')(actor, value);
     assert.equal(controller.state().language, 'en');
+    assert.equal(window.options.title, 'Ai-HuBot (Next-generation HITL)');
     assert.equal(controller.state().error, undefined);
     assert.ok(electron.calls.menu.at(-1).items.some((item) => item.label === 'Edit'));
     assert.equal(invoke('zh-CN').language, 'zh-CN');
+    assert.equal(window.title, 'Ai-HuBot(新一代HITL)');
+    const pageTitleUpdate = { preventDefault: () => (pageTitleUpdate.prevented = true) };
+    window.emit('page-title-updated', pageTitleUpdate, '连接工作空间 · aihubot', true);
+    assert.equal(pageTitleUpdate.prevented, true);
     assert.ok(electron.calls.menu.at(-1).items.some((item) => item.label === '编辑'));
     assert.throws(() => invoke('en-US'));
     assert.throws(() => invoke({ language: 'en' }));
@@ -89,6 +95,7 @@ test('real setup IPC and native menus change only device language, retain connec
       .at(-1)
       .items.find((item) => item.label === '客户端语言');
     languageMenu.submenu.find((item) => item.label === 'English').click();
+    assert.equal(window.title, 'Ai-HuBot (Next-generation HITL)');
     assert.equal(controller.state().url, origin);
     assert.equal(controller.state().status, 'connected');
     assert.equal(electron.views.length, 1, 'language does not reload or replace product view');

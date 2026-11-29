@@ -1,10 +1,75 @@
 import { X } from 'lucide-react';
 import type { ChatAppContext } from '../../../shared/app-connections';
 import { isSharedBot } from '../../../shared/shared-bots';
-import type { BotAgent, Skill } from '../../../shared/types';
-import type { ComposerState } from '../chatDrafts';
+import type { BotAgent, Message, Skill } from '../../../shared/types';
+import { mentionedUsers, type ComposerState } from '../chatDrafts';
+import type { GroupPerson } from '../groupCollaboration';
 import { uiText } from '../i18n';
 import { skillDisplayName } from '../skillVersions';
+
+export function groupComposerDestination(
+  draft: ComposerState,
+  members: BotAgent[],
+  roster: readonly GroupPerson[] | undefined,
+  quote: Pick<Message, 'kind' | 'agentId'> | undefined,
+) {
+  const { mentions, agentId } = draft;
+  const targets = mentions
+    ? 'everyone' in mentions
+      ? members.map((bot) => bot.id)
+      : mentions.agentIds
+    : [agentId ?? (quote?.kind === 'website_project' ? quote.agentId : undefined)];
+  const notified = mentionedUsers(draft);
+  return {
+    bots: targets.flatMap((id) =>
+      id ? [members.find((bot) => bot.id === id)?.name ?? 'Bot'] : [],
+    ),
+    people: roster?.filter((person) => notified.includes(person.userId)).map(({ name }) => name),
+  };
+}
+
+export function ComposerBotTargets({
+  draft,
+  members,
+  unavailable,
+  onRemove,
+}: {
+  draft: ComposerState;
+  members: BotAgent[];
+  unavailable: boolean;
+  onRemove: (id?: string, name?: string) => void;
+}) {
+  const { mentions, agentId } = draft;
+  const audience = mentions
+    ? 'everyone' in mentions
+      ? [undefined]
+      : mentions.agentIds
+    : agentId
+      ? [agentId]
+      : [];
+  if (!audience.length) return null;
+  return (
+    <div className="attachment-tray" role="status">
+      {audience.map((id) => {
+        const name = id ? members.find((agent) => agent.id === id)?.name : 'everyone';
+        const label = name ? `@${name}` : uiText('workspace:text_9260b658c908');
+        return (
+          <span key={id ?? 'everyone'}>
+            {label}
+            <button
+              type="button"
+              aria-label={uiText('workspace:composerMentionRemove', { name: label })}
+              onClick={() => onRemove(id, name)}
+            >
+              <X size={13} />
+            </button>
+          </span>
+        );
+      })}
+      {unavailable && <small>{uiText('workspace:composerMentionUnavailable')}</small>}
+    </div>
+  );
+}
 
 export function composerSkill(
   draft: ComposerState,

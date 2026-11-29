@@ -349,6 +349,7 @@ test(
           const dialog = page.getByRole('dialog');
           await dialog.waitFor();
           if (mode === 'templates') {
+            await dialog.getByRole('tab', { name: 'aihubot originals', exact: true }).click();
             await dialog.locator('.starter-card').last().waitFor();
             await dialog.getByRole('tablist').waitFor({ state: 'visible' });
             const input = dialog.locator('input[type="search"]');

@@ -203,7 +203,7 @@ function allowedDownload({ url, chain, initiatorOrigin, userGesture, mainFrame, 
     return false;
   const target = new URL(url);
   return (
-    /^\/api\/(?:workspaces\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/)?files\/[a-zA-Z0-9_-]+\/download$/.test(
+    /^\/api\/(?:workspaces\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/(?:conversations\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/)?)?files\/[a-zA-Z0-9_-]+\/download$/.test(
       target.pathname,
     ) &&
     !target.search &&
@@ -258,12 +258,15 @@ function websiteDownloadRequest(value, pageUrl, origin) {
   )
     return null;
   const match =
-    /^\/api\/workspaces\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/website-projects\/([a-f0-9]{64})\/(?:download|files\/(.+))$/.exec(
+    /^\/api\/workspaces\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\/conversations\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}))?\/website-projects\/([a-f0-9]{64})\/(?:download|files\/(.+))$/.exec(
       value.path,
     );
-  if (!match || new URL(pageUrl).pathname.replace(/\/$/, '') !== '/w/' + match[1]) return null;
-  const [, , projectId, assetPath] = match;
-  const manifestPath = `/api/workspaces/${match[1]}/website-projects/${projectId}`;
+  if (!match) return null;
+  const [, workspace, conversation, projectId, assetPath] = match;
+  const pagePath = conversation ? `/group/${workspace}/${conversation}` : `/w/${workspace}`;
+  if (new URL(pageUrl).pathname.replace(/\/$/, '') !== pagePath) return null;
+  const scope = conversation ? `/conversations/${conversation}` : '';
+  const manifestPath = `/api/workspaces/${workspace}${scope}/website-projects/${projectId}`;
   if (!assetPath)
     return {
       path: value.path,

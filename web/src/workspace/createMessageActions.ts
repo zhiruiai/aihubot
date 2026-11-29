@@ -157,6 +157,9 @@ export function createMessageActions(read: () => MessageActionsContext) {
             ...(attempt.threadRootId ? { threadRootId: attempt.threadRootId } : {}),
             agentId: attempt.agentId,
             ...(attempt.mentions ? { mentions: attempt.mentions } : {}),
+            ...(attempt.mentionedUserIds?.length
+              ? { mentionedUserIds: attempt.mentionedUserIds }
+              : {}),
             ...(attempt.appContext ? { appContext: attempt.appContext } : {}),
             ...(attempt.skillId ? { skillId: attempt.skillId } : {}),
             ...(attempt.requestVoiceMemo ? { requestVoiceMemo: true } : {}),

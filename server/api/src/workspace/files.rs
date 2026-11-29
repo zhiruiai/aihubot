@@ -1,4 +1,7 @@
-use super::{Table, WorkspaceAccess, WorkspaceStore, access, file_storage::Directory};
+use super::{
+    Table, WorkspaceAccess, WorkspaceStore, access,
+    file_storage::{Directory, ReadFile},
+};
 use crate::{
     agent::threads,
     db::{State, iso, now},
@@ -67,6 +70,25 @@ pub async fn upload(
     request: Request,
 ) -> Result<(StatusCode, Json<Value>)> {
     let grant = access::require(&state, &headers, &wid, false, true).await?;
+    upload_with_access(state, grant, request, None).await
+}
+
+pub async fn conversation_upload(
+    Extract(state): Extract<State>,
+    Path((wid, cid)): Path<(String, String)>,
+    headers: HeaderMap,
+    request: Request,
+) -> Result<(StatusCode, Json<Value>)> {
+    let grant = access::require_conversation(&state, &headers, &wid, &cid, true).await?;
+    upload_with_access(state, grant, request, Some(&cid)).await
+}
+
+async fn upload_with_access(
+    state: State,
+    grant: WorkspaceAccess,
+    request: Request,
+    scoped_conversation: Option<&str>,
+) -> Result<(StatusCode, Json<Value>)> {
     let store = grant.store(&state).await?;
     let bytes = body(request, &state, &grant, 15 * 1024 * 1024).await?;
     let input: Value =
@@ -101,7 +123,7 @@ pub async fn upload(
         return Err(ApiError::new(413, "文件最大为 10 MiB。"));
     }
     let file_type = mime(input.get("type"))?;
-    let conversation = input
+    let requested_conversation = input
         .get("conversationId")
         .map(|v| {
             v.as_str()
@@ -109,6 +131,11 @@ pub async fn upload(
                 .ok_or_else(|| ApiError::bad("会话标识无效。"))
         })
         .transpose()?;
+    if matches!((scoped_conversation, requested_conversation), (Some(scope), Some(cid)) if scope != cid)
+    {
+        return Err(ApiError::bad("文件与当前会话不一致。"));
+    }
+    let conversation = scoped_conversation.or(requested_conversation);
     let thread = threads::request(input.get("threadRootId"))?;
     let recording_id = input
         .get("voiceRecordingId")
@@ -125,7 +152,7 @@ pub async fn upload(
     if thread.is_some() && recording_id.is_none() {
         return Err(ApiError::bad("请在会话中发送语音消息。"));
     }
-    let (bytes, recording) = if let Some(id) = recording_id {
+    let (bytes, recording_duration) = if let Some(id) = recording_id {
         if conversation.is_none()
             || file_type != "audio/wav"
             || name != format!("recording-{id}.wav")
@@ -138,11 +165,11 @@ pub async fn upload(
                 ApiError::new(422, "请至少录制四分之一秒。").with_code("VOICE_RECORDING_SHORT")
             );
         }
-        let sha256 = hex::encode(Sha256::digest(&audio));
-        (audio, Some((duration_ms, sha256)))
+        (audio, Some(duration_ms))
     } else {
         (bytes, None)
     };
+    let sha256 = hex::encode(Sha256::digest(&bytes));
     let id = recording_id
         .map(str::to_owned)
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
@@ -156,7 +183,7 @@ pub async fn upload(
             threads::root(&mut tx, cid, thread_id).await?;
         }
     }
-    if let Some((_, sha256)) = &recording {
+    if recording_duration.is_some() {
         let previous_file = WorkspaceStore::get_in(&mut tx, Table::Files, &id).await?;
         let previous_message = WorkspaceStore::get_in(&mut tx, Table::Messages, &id).await?;
         if previous_file.is_some() || previous_message.is_some() {
@@ -178,25 +205,29 @@ pub async fn upload(
     let directory = Directory::open(&store.directory, true)?;
     let display_name = name;
     let (name, uploaded) = directory.upload(name, &bytes, &id)?;
-    let mut file =
-        json!({"id":id,"name":name,"size":bytes.len(),"type":file_type,"createdAt":iso(now())});
+    let mut file = json!({
+        "id":id,"name":name,"size":bytes.len(),"type":file_type,"sha256":sha256,"createdAt":iso(now())
+    });
     if let Some(cid) = conversation {
         file["conversationId"] = json!(cid);
     }
-    if let Some((_, sha256)) = &recording {
-        file["sha256"] = json!(sha256);
-    }
     WorkspaceStore::put_in(&mut tx, Table::Files, &file).await?;
     let message = if let Some(cid) = conversation {
-        let message_id = if recording.is_some() {
+        let message_id = if recording_duration.is_some() {
             id.clone()
         } else {
             uuid::Uuid::new_v4().to_string()
         };
-        let mut message = json!({"id":message_id,"conversationId":cid,"role":"user","kind":"file","userId":grant.user_id,"content":display_name,"createdAt":file["createdAt"],"metadata":{"fileId":id,"name":display_name,"size":bytes.len(),"author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"}}});
-        if let Some((duration_ms, sha256)) = &recording {
+        let mut message = json!({
+            "id":message_id,"conversationId":cid,"role":"user","kind":"file",
+            "userId":grant.user_id,"content":display_name,"createdAt":file["createdAt"],
+            "metadata":{
+                "fileId":id,"name":display_name,"size":bytes.len(),"sha256":sha256,
+                "author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"}
+            }
+        });
+        if let Some(duration_ms) = recording_duration {
             message["metadata"]["name"] = file["name"].clone();
-            message["metadata"]["sha256"] = json!(sha256);
             message["metadata"]["voiceRecording"] = json!({"durationMs":duration_ms});
             threads::stamp(&mut message, thread);
         }
@@ -228,17 +259,54 @@ pub async fn download(
         headers.contains_key("x-openbot-expected-user"),
     )
     .await?;
+    download_with_access(state, grant, &id, None).await
+}
+
+pub async fn conversation_download(
+    Extract(state): Extract<State>,
+    Path((wid, cid, id)): Path<(String, String, String)>,
+    headers: HeaderMap,
+) -> Result<Response> {
+    let grant = access::require_conversation(&state, &headers, &wid, &cid, false).await?;
+    download_with_access(state, grant, &id, Some(&cid)).await
+}
+
+async fn download_with_access(
+    state: State,
+    grant: WorkspaceAccess,
+    id: &str,
+    conversation: Option<&str>,
+) -> Result<Response> {
     let store = grant.store(&state).await?;
-    let file = store
-        .get(Table::Files, &id)
-        .await?
-        .ok_or_else(|| ApiError::new(404, "文件不存在。"))?;
+    let (receipt, file) = if let Some(cid) = conversation {
+        let mut conn = store.pool.acquire().await?;
+        let (receipt, file) = conversation_file(&mut conn, cid, id).await?;
+        (Some(receipt), file)
+    } else {
+        let file = store
+            .get(Table::Files, id)
+            .await?
+            .ok_or_else(|| ApiError::new(404, "文件不存在。"))?;
+        (None, file)
+    };
     let name = file["name"]
         .as_str()
         .ok_or_else(|| ApiError::new(409, "文件记录无效。"))?;
-    let file_reader = Directory::open(&store.directory, false)?.reader(name)?;
+    let mut file_reader = registered_reader(&store, &file)?;
+    if let Some(expected) = receipt
+        .as_ref()
+        .and_then(|receipt| attachment_digest(receipt, &file))
+        .map(str::to_owned)
+    {
+        file_reader = tokio::task::spawn_blocking(move || file_reader.verify_digest(&expected))
+            .await
+            .map_err(|_| super::file_storage::failure())??;
+    }
     let length = file_reader.len();
-    let mut delivered_name = file["downloadName"].as_str().map(str::to_owned);
+    let mut delivered_name = file["downloadName"]
+        .as_str()
+        .or_else(|| receipt.as_ref().and_then(|item| item["metadata"]["name"].as_str()))
+        .map(str::to_owned);
     if delivered_name.is_none() && file["source"]["kind"] == "workspace_delivery" {
         // Older deliveries retained the original name in their receipt only.
         delivered_name = sqlx::query_scalar::<_, Option<String>>(
@@ -246,7 +314,7 @@ pub async fn download(
              WHERE id GLOB 'delivery-*'
                AND json_extract(data, '$.metadata.fileId') = ? LIMIT 1",
         )
-        .bind(&id)
+        .bind(id)
         .fetch_optional(&store.pool)
         .await?
         .flatten();
@@ -327,6 +395,46 @@ pub async fn download(
     );
     Ok(response)
 }
+
+pub(crate) async fn conversation_file(
+    conn: &mut sqlx::SqliteConnection,
+    cid: &str,
+    file_id: &str,
+) -> Result<(Value, Value)> {
+    let raw: String = sqlx::query_scalar(
+        "SELECT data FROM messages WHERE json_extract(data,'$.conversationId') = ?
+         AND json_extract(data,'$.kind') = 'file'
+         AND json_extract(data,'$.metadata.fileId') = ? ORDER BY rowid LIMIT 1",
+    )
+    .bind(cid)
+    .bind(file_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .ok_or_else(|| ApiError::new(404, "文件不存在。"))?;
+    let receipt = serde_json::from_str(&raw).map_err(|_| ApiError::new(409, "文件记录无效。"))?;
+    if !super::collaboration::visible_message(&receipt) {
+        return Err(ApiError::new(404, "文件不存在。"));
+    }
+    let file = WorkspaceStore::get_in(conn, Table::Files, file_id)
+        .await?
+        .filter(|file| file["conversationId"] == cid)
+        .ok_or_else(|| ApiError::new(404, "文件不存在。"))?;
+    Ok((receipt, file))
+}
+
+pub(crate) fn attachment_digest<'a>(receipt: &'a Value, file: &'a Value) -> Option<&'a str> {
+    receipt["metadata"]["sha256"]
+        .as_str()
+        .or(file["source"]["sha256"].as_str())
+}
+
+pub(super) fn registered_reader(store: &WorkspaceStore, file: &Value) -> Result<ReadFile> {
+    let name = file["name"]
+        .as_str()
+        .ok_or_else(|| ApiError::new(409, "文件记录无效。"))?;
+    Directory::open(&store.directory, false)?.reader(name)
+}
+
 pub async fn remove(
     Extract(state): Extract<State>,
     Path((wid, id)): Path<(String, String)>,

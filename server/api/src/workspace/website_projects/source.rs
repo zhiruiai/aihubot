@@ -10,6 +10,43 @@ use axum::response::Response;
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
+impl super::Publication {
+    pub(crate) fn revision_of(&self, project_key: &str) -> (String, String) {
+        let id = digest(
+            json!([1, project_key, self.title, self.entry, self.files])
+                .to_string()
+                .as_bytes(),
+        );
+        (id, project_key.to_owned())
+    }
+
+    pub(crate) async fn require_group_files(
+        &self,
+        conn: &mut SqliteConnection,
+        cid: &str,
+    ) -> Result<()> {
+        for file in &self.files {
+            if file.attachment_id.is_some() {
+                // capture_paths checks the attachment record's exact conversation.
+                continue;
+            }
+            let found = sqlx::query_scalar::<_, i64>(
+                "SELECT 1 FROM files WHERE json_extract(data,'$.name')=? AND json_extract(data,'$.conversationId')=?",
+            ).bind(format!("{}/{}", self.directory, file.path)).bind(cid).fetch_optional(&mut *conn).await?;
+            if found.is_none() {
+                return Err(ApiError::new(
+                    404,
+                    format!(
+                        "文件 {} 未保存到当前群聊。请先在群聊工作目录保存文件。",
+                        file.path
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 pub(super) async fn capture_paths(
     conn: &mut SqliteConnection,
     request: &super::Publication,

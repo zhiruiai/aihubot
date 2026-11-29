@@ -23,7 +23,8 @@ export function SendFileToComputerDialog({
   onClose: () => void;
   refresh: () => Promise<void>;
 }) {
-  const [path, setPath] = useState(() => file.name.split(/[\\/]/).pop() || file.name);
+  const name = file.downloadName ?? file.name;
+  const [path, setPath] = useState(() => name.split(/[\\/]/).pop() || name);
   const [validation, setValidation] = useState('');
   const currentContext: TransferContext = {
     computerName: computer.name || uiText('computer:text_6205c8a9a2b9'),
@@ -71,7 +72,7 @@ export function SendFileToComputerDialog({
         <div className="file-send-source">
           <FileText size={24} />
           <div>
-            <strong>{file.name}</strong>
+            <strong>{name}</strong>
             <small>
               {transferFileSize(file.size)} · {conversationTitle}
               {uiText('computer:text_433bdcb25776')}

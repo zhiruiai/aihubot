@@ -199,9 +199,15 @@ export async function readWebsiteProjectResponse(
   return readBoundedBody(response, limit, check);
 }
 
-type ProjectAccess = { workspaceId: string; userId: string; current: () => boolean };
+type ProjectAccess = {
+  workspaceId: string;
+  conversationId?: string;
+  userId: string;
+  current: () => boolean;
+};
 export function websiteProjectClient(project: WebsiteProjectSummary, access: ProjectAccess) {
-  const root = `/api/workspaces/${access.workspaceId}/website-projects/${project.id}`;
+  const conversation = access.conversationId ? `/conversations/${access.conversationId}` : '';
+  const root = `/api/workspaces/${access.workspaceId}${conversation}/website-projects/${project.id}`;
   const nativeDownload =
     typeof window === 'undefined' ? undefined : window.openbotFiles?.downloadWebsiteProject;
   function check(signal?: AbortSignal) {
@@ -210,7 +216,13 @@ export function websiteProjectClient(project: WebsiteProjectSummary, access: Pro
       !workspaceId.test(access.workspaceId) ||
       !versionId.test(project.id) ||
       !access.userId ||
-      currentWorkspaceId() !== access.workspaceId ||
+      (access.conversationId
+        ? !workspaceId.test(access.conversationId) ||
+          (globalThis.location?.pathname !==
+            `/group/${access.workspaceId}/${access.conversationId}` &&
+            globalThis.location?.pathname !==
+              `/group/${access.workspaceId}/${access.conversationId}/`)
+        : currentWorkspaceId() !== access.workspaceId) ||
       !access.current()
     )
       throw new DOMException('The website project scope changed', 'AbortError');

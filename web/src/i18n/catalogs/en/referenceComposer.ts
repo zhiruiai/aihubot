@@ -1,4 +1,5 @@
 export default {
+  composerEmoji: 'Emoji',
   composerCommands: 'Commands',
   composerCommandHint: '↑ ↓ to choose · Enter to select · Esc to close',
   composerNoCommands: 'No matching skills or shortcuts',

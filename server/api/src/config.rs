@@ -21,6 +21,17 @@ pub struct Config {
     pub operations: Option<OperationsConfig>,
     pub releases: Option<crate::updates::ReleasesConfig>,
     pub local_desktop: Option<LocalDesktopConfig>,
+    pub voice_ice_servers: Vec<VoiceIceServer>,
+}
+
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VoiceIceServer {
+    urls: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    username: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    credential: Option<String>,
 }
 
 #[derive(Clone, serde::Deserialize)]
@@ -59,6 +70,8 @@ impl Config {
             operations: Option<OperationsConfig>,
             releases: Option<crate::updates::ReleasesConfig>,
             local_desktop: Option<LocalDesktopConfig>,
+            #[serde(default)]
+            voice_ice_servers: Vec<VoiceIceServer>,
         }
         let mut options = std::fs::OpenOptions::new();
         options.read(true);
@@ -95,6 +108,7 @@ impl Config {
         config.operations = parsed.operations;
         config.releases = parsed.releases;
         config.local_desktop = parsed.local_desktop;
+        config.voice_ice_servers = parsed.voice_ice_servers;
         if let Some(runtime) = parsed.runtime_dir {
             config.runtime_dir = runtime;
         }
@@ -121,6 +135,7 @@ impl Config {
             operations: None,
             releases: None,
             local_desktop: None,
+            voice_ice_servers: Vec::new(),
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -134,6 +149,30 @@ impl Config {
             return Err(ApiError::bad("执行环境路径无效，请检查私有服务配置。"));
         }
         validate_endpoint(self.bind, &self.public_origin, &self.web_origin)?;
+        if self.voice_ice_servers.len() > 8
+            || self.voice_ice_servers.iter().any(|server| {
+                server.urls.is_empty()
+                    || server.urls.len() > 8
+                    || server.urls.iter().any(|url| {
+                        url.len() > 512
+                            || url.chars().any(char::is_whitespace)
+                            || !url.split_once(':').is_some_and(|(scheme, address)| {
+                                matches!(scheme, "stun" | "stuns" | "turn" | "turns")
+                                    && !address.is_empty()
+                            })
+                    })
+                    || server
+                        .username
+                        .as_ref()
+                        .is_some_and(|value| value.len() > 256)
+                    || server
+                        .credential
+                        .as_ref()
+                        .is_some_and(|value| value.len() > 512)
+            })
+        {
+            return Err(ApiError::bad("语音通话的 ICE 服务配置无效。"));
+        }
         if let Some(local) = &self.local_desktop {
             if local.bootstrap_token.len() != 64
                 || !local

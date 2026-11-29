@@ -1,4 +1,4 @@
-import { CheckCircle2, FileCode2, Loader2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, FileCode2, FolderOpen, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BotAgent, Skill } from '../../../shared/types';
 import { uiText } from '../i18n';
@@ -115,7 +115,6 @@ export function SkillInstallation({
         <span>
           {uiText('workspace:packagedSkillsFiles', { count: skill.skillPackage.files.length + 1 })}
         </span>
-        <span>{uiText('workspace:packagedSkillsReady')}</span>
       </div>
       {canEdit ? (
         bots.length ? (
@@ -124,25 +123,28 @@ export function SkillInstallation({
               <strong>{uiText('workspace:packagedSkillsTarget', { bot: bots[0].name })}</strong>
             ) : (
               <label>
-                <span>{uiText('workspace:packagedSkillsChooseBot')}</span>
-                <select
-                  value={target}
-                  disabled={locked}
-                  onChange={(event) => {
-                    setTarget(event.target.value);
-                    setError('');
-                    setReceipt(undefined);
-                  }}
-                >
-                  <option value="" disabled>
-                    {uiText('workspace:packagedSkillsChooseBot')}
-                  </option>
-                  {bots.map((bot) => (
-                    <option key={bot.id} value={bot.id}>
-                      {bot.name}
+                <span>{uiText('workspace:packagedSkillsTargetLabel')}</span>
+                <span className="skill-install-select">
+                  <select
+                    value={target}
+                    disabled={locked}
+                    onChange={(event) => {
+                      setTarget(event.target.value);
+                      setError('');
+                      setReceipt(undefined);
+                    }}
+                  >
+                    <option value="" disabled>
+                      {uiText('workspace:packagedSkillsChooseBot')}
                     </option>
-                  ))}
-                </select>
+                    {bots.map((bot) => (
+                      <option key={bot.id} value={bot.id}>
+                        {bot.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </span>
               </label>
             )}
             <button
@@ -163,13 +165,13 @@ export function SkillInstallation({
                       : 'workspace:packagedSkillsInstall',
               )}
             </button>
-            <p>
-              {uiText(
-                active && !identical
-                  ? 'workspace:packagedSkillsReplace'
-                  : 'workspace:packagedSkillsApproval',
-              )}
-            </p>
+            {!identical && (
+              <p>
+                {uiText(
+                  active ? 'workspace:packagedSkillsReplace' : 'workspace:packagedSkillsApproval',
+                )}
+              </p>
+            )}
             {(showReceipt || error) && (
               <div
                 ref={status}
@@ -209,7 +211,11 @@ export function SkillInstallation({
         <p className="field-help">{uiText('workspace:packagedSkillsReadOnly')}</p>
       )}
       <details className="skill-install-details">
-        <summary>{uiText('workspace:packagedSkillsDetails')}</summary>
+        <summary>
+          <FolderOpen size={16} aria-hidden="true" />
+          <span>{uiText('workspace:packagedSkillsDetails')}</span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </summary>
         <div className="packaged-skill-document">
           <SkillPackageDetails
             {...skill.skillPackage}

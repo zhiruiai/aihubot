@@ -4,9 +4,66 @@ import {
   type SidebarRosterState,
   type SidebarTarget,
 } from '../../shared/sidebar-roster';
-import type { Bootstrap, Conversation } from '../../shared/types';
+import type { Bootstrap, Conversation, Message } from '../../shared/types';
 import { isSharedBot } from '../../shared/shared-bots';
 import { timestamp } from './dates';
+import {
+  conversationKind,
+  groupPath,
+  type ConversationIdentity,
+  type JoinedGroup,
+} from './groupCollaboration';
+import { chatMessageText } from './i18n/serviceText';
+
+export type ConversationSidebarView = 'all' | 'collaboration' | 'bots';
+
+export function matchesConversationSidebarView(
+  conversation: ConversationIdentity,
+  view: ConversationSidebarView,
+) {
+  if (view === 'all') return true;
+  const kind = conversationKind(conversation);
+  const collaboration = kind === 'direct' || kind === 'human-group';
+  return view === 'collaboration' ? collaboration : !collaboration;
+}
+
+export function recentSidebarConversations(
+  conversations: readonly Conversation[],
+  groups: readonly JoinedGroup[],
+) {
+  return [
+    ...conversations.map((conversation) => ({
+      key: conversation.id,
+      time: timestamp(conversation.updatedAt),
+      conversation,
+    })),
+    ...groups.map((group) => ({
+      key: groupPath(group),
+      time: timestamp(group.updatedAt ?? ''),
+      group,
+    })),
+  ].sort((a, b) => b.time - a.time || a.key.localeCompare(b.key));
+}
+
+export function sidebarMessagePreview(messages: readonly Message[]) {
+  const message = messages.findLast(
+    ({ role, kind, status, content }) =>
+      role !== 'system' &&
+      kind !== 'activity' &&
+      kind !== 'approval' &&
+      kind !== 'computer' &&
+      kind !== 'web_research' &&
+      (role === 'user' || status !== 'running') &&
+      !!content.trim(),
+  );
+  return (
+    message &&
+    chatMessageText(message)
+      .replace(/[#*`\[\]]/g, '')
+      .trim()
+      .slice(0, 75)
+  );
+}
 
 export const sidebarTargetKey = (target: SidebarTarget) => `${target.kind}:${target.id}`;
 export function rosterEntry(
@@ -46,6 +103,7 @@ export function projectSidebar(
   data: Pick<Bootstrap, 'agents' | 'conversations' | 'primaryBot' | 'sidebarRoster'>,
   query = '',
   mobile = false,
+  view: ConversationSidebarView = 'all',
 ) {
   const state = data.sidebarRoster;
   const entries = new Map(
@@ -92,7 +150,8 @@ export function projectSidebar(
         dates.get(b.id)! - dates.get(a.id)! ||
         a.id.localeCompare(b.id),
     );
-  const searchActive = !mobile && !!query.trim();
+  const search = mobile ? '' : query.trim().toLocaleLowerCase();
+  const searchActive = !!search;
   const sections = (state?.sections || []).map((section) => ({
     ...section,
     conversations: [] as Conversation[],
@@ -127,9 +186,10 @@ export function projectSidebar(
         });
       continue;
     }
+    if (!matchesConversationSidebarView(conversation, view)) continue;
     visible.push(conversation);
     const matches =
-      mobile ||
+      !searchActive ||
       [
         conversation.title,
         ...conversation.agentIds.map((id) => {
@@ -138,8 +198,8 @@ export function projectSidebar(
         }),
       ]
         .join(' ')
-        .toLowerCase()
-        .includes(query.toLowerCase());
+        .toLocaleLowerCase()
+        .includes(search);
     if (!matches) continue;
     matchCount++;
     if (conversation.id === primary?.id && !entry.pinned && !entry.sectionId) {

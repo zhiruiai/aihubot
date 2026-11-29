@@ -9,6 +9,7 @@
   const locales = Object.freeze(['zh-CN', 'en']);
   // Keep product data and addresses outside this UI-only catalog.
   const entries = {
+    windowTitle: ['Ai-HuBot(新一代HITL)', 'Ai-HuBot (Next-generation HITL)'],
     pageTitle: ['连接工作空间 · aihubot', 'Connect to a workspace · aihubot'],
     connectWorkspace: ['连接工作空间', 'Connect to workspace'],
     heading: ['连接你的工作空间', 'Connect to your workspace'],

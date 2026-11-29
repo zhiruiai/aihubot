@@ -4,6 +4,7 @@ import type { Message } from '../../../shared/types';
 import { createMobileNavigation, type MobilePage } from '../mobileNavigation';
 import { useWorkspaceState } from './useWorkspaceState';
 interface EffectsContext {
+  localChat: boolean;
   workspaceState: ReturnType<typeof useWorkspaceState>;
   navigationScope: string;
   mobileHome: boolean;
@@ -25,6 +26,7 @@ interface EffectsContext {
   composerKey?: string;
 }
 export function useWorkspaceEffects({
+  localChat,
   workspaceState,
   navigationScope,
   mobileHome,
@@ -36,6 +38,14 @@ export function useWorkspaceEffects({
   composerKey,
 }: EffectsContext) {
   useEffect(() => {
+    if (!localChat) {
+      workspaceState.setModal(null);
+      workspaceState.setMenuOpen(false);
+      workspaceState.setBusy(false);
+      workspaceState.setUploading(new Set());
+      workspaceState.setSending(new Set());
+      return;
+    }
     const url = new URL(window.location.href);
     if (url.searchParams.has('conversation') || url.searchParams.has('message')) {
       url.searchParams.delete('conversation');
@@ -46,7 +56,7 @@ export function useWorkspaceEffects({
         `${url.pathname}${url.search}${url.hash}`,
       );
     }
-  }, []);
+  }, [localChat]);
   useEffect(() => {
     if (workspaceState.modal !== 'skills') {
       workspaceState.setSkillsAgentId(undefined);
@@ -62,6 +72,7 @@ export function useWorkspaceEffects({
     workspaceState.setComputerAgentId(undefined);
   }, [navigationScope]);
   useEffect(() => {
+    if (!localChat) return;
     const pathname = window.location.pathname;
     const navigation =
       workspaceState.mobileNavigation.current &&
@@ -99,8 +110,9 @@ export function useWorkspaceEffects({
       navigation.deactivate();
       window.removeEventListener('popstate', pop);
     };
-  }, [navigationScope]);
+  }, [localChat, navigationScope]);
   useEffect(() => {
+    if (!localChat) return;
     const navigation = workspaceState.mobileNavigation.current;
     if (mobileHome) {
       const latest = workspaceState.navigationLatest.current;
@@ -109,7 +121,7 @@ export function useWorkspaceEffects({
         conversationId: latest.selected,
       });
     } else navigation?.deactivate();
-  }, [mobileHome, navigationScope]);
+  }, [localChat, mobileHome, navigationScope]);
   useEffect(() => {
     if (
       workspaceState.modal ||
@@ -137,6 +149,7 @@ export function useWorkspaceEffects({
     };
   }, [workspaceState.clockNow]);
   useEffect(() => {
+    if (!localChat) return;
     function workspaceShortcut(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.repeat || e.altKey) return;
       if (!e.metaKey && !e.ctrlKey) return;
@@ -160,7 +173,7 @@ export function useWorkspaceEffects({
     }
     window.addEventListener('keydown', workspaceShortcut);
     return () => window.removeEventListener('keydown', workspaceShortcut);
-  }, [sendScope]);
+  }, [localChat, sendScope]);
   useEffect(() => {
     if (!workspaceState.toast) return;
     const t = setTimeout(() => workspaceState.setToast(''), 4500);

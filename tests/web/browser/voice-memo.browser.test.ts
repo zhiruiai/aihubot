@@ -10,9 +10,12 @@ import type { Message, WorkspaceFile } from '../../../shared/types';
 import { encodeSpeechWav, SPEECH_RATE } from '../../../web/src/speechAudio';
 
 const workspaceId = '11111111-1111-4111-8111-111111111111';
+const directId = '33333333-3333-4333-8333-333333333333';
 const owner = { id: 'memo-fixture', name: 'Fixture Owner', email: 'memo@example.test' };
+const coworker = { userId: 'colleague-fixture', name: 'Alex Chen', role: 'member' };
 const bot = { id: 'bot', name: 'Voice Bot', role: 'Assistant', color: '#8b6cca', avatar: 'orb' };
 const base = `/api/workspaces/${workspaceId}`;
+const directApi = `${base}/conversations/${directId}`;
 
 test(
   'chat records, retries and plays voice messages and Bot memos on demand',
@@ -135,6 +138,59 @@ test(
     });
     const stored = memoFile('initial');
     const requested = memoFile('requested');
+    const incoming = { ...memoFile('incoming'), conversationId: directId };
+    const start = Date.parse(now);
+    const direct = {
+      conversation: {
+        id: directId,
+        title: coworker.name,
+        agentIds: [],
+        isGroup: true,
+        isHumanDirect: true,
+        updatedAt: now,
+      },
+      members: [{ userId: owner.id, name: owner.name, role: 'owner' }, coworker],
+      agents: [],
+      shared: true,
+      canManage: false,
+      voiceFiles: [incoming],
+      messages: [
+        {
+          ...memo(incoming, 'Incoming recording'),
+          conversationId: directId,
+          role: 'user',
+          agentId: undefined,
+          userId: coworker.userId,
+          metadata: {
+            fileId: incoming.id,
+            name: incoming.name,
+            size: incoming.size,
+            sha256: incoming.sha256,
+            voiceRecording: { durationMs: duration },
+          },
+        },
+        {
+          id: 'after-call',
+          conversationId: directId,
+          role: 'user',
+          kind: 'text',
+          createdAt: new Date(start + 140_000).toISOString(),
+          userId: coworker.userId,
+          content: 'I will send the notes.',
+        },
+      ] as Message[],
+      voiceCalls: [
+        {
+          id: 'fixture-call',
+          callerId: owner.id,
+          calleeId: coworker.userId,
+          status: 'ended',
+          createdAt: new Date(start + 20_000).toISOString(),
+          answeredAt: new Date(start + 22_000).toISOString(),
+          endedAt: new Date(start + 110_000).toISOString(),
+        },
+      ],
+    };
     const snapshot = {
       sync: { epoch: 'memo', revision: 0 },
       agents: [bot],
@@ -200,7 +256,15 @@ test(
           },
         });
       if (url.pathname === `${base}/bootstrap`) return route.fulfill({ json: snapshot });
-      if (url.pathname === `${base}/files` && request.method() === 'POST') {
+      if (url.pathname === `${directApi}/shared`) {
+        assert.equal(request.headers()['x-openbot-expected-user'], owner.id);
+        return route.fulfill({ json: direct });
+      }
+      if (url.pathname === `${directApi}/human-voice-calls` && request.method() === 'GET') {
+        return route.fulfill({ json: { calls: [] } });
+      }
+      const isDirectUpload = url.pathname === `${directApi}/files`;
+      if ((isDirectUpload || url.pathname === `${base}/files`) && request.method() === 'POST') {
         const {
           voiceRecordingId: id,
           conversationId,
@@ -209,7 +273,7 @@ test(
           content,
         } = request.postDataJSON();
         assert.equal(request.headers()['x-openbot-expected-user'], owner.id);
-        assert.equal(conversationId, 'chat');
+        assert.equal(conversationId, isDirectUpload ? undefined : 'chat');
         assert.equal(name, `recording-${id}.wav`);
         assert.equal(type, 'audio/wav');
         const wave = Buffer.from(content, 'base64');
@@ -218,28 +282,30 @@ test(
         const durationMs = Math.floor((wave.length - 44) / 32);
         assert.ok(durationMs >= 250 && durationMs < 60_000);
         recordingPosts.push(id);
+        const files = isDirectUpload ? direct.voiceFiles : snapshot.files;
+        const messages = isDirectUpload ? direct.messages : snapshot.messages;
         const accepted = recordings.get(id);
         if (accepted) {
           assert.deepEqual(wave, accepted);
           return route.fulfill({
             status: 201,
-            json: snapshot.files.find((file) => file.id === id),
+            json: files.find((file) => file.id === id),
           });
         }
         const file = {
           id,
           name,
           type,
-          conversationId,
+          conversationId: isDirectUpload ? directId : 'chat',
           size: wave.length,
           createdAt: now,
           sha256: createHash('sha256').update(wave).digest('hex'),
         };
         recordings.set(id, wave);
-        snapshot.files.push(file);
-        snapshot.messages.push({
+        files.push(file);
+        messages.push({
           id,
-          conversationId,
+          conversationId: file.conversationId,
           createdAt: now,
           role: 'user',
           kind: 'file',
@@ -254,6 +320,7 @@ test(
           },
         });
         snapshot.sync.revision++;
+        if (isDirectUpload) return route.fulfill({ status: 201, json: file });
         return route.fulfill({ status: 502, json: {} });
       }
       if (url.pathname === `${base}/conversations/chat/messages` && request.method() === 'POST') {
@@ -278,9 +345,9 @@ test(
         snapshot.sync.revision++;
         return route.fulfill({ json: { message } });
       }
-      const file = snapshot.files.find(
-        (item) => url.pathname === `${base}/files/${item.id}/download`,
-      );
+      const file =
+        snapshot.files.find((item) => url.pathname === `${base}/files/${item.id}/download`) ??
+        direct.voiceFiles.find((item) => url.pathname === `${directApi}/files/${item.id}/download`);
       if (file) {
         assert.equal(request.headers()['x-openbot-expected-user'], owner.id);
         fetched.push(file.id);
@@ -375,6 +442,47 @@ test(
     await page.goto(`${origin}/w/${workspaceId}?conversation=group`);
     await input.waitFor();
     assert.equal(await toggle.count(), 0);
+
+    await page.goto(`${origin}/group/${workspaceId}/${directId}`);
+    const inbound = page.getByRole('region', { name: 'Voice message' });
+    await inbound.waitFor();
+    const tape = inbound.locator('.voice-memo-waveform path').first();
+    const unloaded = await tape.getAttribute('d');
+    assert.ok(unloaded);
+    assert.equal(
+      fetched.some((id) => id === incoming.id),
+      false,
+    );
+    const transcript = page.locator('.shared-group-timeline .message-stack');
+    await transcript.getByText('Outgoing call · 1:28', { exact: true }).waitFor();
+    const text = await transcript.innerText();
+    assert.ok(text.indexOf('Outgoing call · 1:28') < text.indexOf('I will send the notes.'));
+    await inbound.getByRole('button', playRecording).click();
+    await inbound.getByRole('button', pauseRecording).waitFor();
+    await page.waitForFunction(
+      (previous) =>
+        document.querySelector('.voice-memo-waveform path')?.getAttribute('d') !== previous,
+      unloaded,
+    );
+    assert.equal(fetched.at(-1), incoming.id);
+    await inbound.getByRole('button', pauseRecording).click();
+    const directDraft = page.locator('.shared-group-composer textarea');
+    await directDraft.fill('Keep the direct message draft');
+    await record.click();
+    await page.getByText('Recording voice message').waitFor();
+    await page.getByText('0:01 / 1:00').waitFor();
+    await page.getByRole('button', { name: 'Stop recording' }).click();
+    await page.locator('.composer-recording-panel').getByRole('button', playRecording).waitFor();
+    await sendRecording.click();
+    const outgoing = page
+      .locator('.shared-group-message.outgoing')
+      .getByRole('region', { name: 'Voice message' });
+    await outgoing.waitFor();
+    assert.equal(await directDraft.inputValue(), 'Keep the direct message draft');
+    await outgoing.getByRole('button', playRecording).click();
+    await outgoing.getByRole('button', pauseRecording).waitFor();
+    assert.equal(fetched.at(-1), recordingPosts.at(-1));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual(errors, []);
   },
 );

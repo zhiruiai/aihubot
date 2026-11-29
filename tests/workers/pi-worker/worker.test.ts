@@ -92,6 +92,97 @@ test('a token-limited reply reports the output limit and its partial text', asyn
   }
 });
 
+test('a timeout before output retries the same model without redelivering the group message', async () => {
+  const f = await fixture((_body, res, count) => {
+    if (count === 1) {
+      res.writeHead(504, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Synthetic gateway timeout' } }));
+    } else stream(res, 'Received in the group.');
+  });
+  try {
+    f.send(f.input);
+    await f.until(() => f.events.some((event) => event.type === 'settled'), 'retry settled');
+    assert.equal(f.events.find((event) => event.type === 'settled').status, 'completed');
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.requests[0].model, f.input.profile.model);
+    assert.equal(f.requests[1].model, f.input.profile.model);
+    assert.deepEqual(f.requests[0].messages, f.requests[1].messages);
+    assert.equal(
+      f.events.filter(
+        (event) => event.event?.type === 'message_start' && event.event.message.role === 'user',
+      ).length,
+      1,
+    );
+    assert.ok(
+      f.events.some(
+        (event) =>
+          event.event?.type === 'message_end' &&
+          event.event.message.content?.[0]?.text === 'Received in the group.',
+      ),
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('a timeout after partial output preserves the response without replaying it', async () => {
+  const partial = 'Already visible.';
+  const f = await fixture((_body, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: partial } }] })}\n\n`,
+    );
+    res.end('data: {"error":{"message":"504 gateway timeout"}}\n\n');
+  });
+  try {
+    f.send(f.input);
+    await f.until(
+      () => f.events.some((event) => event.type === 'settled'),
+      'partial reply settled',
+    );
+    assert.equal(f.events.find((event) => event.type === 'settled').status, 'error');
+    assert.equal(f.events.find((event) => event.type === 'settled').code, 'MODEL_TIMEOUT');
+    assert.equal(f.requests.length, 1);
+    assert.ok(
+      f.events.some(
+        (event) =>
+          event.event?.type === 'message_end' && event.event.message.content?.[0]?.text === partial,
+      ),
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('a timeout after tool execution does not redispatch the task', async () => {
+  const f = await fixture((_body, res, count) => {
+    if (count === 1) stream(res, undefined, { name: 'save_note', arguments: {} });
+    else {
+      res.writeHead(504, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Synthetic gateway timeout' } }));
+    }
+  });
+  try {
+    f.input.tools = [
+      { name: 'save_note', description: 'Save a note', parameters: { type: 'object' } },
+    ];
+    f.send(f.input);
+    await f.until(() => f.events.some((event) => event.type === 'tool_call'), 'tool call ready');
+    f.send({
+      type: 'tool_result',
+      runId: f.input.runId,
+      callId: f.events.find((event) => event.type === 'tool_call').callId,
+      result: { content: [{ type: 'text', text: 'Saved.' }], details: {} },
+    });
+    await f.until(() => f.events.some((event) => event.type === 'settled'), 'tool run settled');
+    assert.equal(f.events.find((event) => event.type === 'settled').code, 'MODEL_TIMEOUT');
+    assert.equal(f.events.filter((event) => event.type === 'tool_call').length, 1);
+    assert.equal(f.requests.length, 2);
+  } finally {
+    await f.close();
+  }
+});
+
 for (const [status, code] of [
   [429, 'MODEL_RATE_LIMITED'],
   [504, 'MODEL_TIMEOUT'],
@@ -110,6 +201,7 @@ for (const [status, code] of [
       const settled = f.events.find((event) => event.type === 'settled');
       assert.equal(settled.status, 'error');
       assert.equal(settled.code, code);
+      assert.equal(f.requests.length, status === 504 ? 2 : 1);
       assert.doesNotMatch(JSON.stringify(f.events), /Synthetic private upstream body/);
     } finally {
       await f.close();

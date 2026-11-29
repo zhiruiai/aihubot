@@ -143,61 +143,66 @@ function Output({ label, value }: { label: string; value: unknown }) {
 }
 
 export function RemoteShellResult({ result, expanded }: { result: unknown; expanded?: boolean }) {
-  const value = object(result);
-  const status = remoteShellResultStatus(value);
-  const resourceLimit = resourceLimitInfo(value.resourceLimit);
   return (
     <details className="remote-shell-result" open={expanded}>
       <summary>
         <span>
           {uiText('computer:text_db69ade95f43')}
-          {status?.label || uiText('computer:text_17337902d692')}
+          {remoteShellResultStatus(result)?.label || uiText('computer:text_17337902d692')}
         </span>
-        <ChevronDown size={13} />
+        <ChevronDown size={13} aria-hidden="true" />
       </summary>
-      <div className="remote-shell-result-body">
-        <dl>
-          <dt>{uiText('computer:text_0a67f363af79')}</dt>
-          <dd>
-            {typeof value.exitCode === 'number' && Number.isInteger(value.exitCode)
-              ? value.exitCode
-              : value.exitCode === null
-                ? uiText('computer:text_f0e73283f4f6')
-                : uiText('computer:text_e129934bb702')}
-          </dd>
-          {typeof value.signal === 'string' && value.signal && (
-            <>
-              <dt>{uiText('computer:text_93858bb03d54')}</dt>
-              <dd>{value.signal}</dd>
-            </>
-          )}
-        </dl>
-        {typeof value.durationMs === 'number' &&
-          Number.isFinite(value.durationMs) &&
-          value.durationMs >= 0 && (
-            <p className="remote-shell-note">
-              {uiText('computer:text_d3af2ee7603d')}
-              {(value.durationMs / 1000).toFixed(1)}
-              {uiText('computer:text_00fe8dda1fd7')}
-            </p>
-          )}
-        {value.timedOut === true && (
+      <RemoteShellResultBody result={result} />
+    </details>
+  );
+}
+
+export function RemoteShellResultBody({ result }: { result: unknown }) {
+  const value = object(result);
+  const resourceLimit = resourceLimitInfo(value.resourceLimit);
+  return (
+    <div className="remote-shell-result-body">
+      <dl>
+        <dt>{uiText('computer:text_0a67f363af79')}</dt>
+        <dd>
+          {typeof value.exitCode === 'number' && Number.isInteger(value.exitCode)
+            ? value.exitCode
+            : value.exitCode === null
+              ? uiText('computer:text_f0e73283f4f6')
+              : uiText('computer:text_e129934bb702')}
+        </dd>
+        {typeof value.signal === 'string' && value.signal && (
+          <>
+            <dt>{uiText('computer:text_93858bb03d54')}</dt>
+            <dd>{value.signal}</dd>
+          </>
+        )}
+      </dl>
+      {typeof value.durationMs === 'number' &&
+        Number.isFinite(value.durationMs) &&
+        value.durationMs >= 0 && (
           <p className="remote-shell-note">
-            {uiText('computer:text_c08184a0388f')}
-            {REMOTE_SHELL_TIMEOUT_MS / 1000}
-            {uiText('computer:text_d32bf08125eb')}
+            {uiText('computer:text_d3af2ee7603d')}
+            {(value.durationMs / 1000).toFixed(1)}
+            {uiText('computer:text_00fe8dda1fd7')}
           </p>
         )}
-        {value.cancelled === true && (
-          <p className="remote-shell-note">{uiText('computer:text_00772372908d')}</p>
-        )}
-        {resourceLimit && <p className="remote-shell-note">{resourceLimit.description}</p>}
-        {value.truncated === true && (
-          <p className="remote-shell-note">{uiText('computer:text_412e706a1e97')}</p>
-        )}
-        <Output label={uiText('computer:text_0f6170615e9c')} value={value.stdout} />
-        <Output label={uiText('computer:text_ca4dd7995e2d')} value={value.stderr} />
-      </div>
-    </details>
+      {value.timedOut === true && (
+        <p className="remote-shell-note">
+          {uiText('computer:text_c08184a0388f')}
+          {REMOTE_SHELL_TIMEOUT_MS / 1000}
+          {uiText('computer:text_d32bf08125eb')}
+        </p>
+      )}
+      {value.cancelled === true && (
+        <p className="remote-shell-note">{uiText('computer:text_00772372908d')}</p>
+      )}
+      {resourceLimit && <p className="remote-shell-note">{resourceLimit.description}</p>}
+      {value.truncated === true && (
+        <p className="remote-shell-note">{uiText('computer:text_412e706a1e97')}</p>
+      )}
+      <Output label={uiText('computer:text_0f6170615e9c')} value={value.stdout} />
+      <Output label={uiText('computer:text_ca4dd7995e2d')} value={value.stderr} />
+    </div>
   );
 }

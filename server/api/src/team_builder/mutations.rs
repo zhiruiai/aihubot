@@ -126,7 +126,7 @@ pub async fn commit(
             for k in ["key", "kind", "assignment"] {
                 profile.as_object_mut().unwrap().remove(k);
             }
-            let (agent, _) = bots::create_bot(ws, &mut tx, &profile).await?;
+            let (agent, _) = bots::create_bot(ws, &mut tx, &profile, &grant.user_id).await?;
             if let Some(packs) = packs.get(member["key"].as_str().unwrap()) {
                 starter_skills::install(&mut tx, packs, &agent["id"]).await?;
             }

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Bootstrap, BotAgent, Message } from '../../../../shared/types';
 import type { SidebarRosterController } from '../../../../web/src/useSidebarRoster';
-import { activeAvatarMessageIds, conversationAvatarActivity } from '../../../../web/src/avatarActivity';
+import {
+  activeAvatarMessageIds,
+  conversationAvatarActivity,
+} from '../../../../web/src/avatarActivity';
 import { GroupAvatar } from '../../../../web/src/components/Avatar';
 import { SidebarRosterList } from '../../../../web/src/components/SidebarRoster';
 import { ChatMessageAvatar, ChatWorkingAvatar } from '../../../../web/src/workspace/ChatAvatar';
@@ -137,6 +140,15 @@ function Fixture() {
       content: 'Do this next',
       status: 'done',
       delivery: { state: 'queued', mode: 'followUp', agentId: 'one' },
+    });
+  if (scene === 'approval')
+    messages.unshift({
+      ...base,
+      id: 'review',
+      role: 'user',
+      agentId: undefined,
+      content: 'Review the draft',
+      status: 'done',
     });
   const requests =
     scene === 'queued-followup'

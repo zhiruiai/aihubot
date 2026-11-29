@@ -176,11 +176,9 @@ test('reviewed team templates open the group directly and recover an uncertain c
             .waitFor();
           await page.getByText(leadSkillText, { exact: true }).waitFor();
           if (mode === 'edit') {
-            await page
-              .locator('.smart-team-member')
-              .first()
-              .getByRole('textbox', { name: /^Assigned work/ })
-              .fill('Different work');
+            const member = page.locator('.smart-team-member').first();
+            await member.locator('.smart-team-member-disclosure > summary').press('Enter');
+            await member.getByRole('textbox', { name: /^Assigned work/ }).fill('Different work');
             await page.getByText(leadSkillText, { exact: true }).waitFor({ state: 'hidden' });
           }
           if (mode === 'changed') await page.getByText(/The saved template has changed/).waitFor();

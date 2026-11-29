@@ -16,7 +16,7 @@ export interface ChatNavigationContext {
   selected: string;
   threadRootId?: string;
   setOpenThread?: (conversationId: string, rootId?: string) => void;
-  setShowDetail: import('react').Dispatch<import('react').SetStateAction<boolean>>;
+  setShowDetail: (open: boolean) => void;
   jumpRef: import('react').RefObject<{ conversationId: string; messageId: string } | null>;
   setPendingJump: import('react').Dispatch<
     import('react').SetStateAction<{

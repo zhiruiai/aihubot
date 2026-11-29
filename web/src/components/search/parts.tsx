@@ -211,13 +211,13 @@ export function createIndex(
         id: file.id,
         kind: 'file',
         conversationId: file.conversationId,
-        title: file.name,
+        title: file.downloadName ?? file.name,
         content:
           (file.conversationId && conversations.get(file.conversationId)?.title) ||
           fileSize(file.size),
         createdAt: file.createdAt,
         timestamp: timestamp(file.createdAt),
-        searchText: normalize(file.name),
+        searchText: normalize(file.downloadName ?? file.name),
       }))
       .sort(newestFirst),
     routines: (include.routines ? data.routines : [])

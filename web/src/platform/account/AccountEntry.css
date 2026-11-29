@@ -144,7 +144,7 @@
     justify-content: space-between;
     background:
       linear-gradient(180deg, #071012bd, #07101200 24%, #07101200 65%, #071012d9),
-      url('/auth-orca.webp') center 45% / cover no-repeat,
+      var(--account-entry-illustration) center 45% / cover no-repeat,
       #0b1a1d;
     color: #f5f9f8;
   }

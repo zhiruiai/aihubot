@@ -37,7 +37,8 @@ export function defaultConversation(
   options: { preserveHidden?: boolean } = {},
 ) {
   const visible = data.conversations.filter(
-    (conversation) => !isConversationHidden(conversation, data.sidebarRoster),
+    (conversation) =>
+      !conversation.isHumanDirect && !isConversationHidden(conversation, data.sidebarRoster),
   );
   if (
     (options.preserveHidden ? data.conversations : visible).some(

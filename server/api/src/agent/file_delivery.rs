@@ -53,6 +53,12 @@ pub(crate) async fn deliver(
             .ok_or_else(|| ApiError::new(404, "文件不存在。"))?;
     let source: Value =
         serde_json::from_str(&source).map_err(|_| ApiError::new(409, "文件记录无效。"))?;
+    if access
+        .conversation_scope()
+        .is_some_and(|cid| cid != context.active.conversation_id || source["conversationId"] != cid)
+    {
+        return Err(ApiError::new(404, "此文件未分享到当前群聊。"));
+    }
     let directory = Directory::open(&store.directory, false)?;
     let mut reader = directory.reader(&name)?;
     if reader.len() > 10 * 1024 * 1024 {

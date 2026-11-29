@@ -29,32 +29,6 @@
   background: var(--avatar-selection-soft);
   opacity: 1;
 }
-.member-picker {
-  max-height: 230px;
-  overflow: auto;
-}
-.member-choice {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 10px !important;
-  padding: 9px 0;
-}
-.member-choice > span:nth-child(2) {
-  flex: 1;
-  font-size: 12px;
-}
-.member-choice small {
-  display: block;
-  font-size: 12px;
-  color: light-dark(#999, var(--text-muted));
-  margin-top: 4px;
-}
-.member-choice input {
-  width: 15px;
-  height: 15px;
-  accent-color: light-dark(#9b7bbe, var(--accent));
-}
 .pill {
   font-size: 12px;
   padding: 3px 6px;

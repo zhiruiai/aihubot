@@ -1,61 +1,72 @@
 .smart-team-panel > .field-help {
   margin-top: 0;
 }
-.smart-team-status {
-  border: 1px solid light-dark(#ebe3ef, var(--border));
-  border-radius: 10px;
-  background: light-dark(#fbf8fd, var(--surface));
-  padding: 13px;
-  margin: 16px 0;
+.smart-team-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 12px;
+  margin-block: 12px;
 }
-.smart-team-status p {
-  font-size: 12px;
-  line-height: 1.75;
-  color: light-dark(#7c6b88, var(--text-secondary));
+.smart-team-intro p {
+  margin: 0;
+}
+.smart-team-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+.smart-team-status > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.smart-team-status:is([data-status='generating'], [data-status='ready']) > strong {
+  color: var(--accent);
+}
+.smart-team-status > p:not(.error-text),
+.smart-team-goal p {
+  flex: 1 1 17ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.smart-team-members {
-  display: grid;
-  gap: 13px;
+.smart-team-status > .error-text {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-.smart-team-member {
-  border: 1px solid light-dark(#e9e1ef, var(--border));
-  border-radius: 11px;
-  padding: 13px;
-  display: grid;
-  gap: 12px;
-  background: light-dark(#fefcff, var(--surface));
+.smart-team-goal {
+  flex: 1 1 17ch;
 }
-.smart-team-member > header {
+.smart-team-goal > summary {
   display: flex;
   align-items: center;
-  gap: 9px;
-  color: light-dark(#7e6b8c, var(--text-secondary));
-}
-.smart-team-member > header strong {
-  flex: 1;
+  gap: 5px;
+  min-height: 36px;
+  color: var(--text-secondary);
   font-size: 13px;
 }
-.smart-team-member > header > span {
-  font-size: 12px;
-}
-.smart-team-member > header button {
-  min-width: 44px;
-  min-height: 44px;
-}
-.smart-team-member details > summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-  color: light-dark(#8c729e, var(--accent));
-  font-size: 12px;
+.smart-team-goal[open] > summary > svg {
+  rotate: 180deg;
 }
 .smart-team-actions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 17px 0;
+  margin: 12px 0;
 }
 .smart-team-actions button,
 .smart-team-panel > .dialog-form > button {
@@ -101,6 +112,23 @@
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
+}
+.smart-team-catalog-review {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.smart-team-catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.smart-team-catalog-toolbar > p {
+  flex: 1 1 36ch;
+  margin: 0;
 }
 .smart-team-catalog-preview {
   display: grid;

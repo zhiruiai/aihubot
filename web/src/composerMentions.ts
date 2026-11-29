@@ -1,6 +1,7 @@
 import { MAX_GROUP_MENTIONS, type ChatMentions } from '../../shared/chat-mentions';
 import type { BotAgent } from '../../shared/types';
 import { isSharedBot } from '../../shared/shared-bots';
+import { inlineMentionPattern } from './inlineMentions';
 import type { ComposerState } from './chatDrafts';
 
 export const mentionBotAvailable = (agent: BotAgent) =>
@@ -39,14 +40,7 @@ export function selectBotMention(
 
 function removeInlineLabel(text: string, name?: string): string {
   if (!name) return text;
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(
-    new RegExp(
-      `(?<![\\p{Script=Latin}\\p{N}._%+/@-])@${escaped}(?=$|[\\s，。！？、：；!?;:,()\\[\\]{}])`,
-      'gu',
-    ),
-    () => name,
-  );
+  return text.replace(inlineMentionPattern(name), () => name);
 }
 
 export function removeMention(

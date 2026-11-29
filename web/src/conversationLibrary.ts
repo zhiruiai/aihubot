@@ -25,7 +25,9 @@ function isMedia(file: WorkspaceFile) {
   if (/^(image|audio|video)\//.test(mime)) return true;
   return (
     (!mime || mime === 'application/octet-stream') &&
-    /\.(avif|gif|heic|jpe?g|png|svg|webp|aac|flac|m4a|mp3|ogg|wav|mov|mp4|webm)$/i.test(file.name)
+    /\.(avif|gif|heic|jpe?g|png|svg|webp|aac|flac|m4a|mp3|ogg|wav|mov|mp4|webm)$/i.test(
+      file.downloadName ?? file.name,
+    )
   );
 }
 
@@ -40,7 +42,7 @@ export function conversationLibraryItems(
       kind: 'file',
       target: file.id,
       createdAt: file.createdAt,
-      title: file.name,
+      title: file.downloadName ?? file.name,
       media: isMedia(file),
       sourceFile: file,
     }));

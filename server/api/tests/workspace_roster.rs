@@ -147,3 +147,74 @@ async fn first_read_projects_legacy_pin_without_writing_and_later_user_state_is_
     assert_eq!(member["entries"][0]["pinned"], true);
     f.close().await;
 }
+
+#[tokio::test]
+async fn conversation_summaries_match_each_actors_visible_roster_without_returning_private_fields()
+{
+    let f = Fixture::new().await;
+    let boot = f.bootstrap().await;
+    let initial = &boot["conversations"][0];
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let latest = "2100-01-02T10:00:00Z";
+    let room = json!({
+        "id":"group-for-summary","title":"Newest shared work","updatedAt":latest,
+        "isGroup":true,"agentIds":initial["agentIds"],"unread":1,"pinned":false,
+        "teamBrief":{"goal":"Internal details not needed for sidebar"},"demo":true
+    });
+    let direct = json!({
+        "id":"direct-for-summary","title":"Human direct chat","updatedAt":latest,
+        "isGroup":true,"agentIds":[],"unread":0,"pinned":false,"isHumanDirect":true
+    });
+    store.put(Table::Conversations, &room).await.unwrap();
+    store.put(Table::Conversations, &direct).await.unwrap();
+    assert_eq!(
+        f.request(
+            "PUT",
+            &f.path("/sidebar-roster"),
+            Some(json!({"expectedRevision":"unset","operation":{
+                "type":"set-entry","target":{"kind":"bot","id":initial["agentIds"][0]},
+                "hidden":true
+            }})),
+            true,
+            Some(&f.member),
+        )
+        .await
+        .0,
+        200
+    );
+    let path = f.path("/conversations");
+    let expected = json!({"id":room["id"],"title":room["title"],"updatedAt":latest,"isGroup":true});
+    let (status, summaries) = f.request("GET", &path, None, true, Some(&f.member)).await;
+    assert_eq!(status, 200, "{summaries}");
+    assert_eq!(summaries, json!({"conversations":[expected]}));
+    let (status, owner) = f.request("GET", &path, None, false, Some(&f.owner)).await;
+    assert_eq!(status, 200, "{owner}");
+    assert_eq!(
+        owner["conversations"],
+        json!([expected,{"id":initial["id"],"title":initial["title"],
+            "updatedAt":initial["updatedAt"],"isGroup":false}])
+    );
+    assert_eq!(
+        f.request("GET", &path, None, true, Some(&f.owner)).await.0,
+        403
+    );
+    assert_eq!(f.request("GET", &path, None, true, None).await.0, 403);
+    assert_eq!(
+        f.request(
+            "GET",
+            &format!("/api/workspaces/{}/conversations", f.foreign),
+            None,
+            false,
+            Some(&f.owner),
+        )
+        .await
+        .0,
+        403
+    );
+    f.close().await;
+}

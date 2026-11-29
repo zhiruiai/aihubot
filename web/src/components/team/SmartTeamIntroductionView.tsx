@@ -1,6 +1,6 @@
 import { serviceText } from '../../i18n/serviceText';
 import { uiText } from '../../i18n';
-import { Loader2, Sparkles } from 'lucide-react';
+import { ChevronDown, Loader2, Sparkles } from 'lucide-react';
 import '../SmartTeamPanel.css';
 import { label, type SmartTeamModel } from './types';
 import { TeamStarterPicker } from './TeamStarterPicker';
@@ -25,6 +25,7 @@ export function SmartTeamIntroductionView({
   goal,
   setGoal,
   mutate,
+  editable,
 }: Pick<
   SmartTeamModel,
   | 'props'
@@ -47,6 +48,7 @@ export function SmartTeamIntroductionView({
   | 'goal'
   | 'setGoal'
   | 'mutate'
+  | 'editable'
 >) {
   const canStart = !opening && (!plan || plan.status === 'error' || plan.status === 'cancelled');
   return (
@@ -59,36 +61,36 @@ export function SmartTeamIntroductionView({
           onUseAndOpen={(starter, draft) => void mutate('start', starter, draft)}
         />
       )}
-      {!props.templatesOnly && (
-        <>
-          <p className="field-help">{uiText('bots:text_b268540e886c')}</p>
+      {canStart && !props.templatesOnly && (
+        <div className="smart-team-intro">
+          <p className="field-help">{uiText('workspace:smartTeamIntro')}</p>
           <p className="field-help">
             {props.modelConfigured
               ? uiText('workspace:environmentModelReady')
               : uiText('bots:text_661a180e5ae6')}
           </p>
-          {!props.modelConfigured && props.onConfigureModel && (
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={busy || !!props.disabled || avatarEdits.busy}
-              onClick={() => {
-                if (
-                  !scope.current(scope.ticket()) ||
-                  running.current ||
-                  latest.current.props.disabled ||
-                  avatarEdits.current().busy
-                )
-                  return;
-                latest.current.props.onConfigureModel?.();
-              }}
-            >
-              {uiText('bots:text_dbd3596e4a86')}
-            </button>
-          )}
-        </>
+        </div>
       )}
-      {error && (
+      {!props.templatesOnly && !props.modelConfigured && props.onConfigureModel && (
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={busy || !!props.disabled || avatarEdits.busy}
+          onClick={() => {
+            if (
+              !scope.current(scope.ticket()) ||
+              running.current ||
+              latest.current.props.disabled ||
+              avatarEdits.current().busy
+            )
+              return;
+            latest.current.props.onConfigureModel?.();
+          }}
+        >
+          {uiText('bots:text_dbd3596e4a86')}
+        </button>
+      )}
+      {error && !editable && (
         <p className="error-text" role="alert">
           {error}
         </p>
@@ -176,14 +178,27 @@ export function SmartTeamIntroductionView({
         </div>
       )}
       {plan && (
-        <div className="smart-team-status">
-          <span className="pill">{label(plan.status)}</span>
-          <p>{plan.goal}</p>
-          {plan.error && <p className="error-text">{serviceText(plan.error)}</p>}
-          {plan.status === 'generating' && (
-            <p className="field-help">
-              <Loader2 size={14} className="spin" />
-              {uiText('bots:text_c335b96a39ce')}
+        <div className="smart-team-status" data-status={plan.status}>
+          <strong role="status">
+            {plan.status === 'generating' && (
+              <Loader2 size={15} className="spin" aria-hidden="true" />
+            )}
+            {label(plan.status)}
+          </strong>
+          {plan.goal.length > 120 ? (
+            <details className="smart-team-goal">
+              <summary>
+                {uiText('workspace:smartTeamGoal')}
+                <ChevronDown size={14} aria-hidden="true" />
+              </summary>
+              <p>{plan.goal}</p>
+            </details>
+          ) : (
+            <p>{plan.goal}</p>
+          )}
+          {plan.error && (
+            <p className="error-text" role="alert">
+              {serviceText(plan.error)}
             </p>
           )}
         </div>

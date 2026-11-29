@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Bootstrap, BotAgent, Conversation } from '../../shared/types';
+import type { Bootstrap, BotAgent, Conversation, Message } from '../../shared/types';
 import type { SidebarRosterEntry, SidebarRosterState } from '../../shared/sidebar-roster';
-import { conversationRosterEntry, isConversationHidden, projectSidebar } from '../../web/src/sidebarRoster';
+import {
+  conversationRosterEntry,
+  isConversationHidden,
+  projectSidebar,
+  recentSidebarConversations,
+  sidebarMessagePreview,
+} from '../../web/src/sidebarRoster';
 
 const bot = (id: string, name: string, role: string): BotAgent => ({
   id,
@@ -62,6 +68,80 @@ const shown = (projection: ReturnType<typeof projectSidebar>) =>
     ...projection.sections.flatMap((section) => section.conversations),
     ...projection.ungrouped,
   ].map((item) => item.id);
+
+test('conversation type filters separate conversation participants from Bot count and preserve personal organization', () => {
+  const data = fixture();
+  data.conversations.find(({ id }) => id === 'joint-work')!.hasOtherPeople = true;
+  data.conversations.push(
+    { ...conversation('coworker', []), isHumanDirect: true },
+    { ...conversation('shared-one-bot', ['chief'], true), hasOtherPeople: true },
+  );
+  data.sidebarRoster!.entries = [
+    preference('bot', 'research', { hidden: true }),
+    preference('conversation', 'joint-work', { pinned: true }),
+    preference('conversation', 'shared-one-bot', { sectionId: 'group-section' }),
+  ];
+  data.sidebarRoster!.sections = [{ id: 'group-section', name: 'Teamwork', collapsed: true }];
+  const collaboration = projectSidebar(data, '', false, 'collaboration');
+  assert.deepEqual(shown(collaboration), ['joint-work', 'shared-one-bot', 'coworker']);
+  assert.equal(collaboration.sections[0].expanded, false);
+  assert.equal(collaboration.standalone, undefined);
+  const matching = projectSidebar(data, '  chief  ', false, 'collaboration');
+  assert.deepEqual(shown(matching), []);
+  const matchingBotName = projectSidebar(data, '  小欧  ', false, 'collaboration');
+  assert.deepEqual(shown(matchingBotName), ['joint-work', 'shared-one-bot']);
+  assert.equal(matchingBotName.sections[0].expanded, true);
+  const bots = projectSidebar(data, '', false, 'bots');
+  assert.deepEqual(shown(bots), ['chief-current', 'single-bot-group', 'chief-earlier']);
+  assert.equal(bots.hidden.length, 1);
+});
+
+test('owned and joined recent chats share the same chronological list', () => {
+  const { ungrouped } = projectSidebar(fixture());
+  const joined = [
+    { workspaceId: 'other', conversationId: 'last', title: 'Last' },
+    {
+      workspaceId: 'other',
+      conversationId: 'first',
+      title: 'First',
+      updatedAt: '2026-11-05T08:30:00Z',
+    },
+    {
+      workspaceId: 'home',
+      conversationId: 'coworker',
+      title: 'Coworker',
+      updatedAt: '2026-11-05T08:10:00+00:00',
+      isHumanDirect: true,
+    },
+  ];
+  assert.deepEqual(
+    recentSidebarConversations(ungrouped, joined).map(({ key }) => key),
+    [
+      '/group/other/first',
+      '/group/home/coworker',
+      'joint-work',
+      'research-chat',
+      'single-bot-group',
+      'chief-earlier',
+      '/group/other/last',
+    ],
+  );
+});
+
+test('a running model stream or tool receipt cannot displace the latest conversation preview', () => {
+  const human: Message = {
+    id: 'human',
+    conversationId: 'joint-work',
+    role: 'user',
+    content: '请准备 **合同初稿**',
+    createdAt: '2026-11-05T08:00:00Z',
+  };
+  const bot: Message = { ...human, id: 'bot', role: 'assistant', content: '已交付合同初稿' };
+  const progress: Message = { ...bot, id: 'tool', kind: 'computer', content: 'browser_open' };
+  const loading: Message = { ...bot, id: 'stream', status: 'running', content: '正在读取' };
+  assert.equal(sidebarMessagePreview([human, progress, loading]), '请准备 合同初稿');
+  assert.equal(sidebarMessagePreview([human, progress, loading, bot]), '已交付合同初稿');
+});
 
 test('hiding one Bot removes every private chat from desktop and mobile while shared groups remain visible', () => {
   const data = fixture();

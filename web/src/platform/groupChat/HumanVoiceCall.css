@@ -1,0 +1,76 @@
+.human-voice-call {
+  position: fixed;
+  z-index: 80;
+  inset-block-start: 67px;
+  inset-inline-end: 16px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+
+.human-voice-call-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.human-voice-call-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.human-voice-call-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.human-voice-call-copy span,
+.human-voice-call-feedback {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.human-voice-call-button {
+  display: grid;
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.human-voice-call-end {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.human-voice-call-accept {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.human-voice-call-button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.human-voice-call-feedback {
+  margin: 8px 0 1px 40px;
+}
+
+.human-voice-call-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0 0 40px;
+  min-height: 28px;
+  color: var(--accent);
+  font-size: 12px;
+}

@@ -6,6 +6,7 @@ pub async fn initialize(store: &WorkspaceStore) -> Result<()> {
     let _credentials = store.credential_lock.lock().await;
     let mut tx = store.begin().await?;
     super::model::initialize(&mut tx).await?;
+    super::collaboration::followups::initialize(&mut tx).await?;
     super::usage::initialize(&mut tx).await?;
     super::creation::initialize(&mut tx).await?;
     super::website_projects::initialize(&mut tx).await?;

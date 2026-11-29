@@ -38,6 +38,22 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+.composer:has(> .composer-mention-trigger) {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'attach mention prompt actions';
+  column-gap: 5px;
+}
+.composer .composer-mention-trigger {
+  grid-area: mention;
+  width: var(--composer-control-size);
+  height: var(--composer-control-size);
+}
+@container (max-width: 490px) {
+  .composer:has(> .composer-mention-trigger) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: 'prompt prompt prompt' 'attach mention actions';
+  }
+}
 .message-app-context {
   display: flex;
   align-items: center;

@@ -132,6 +132,7 @@ const reviewedDocumentationMedia = new Set([
   'docs/demo/hitl-learning.webp',
   'docs/demo/hitl-plan-flow.webp',
   'docs/demo/hitl-plan.webp',
+  'docs/demo/hitl-private-chat.png',
   'docs/demo/meeting-actions.en.gif',
   'docs/demo/meeting-actions.gif',
   'docs/demo/office-cover.svg',

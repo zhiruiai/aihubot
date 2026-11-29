@@ -1,5 +1,7 @@
 import { type SidebarTarget } from '../../../../shared/sidebar-roster';
 import type { Bootstrap, Conversation } from '../../../../shared/types';
+import type { JoinedGroup } from '../../groupCollaboration';
+import type { ConversationSidebarView } from '../../sidebarRoster';
 import type { SidebarRosterController } from '../../useSidebarRoster';
 import '../SidebarRoster.css';
 export type RosterDialogRequest =
@@ -13,6 +15,12 @@ export type ListProps = {
   data: Bootstrap;
   query: string;
   mobile: boolean;
+  view?: ConversationSidebarView;
+  joinedChats?: readonly JoinedGroup[];
+  joinedChatsLoaded?: boolean;
+  joinedSelected?: string;
+  joinedWorking?: boolean;
+  onOpenJoined?: () => void;
   selected: string;
   now: number;
   roster: SidebarRosterController;

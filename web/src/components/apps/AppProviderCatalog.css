@@ -1,47 +1,49 @@
 .provider-catalog {
   margin: 0;
+  container-type: inline-size;
 }
 .provider-catalog h3 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
 }
 .provider-categories {
   display: flex;
-  gap: 6px;
+  gap: 0 clamp(10px, 2vw, 22px);
   margin: 0;
   flex-wrap: wrap;
 }
 .provider-categories button {
-  border: 1px solid transparent;
-  border-radius: 20px;
-  padding: 7px 14px;
-  min-height: 34px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 4px 2px;
+  min-height: 36px;
   font-size: 13px;
-  background: var(--surface-subtle);
   color: var(--text-secondary);
 }
+.provider-categories button:hover {
+  color: var(--text);
+}
 .provider-categories button[aria-pressed='true'] {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
+  border-bottom-color: var(--accent);
   color: var(--accent);
+  font-weight: 600;
 }
 .provider-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--border);
 }
 .provider-card {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  align-items: start;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
+  grid-template-columns: 36px minmax(0, 1fr) 124px auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+  border-block-end: 1px solid var(--border);
 }
 .provider-mark {
   display: grid;
@@ -64,13 +66,18 @@
   display: block;
   object-fit: contain;
 }
+.provider-card > .provider-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 14px;
+}
 .provider-title {
   display: grid;
-  justify-items: start;
-  gap: 4px;
-  align-self: center;
+  gap: 2px;
   min-width: 0;
   font-size: 14px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .provider-title strong {
@@ -99,48 +106,64 @@
   color: var(--danger);
   background: var(--danger-soft);
 }
+.provider-card > .provider-status {
+  padding: 0;
+  background: transparent;
+}
 .provider-description {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--text-secondary);
   font-size: 13px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .provider-card-actions {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 5px 8px;
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
+  justify-content: flex-end;
+  gap: 6px;
 }
 .provider-card-actions a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 38px;
-  font-size: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
   color: var(--text-secondary);
 }
 .provider-card-actions a:hover {
   color: var(--accent);
+  background: var(--surface-hover);
 }
 .provider-card-actions > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  min-height: 38px;
+  justify-content: center;
+  width: 78px;
+  min-height: 36px;
+  border-color: var(--border);
   font-size: 13px;
-  padding-inline: 11px;
+  padding-inline: 7px;
+}
+@container (max-width: 530px) {
+  .provider-card {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .provider-card > .provider-mark {
+    align-self: start;
+  }
+  .provider-title {
+    grid-column: 2 / -1;
+  }
+  .provider-card > .provider-status {
+    grid-column: 2;
+  }
 }
 @media (any-pointer: coarse) {
   .provider-categories button,
   .provider-card-actions a,
   .provider-card-actions > button {
     min-height: 44px;
+  }
+  .provider-card-actions a {
+    width: 44px;
   }
 }

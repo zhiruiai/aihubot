@@ -6,6 +6,7 @@ use axum::body::Body;
 use openbot_backend::workspace::Table;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::path::Path;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicUsize, Ordering},
@@ -25,6 +26,130 @@ fn node(group: &mut Group) {
     if let Some(node) = std::env::var_os("OPENBOT_NODE") {
         Arc::make_mut(&mut group.f.state.config).node_binary = node.into();
     }
+}
+
+#[tokio::test]
+async fn word_practice_sheet_is_editable_and_delivered_with_exact_bytes() {
+    const FILE: &str = "lesson-practice.docx";
+    const TITLE: &str = "分数练习纸";
+    const QUESTION: &str = "画图解释为什么二分之一等于四分之二。";
+    const MIME: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    let mut group = Group::new().await;
+    node(&mut group);
+    let count = Arc::new(AtomicUsize::new(0));
+    let steps = count.clone();
+    let model = Model::new(Arc::new(move |body| {
+        let step = steps.fetch_add(1, Ordering::SeqCst);
+        Box::pin(async move {
+            match step {
+                0 => {
+                    assert!(
+                        body["tools"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|tool| { tool["function"]["name"] == "workspace_write_docx" })
+                    );
+                    call(
+                        "workspace_write_docx",
+                        json!({"path":FILE,"title":TITLE,"orientation":"landscape","blocks":[
+                            {"type":"heading","text":"等值分数"},
+                            {"type":"paragraph","text":"把图形分成同样大小的部分。"},
+                            {"type":"bullet","text":"先画一个长方形。"},
+                            {"type":"practice","text":QUESTION,"lines":3},
+                            {"type":"table","rows":[["分子","分母"],["2","4"]]}
+                        ]}),
+                    )
+                }
+                1 => {
+                    let saved = last_tool(&body);
+                    assert_eq!(saved["saved"], FILE, "{saved}");
+                    assert_eq!(saved["sha256"].as_str().unwrap().len(), 64);
+                    call(
+                        "workspace_deliver",
+                        json!({"path":saved["saved"],"expectedSha256":saved["sha256"]}),
+                    )
+                }
+                2 => {
+                    let receipt = last_tool(&body);
+                    assert_eq!(receipt["delivered"], true, "{receipt}");
+                    assert_eq!(receipt["name"], FILE);
+                    call("workspace_read", json!({"path":FILE}))
+                }
+                3 => {
+                    let read = body["messages"]
+                        .as_array()
+                        .unwrap()
+                        .last()
+                        .unwrap()
+                        .to_string();
+                    for expected in [TITLE, QUESTION, "分子", "分母"] {
+                        assert!(read.contains(expected), "Word reader result: {read}");
+                    }
+                    finish("练习纸已交付并复核。")
+                }
+                _ => panic!("Unexpected model request"),
+            }
+        })
+    }))
+    .await;
+    group.configure(&model).await;
+    group
+        .send(
+            "制作一份横版 Word 分数练习纸，保留三行作答空间，附上可编辑表格。",
+            "followUp",
+            false,
+        )
+        .await;
+    let messages = group.done().await;
+    assert_eq!(count.load(Ordering::SeqCst), 4);
+    assert!(messages.iter().any(|message| {
+        message["status"] == "done" && message["content"] == "练习纸已交付并复核。"
+    }));
+    let cards: Vec<_> = messages
+        .iter()
+        .filter(|message| message["kind"] == "file")
+        .collect();
+    assert_eq!(cards.len(), 1);
+    assert_eq!(cards[0]["status"], "done");
+    let metadata = &cards[0]["metadata"];
+    assert_eq!(metadata["name"], FILE);
+    let id = metadata["fileId"].as_str().unwrap();
+    let (status, headers, bytes) = workspace_media_support::raw(
+        &group.f,
+        "GET",
+        &group.f.path(&format!("/files/{id}/download")),
+        "application/json",
+        Body::empty(),
+        false,
+        Some(&group.f.owner),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(headers["content-type"], MIME);
+    assert_eq!(
+        headers["content-disposition"],
+        "attachment; filename=\"download\"; filename*=UTF-8''lesson-practice.docx"
+    );
+    assert_eq!(metadata["size"], bytes.len());
+    assert_eq!(metadata["sha256"], hex::encode(Sha256::digest(&bytes)));
+    let source = group.store.directory.join("workspace").join(FILE);
+    assert_eq!(bytes, std::fs::read(&source).unwrap());
+    let inspector = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/document_support/assert-word-practice.mjs");
+    let report = tokio::process::Command::new(&group.f.state.config.node_binary)
+        .arg(inspector)
+        .arg(source)
+        .output()
+        .await
+        .unwrap();
+    assert!(
+        report.status.success(),
+        "{}",
+        String::from_utf8_lossy(&report.stderr)
+    );
+    drop(model);
+    group.close().await;
 }
 
 #[tokio::test]

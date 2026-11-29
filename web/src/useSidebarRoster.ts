@@ -1,5 +1,5 @@
 import { uiText } from './i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SidebarRosterOperation, SidebarRosterState } from '../../shared/sidebar-roster';
 import { ApiError } from './api';
 import { createPrimaryBotScope } from './primaryBot';
@@ -18,6 +18,7 @@ export interface SidebarRosterController {
   read: () => Promise<SidebarRosterState | undefined>;
 }
 export function useSidebarRoster(options: {
+  enabled?: boolean;
   workspaceId?: string;
   userId?: string;
   state?: SidebarRosterState;
@@ -29,8 +30,9 @@ export function useSidebarRoster(options: {
 }): SidebarRosterController {
   const latest = useRef(options);
   latest.current = options;
-  const [scope] = useState(() =>
-    createPrimaryBotScope({ ...options, identity: () => latest.current }),
+  const scope = useMemo(
+    () => createPrimaryBotScope({ ...options, identity: () => latest.current }),
+    [options.enabled, options.userId, options.workspaceId],
   );
   const running = useRef(false);
   const syncRequired = useRef(false);
@@ -38,9 +40,11 @@ export function useSidebarRoster(options: {
     [needsSync, setNeedsSync] = useState(false),
     [error, setError] = useState('');
   useEffect(() => {
-    scope.resume();
+    if (options.enabled === false) scope.suspend();
+    else scope.resume();
+    setBusy(false);
     return () => scope.suspend();
-  }, [scope]);
+  }, [options.enabled, scope]);
   async function write(
     operation: SidebarRosterOperation,
     expectedRevision = latest.current.state?.revision,

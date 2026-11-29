@@ -1,0 +1,43 @@
+.group-person-initial {
+  --person-fill: light-dark(#e8edf2, #2b3946);
+  --person-ink: light-dark(#294457, #d7e5ed);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--person-avatar-size, 32px);
+  height: var(--person-avatar-size, 32px);
+  border-radius: 50%;
+  background: var(--person-fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--person-ink) 8%, transparent);
+  color: var(--person-ink);
+  font-size: var(--person-avatar-font-size, 12px);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.group-person-initial[data-person-tone='indigo'] {
+  --person-fill: light-dark(#e9edf8, #323a54);
+  --person-ink: light-dark(#3a4c7b, #dce4fd);
+}
+
+.group-person-initial[data-person-tone='moss'] {
+  --person-fill: light-dark(#e6f0ea, #2d4038);
+  --person-ink: light-dark(#2e5546, #cfebdb);
+}
+
+.group-person-initial[data-person-tone='plum'] {
+  --person-fill: light-dark(#eee9f5, #42364f);
+  --person-ink: light-dark(#5b4273, #e8daf6);
+}
+
+.group-person-initial[data-person-tone='sand'] {
+  --person-fill: light-dark(#f2ebdf, #45392c);
+  --person-ink: light-dark(#674c2f, #f2dfc4);
+}
+
+.group-person-initial[data-person-tone='rose'] {
+  --person-fill: light-dark(#f3e8ed, #483640);
+  --person-ink: light-dark(#704356, #f3dbe6);
+}

@@ -5,18 +5,21 @@ import './Details.css';
 export function DetailTabs({
   value,
   group,
+  available,
   onChange,
 }: {
   value: DetailTab;
   group: boolean;
+  available?: readonly DetailTab[];
   onChange: (value: DetailTab) => void;
 }) {
-  const tabs: Array<[DetailTab, string]> = [
+  const list: Array<[DetailTab, string]> = [
     ['details', uiText('workspace:text_979a332955c8')],
     ['files', uiText('workspace:libraryTab')],
     ['computer', uiText('workspace:detailComputerTab')],
     ['members', uiText(group ? 'workspace:text_6e6d6ddbb7c1' : 'workspace:text_7a6335b379b9')],
   ];
+  const tabs = available ? list.filter(([id]) => available.includes(id)) : list;
   return (
     <div
       className="detail-tabs detail-navigation-tabs"

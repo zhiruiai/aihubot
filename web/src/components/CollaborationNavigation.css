@@ -1,0 +1,42 @@
+.sidebar-collaboration-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sidebar-collaboration-actions > .sidebar-shortcut {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.sidebar-collaboration-actions > .sidebar-contacts-compact {
+  width: 44px;
+  height: 44px;
+}
+.chat-header .icon-button.group-members-button {
+  width: auto;
+  min-width: 34px;
+  height: 34px;
+  padding-inline: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .group-members-button span {
+    display: none;
+  }
+}
+.collaboration-conversation {
+  color: var(--text);
+  text-decoration: none;
+}
+.collaboration-working {
+  color: var(--accent);
+}
+.collaboration-navigation-error {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

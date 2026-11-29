@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { clearSubmittedDraft, emptyComposer, makeSendAttempt, submissionKey } from '../../web/src/chatDrafts';
+import {
+  clearSubmittedDraft,
+  emptyComposer,
+  makeSendAttempt,
+  submissionKey,
+} from '../../web/src/chatDrafts';
 import { createPendingSubmissions } from '../../web/src/pendingSubmissions';
 import { encodeSpeechWav, SPEECH_RATE } from '../../web/src/speechAudio';
-import { loadVoiceMemo, messageVoiceMemo } from '../../web/src/voiceMemo';
+import {
+  loadVoiceMemo,
+  messageVoiceMemo,
+  VOICE_WAVEFORM_BARS,
+  voiceWaveform,
+} from '../../web/src/voiceMemo';
 import type { Message, WorkspaceFile } from '../../shared/types';
 
 const workspaceId = '11111111-1111-4111-8111-111111111111';
@@ -121,4 +131,21 @@ test('voice memo accepts only authorized canonical audio and retains transcript 
   await assert.rejects(load(), /scope/);
   await assert.rejects(load(1000, '/account'), /scope/);
   assert.equal(fetches, 4);
+});
+
+test('canonical recording waveform preserves the shape of the underlying PCM', async () => {
+  const segment = 80;
+  const samples = new Float32Array(VOICE_WAVEFORM_BARS * segment);
+  samples.fill(0.2, segment * 8, segment * 14);
+  samples.fill(-0.8, segment * 14, segment * 20);
+  const wav = new Uint8Array(await encodeSpeechWav(samples).arrayBuffer());
+  const values = voiceWaveform(wav)!;
+  assert.deepEqual(values, voiceWaveform(wav));
+  assert.equal(values.length, VOICE_WAVEFORM_BARS);
+  assert.equal(values[0], 0);
+  assert.ok(values[8] > 0 && values[8] < values[14]);
+  assert.equal(values[14], 1);
+  assert.equal(values[20], 0);
+  wav[22] = 2;
+  assert.equal(voiceWaveform(wav), undefined);
 });

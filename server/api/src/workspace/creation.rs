@@ -171,10 +171,16 @@ pub async fn post(
             crate::error::only_fields(&body, &["kind", "requestId", "profile", "starter"])?;
             grant.authorize_owner(&state).await?;
             let (agent, chat) = if let Some(starter) = body.get("starter") {
-                super::starter_bots::create_custom(&store, &mut tx, &body["profile"], starter)
-                    .await?
+                super::starter_bots::create_custom(
+                    &store,
+                    &mut tx,
+                    &body["profile"],
+                    starter,
+                    &grant.user_id,
+                )
+                .await?
             } else {
-                mutations::create_bot(&store, &mut tx, &body["profile"]).await?
+                mutations::create_bot(&store, &mut tx, &body["profile"], &grant.user_id).await?
             };
             ("bot", chat, vec![agent["id"].clone()])
         }

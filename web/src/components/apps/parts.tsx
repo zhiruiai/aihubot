@@ -1,6 +1,5 @@
 import { currentLanguage } from '../../i18n';
 import { uiText } from '../../i18n';
-import { ChevronRight } from 'lucide-react';
 import { type ReactNode } from 'react';
 import type { CustomAppProposalEntry } from '../../appProposalEntry';
 import type { ConnectedApp } from '../../../../shared/app-connections';
@@ -64,13 +63,15 @@ export function EnvironmentLink({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className="apps-environment-link" onClick={onClick}>
+    <button
+      type="button"
+      className="apps-environment-link"
+      onClick={onClick}
+      aria-description={text}
+      title={text}
+    >
       {icon}
-      <span>
-        <strong>{title}</strong>
-        <small>{text}</small>
-      </span>
-      <ChevronRight size={14} />
+      <span>{title}</span>
     </button>
   );
 }

@@ -214,16 +214,8 @@
   line-height: 1.7;
 }
 .account-initial {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: light-dark(#817258, var(--warning));
-  background: light-dark(#ebe7dc, var(--surface-hover));
-  font-size: 14px;
-  font-weight: 500;
+  --person-avatar-size: 35px;
+  --person-avatar-font-size: 13px;
 }
 .account-person {
   display: flex;

@@ -1,0 +1,188 @@
+.dialog-form.smart-team-editor {
+  gap: 10px;
+}
+.smart-team-basics {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px 14px;
+}
+.smart-team-basics > label {
+  min-width: 0;
+}
+.smart-team-collaboration {
+  border-block-end: 1px solid var(--border);
+}
+.smart-team-collaboration > summary,
+.smart-team-member-disclosure > summary {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.smart-team-collaboration > summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 6px 10px;
+}
+.smart-team-collaboration > summary > span {
+  display: grid;
+  gap: 3px;
+}
+.smart-team-collaboration strong,
+.smart-team-members-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+.smart-team-collaboration > summary > span > span,
+.smart-team-member-assignment {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.smart-team-collaboration > label {
+  margin: 4px 0 0;
+}
+.smart-team-collaboration p {
+  margin-block: 6px 10px;
+}
+.smart-team-members-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.smart-team-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--border);
+}
+.smart-team-member {
+  border-block-end: 1px solid var(--border);
+}
+.smart-team-member-disclosure > summary {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  padding: 9px 3px;
+}
+.smart-team-member-disclosure > summary:hover {
+  background: var(--surface-subtle);
+}
+.smart-team-member-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.smart-team-member-identity,
+.smart-team-member-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.smart-team-member-identity strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.smart-team-member-skills {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.smart-team-member-tags > .smart-team-member-lead,
+.smart-team-member-tags > [data-member-kind='create'] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.smart-team-collaboration > summary > svg,
+.smart-team-disclosure-arrow {
+  color: var(--text-muted);
+}
+.smart-team-collaboration[open] > summary > svg,
+.smart-team-member-disclosure[open] > summary > .smart-team-disclosure-arrow {
+  rotate: 180deg;
+}
+.smart-team-panel
+  :is(.smart-team-member-disclosure, .smart-team-collaboration, .smart-team-goal)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.smart-team-member-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  margin: 0 2px 10px 44px;
+  padding: 11px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+.smart-team-member-editor > label {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.smart-team-member-profile {
+  grid-column: 1 / -1;
+}
+.smart-team-member-profile > summary {
+  min-height: 38px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+}
+.smart-team-remove-member {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  min-height: 38px;
+  color: var(--text-secondary);
+}
+.smart-team-confirmation {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: -3px;
+  padding-block: 9px 6px;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+}
+.smart-team-confirmation p {
+  margin-block: 0 8px;
+}
+.smart-team-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .smart-team-basics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .smart-team-member-disclosure > summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .smart-team-member-tags {
+    grid-column: 2;
+  }
+  .smart-team-disclosure-arrow {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .smart-team-member-editor {
+    margin-inline-start: 0;
+  }
+  .smart-team-confirmation-actions > button {
+    min-height: 44px;
+  }
+}

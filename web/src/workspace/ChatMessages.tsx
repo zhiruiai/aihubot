@@ -60,6 +60,7 @@ export function ChatMessages({
   openConversation,
   sync,
   refresh,
+  setToast,
   openApps,
   openAppProposal,
   openComputer,
@@ -108,6 +109,7 @@ export function ChatMessages({
   | 'openConversation'
   | 'sync'
   | 'refresh'
+  | 'setToast'
   | 'openApps'
   | 'openAppProposal'
   | 'openComputer'
@@ -161,6 +163,7 @@ export function ChatMessages({
     sendScope,
     sync,
     refresh,
+    setToast,
     websiteUpdates: useWebsiteUpdates(data.messages, conversation?.id),
     modal,
     voice,

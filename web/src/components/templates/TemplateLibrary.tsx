@@ -1,5 +1,5 @@
 import { currentLanguage, uiText } from '../../i18n';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight, LibraryBig, RefreshCw, Search, UsersRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BotTemplate, BotTemplateSummary } from '../../../../shared/bot-templates';
 import { botTemplatePath } from '../../../../shared/bot-templates';
@@ -17,11 +17,30 @@ import type { CreationStarter } from '../../../../shared/creation-requests';
 import type { SystemBotId } from '../../../../shared/system-bots';
 import { systemBotReceipt, systemStarterIds } from '../../systemBots';
 import { SystemBotDirectory } from './SystemBotDirectory';
+
+const collectionEmptyStates = {
+  search: {
+    icon: Search,
+    title: 'workspace:templateCollectionNoMatches',
+    help: 'workspace:templateCollectionSearchHelp',
+  },
+  mine: {
+    icon: LibraryBig,
+    title: 'workspace:templateCollectionMineEmpty',
+    help: 'workspace:templateCollectionMineHelp',
+  },
+  gallery: {
+    icon: UsersRound,
+    title: 'workspace:templateCollectionPublishedEmpty',
+    help: undefined,
+  },
+} as const;
+
 export function TemplateLibrary(props: Common) {
   const [tab, setTab] = useState<'system' | 'starters' | 'teams' | 'gallery' | 'mine'>('system'),
     [gallery, setGallery] = useState<BotTemplateSummary[]>([]),
     [mine, setMine] = useState<BotTemplate[]>([]),
-    [query, setQuery] = useState(''),
+    [queries, setQueries] = useState({ gallery: '', mine: '' }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [starter, setStarter] = useState<{ profile: BotProfileDraft; origin?: CreationStarter }>();
@@ -79,11 +98,20 @@ export function TemplateLibrary(props: Common) {
       sequence.current++;
     };
   }, [tab, props.scope, props.owner]);
-  const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase());
+  const collection = tab === 'gallery' || (tab === 'mine' && props.owner);
+  const collectionTab = tab === 'mine' ? 'mine' : 'gallery';
+  const query = queries[collectionTab];
+  const search = query.trim().toLowerCase();
+  const emptyState = collectionEmptyStates[search ? 'search' : collectionTab];
+  const EmptyIcon = emptyState.icon;
+  const updateQuery = (value: string) =>
+    setQueries((previous) => ({ ...previous, [collectionTab]: value }));
+  const matches = (value: string) => value.toLowerCase().includes(search);
   const filteredMine = mine.filter((item) =>
     matches(`${item.blueprint.profile.name} ${item.blueprint.profile.role}`),
   );
   const filteredGallery = gallery.filter((item) => matches(`${item.name} ${item.role}`));
+  const resultCount = tab === 'mine' ? filteredMine.length : filteredGallery.length;
   function navigate(action: () => void) {
     if (locked || !props.scope.current(props.scope.ticket())) return;
     if (teamDirty) setLeave(() => action);
@@ -130,7 +158,7 @@ export function TemplateLibrary(props: Common) {
   return (
     <Dialog
       title={uiText('workspace:botGalleryTitle')}
-      className={`bot-template-dialog bot-gallery-frame${tab === 'starters' ? ' bot-gallery-dialog' : ''}`}
+      className={`bot-template-dialog bot-gallery-frame${tab === 'starters' ? ' bot-gallery-dialog' : collection ? ' bot-gallery-collection' : ''}`}
       scrollBody={tab !== 'starters'}
       onClose={() => navigate(props.onClose)}
     >
@@ -213,7 +241,7 @@ export function TemplateLibrary(props: Common) {
           </div>
         </div>
       )}
-      {tab === 'system' ? (
+      {tab === 'system' || (tab === 'mine' && !props.owner) ? (
         <SystemBotDirectory
           canOpen={props.owner && !!props.onSystemBotOpen}
           pending={opening}
@@ -255,112 +283,158 @@ export function TemplateLibrary(props: Common) {
           <TeamStarterPicker disabled={false} hideHeading />
         )
       ) : (
-        <>
-          <div className="template-toolbar">
-            <input
-              aria-label={uiText('common:text_7702a2649c1e')}
-              placeholder={uiText('common:text_d27bc73f3285')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+        <section
+          className="template-collection"
+          aria-label={uiText(
+            tab === 'mine' ? 'common:text_65e433b24dab' : 'workspace:starterPublished',
+          )}
+        >
+          <div className="template-collection-toolbar">
+            <label className="template-collection-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label={uiText('common:text_7702a2649c1e')}
+                placeholder={uiText('common:text_d27bc73f3285')}
+                value={query}
+                onChange={(event) => updateQuery(event.target.value)}
+              />
+            </label>
             <button
               type="button"
-              className="secondary-button"
+              className="icon-button template-collection-refresh"
               disabled={busy}
               onClick={() => void read()}
               aria-label={uiText('common:text_ac4b4541d328')}
+              title={uiText('common:text_ac4b4541d328')}
             >
-              <RefreshCw size={15} className={busy ? 'spin' : ''} />
+              <RefreshCw size={17} className={busy ? 'spin' : ''} aria-hidden="true" />
             </button>
           </div>
-          {error && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
-          {busy && <p className="field-help">{uiText('common:text_c500eb769b5c')}</p>}
-          <div className="template-library-list">
-            {tab === 'mine'
-              ? filteredMine.map((item) => (
-                  <button
-                    type="button"
-                    className="template-library-row"
-                    key={item.id}
-                    onClick={() => props.onManage(item.id)}
-                  >
-                    <BotTemplateAvatar
-                      workspaceId={props.workspaceId}
-                      userId={props.userId}
-                      blueprint={item.blueprint}
-                      avatarPath={item.avatarPath}
-                      size={38}
-                    />
-                    <span>
-                      <strong>{item.blueprint.profile.name}</strong>
-                      <small>
-                        {item.blueprint.profile.role} ·{' '}
-                        {item.publication
-                          ? item.publication.audience === 'public'
-                            ? uiText('common:text_cc0b0bca3d60')
-                            : uiText('common:text_4e66b24fd230')
-                          : uiText('common:text_98d5200f51fa')}
-                      </small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                ))
-              : filteredGallery.map((item) => (
-                  <a
-                    className="template-library-row"
-                    key={item.token}
-                    href={botTemplatePath(item.token)}
-                    onClick={(event) => {
-                      if (
-                        event.button !== 0 ||
-                        event.metaKey ||
-                        event.ctrlKey ||
-                        event.shiftKey ||
-                        event.altKey
-                      )
-                        return;
-                      event.preventDefault();
-                      const path = botTemplatePath(item.token);
-                      if (path && props.scope.current(props.scope.ticket()))
-                        props.onOpenPublic(path);
-                    }}
-                  >
-                    <BotTemplateAvatar
-                      summary={item}
-                      workspaceId={props.workspaceId}
-                      userId={props.userId}
-                      size={38}
-                    />
-                    <span>
-                      <strong>{item.name}</strong>
-                      <small>
-                        {item.role} · {item.skillCount}
-                        {uiText('common:text_6c0ee356d1c1')}
-                        {item.routineCount}
-                        {uiText('common:text_32d7a1d43d55')}{' '}
-                        {item.audience === 'team'
-                          ? uiText('common:text_c161962b0f5f')
-                          : uiText('common:text_7a73baf0ce9a')}
-                      </small>
-                    </span>
-                    <ChevronRight size={16} />
-                  </a>
-                ))}
+          <div className="template-collection-results" key={collectionTab}>
+            {error && (
+              <p className="error-text" role="alert">
+                {error}
+              </p>
+            )}
+            {busy && (
+              <p className="field-help" role="status">
+                {uiText('common:text_c500eb769b5c')}
+              </p>
+            )}
+            {resultCount > 0 ? (
+              <div className="template-library-list">
+                {tab === 'mine'
+                  ? filteredMine.map((item) => (
+                      <button
+                        type="button"
+                        className="template-library-row"
+                        key={item.id}
+                        onClick={() => props.onManage(item.id)}
+                      >
+                        <BotTemplateAvatar
+                          workspaceId={props.workspaceId}
+                          userId={props.userId}
+                          blueprint={item.blueprint}
+                          avatarPath={item.avatarPath}
+                          size={38}
+                        />
+                        <span className="template-library-identity">
+                          <strong>{item.blueprint.profile.name}</strong>
+                          <small>{item.blueprint.profile.role}</small>
+                        </span>
+                        <span className="template-library-meta">
+                          {item.publication
+                            ? item.publication.audience === 'public'
+                              ? uiText('common:text_cc0b0bca3d60')
+                              : uiText('common:text_4e66b24fd230')
+                            : uiText('common:text_98d5200f51fa')}
+                        </span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    ))
+                  : filteredGallery.map((item) => (
+                      <a
+                        className="template-library-row"
+                        key={item.token}
+                        href={botTemplatePath(item.token)}
+                        onClick={(event) => {
+                          if (
+                            event.button !== 0 ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey
+                          )
+                            return;
+                          event.preventDefault();
+                          const path = botTemplatePath(item.token);
+                          if (path && props.scope.current(props.scope.ticket()))
+                            props.onOpenPublic(path);
+                        }}
+                      >
+                        <BotTemplateAvatar
+                          summary={item}
+                          workspaceId={props.workspaceId}
+                          userId={props.userId}
+                          size={38}
+                        />
+                        <span className="template-library-identity">
+                          <strong>{item.name}</strong>
+                          <small>{item.role}</small>
+                        </span>
+                        <span className="template-library-meta">
+                          <span>
+                            {uiText(
+                              item.audience === 'team'
+                                ? 'common:text_c161962b0f5f'
+                                : 'common:text_7a73baf0ce9a',
+                            )}
+                          </span>
+                          <small>
+                            {uiText('workspace:templateCollectionStats', {
+                              skills: item.skillCount,
+                              routines: item.routineCount,
+                            })}
+                          </small>
+                        </span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </a>
+                    ))}
+              </div>
+            ) : (
+              !busy &&
+              !error && (
+                <div className="template-collection-empty">
+                  <div className="template-collection-empty-icon" aria-hidden="true">
+                    <EmptyIcon size={24} />
+                  </div>
+                  <h3>{uiText(emptyState.title)}</h3>
+                  {emptyState.help && <p>{uiText(emptyState.help)}</p>}
+                  {search ? (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => updateQuery('')}
+                    >
+                      {uiText('workspace:templateCollectionClearSearch')}
+                    </button>
+                  ) : (
+                    tab === 'gallery' && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => pickTab('starters')}
+                      >
+                        {uiText('workspace:templateCollectionBrowseOriginals')}
+                      </button>
+                    )
+                  )}
+                </div>
+              )
+            )}
           </div>
-          {!busy && (tab === 'mine' ? filteredMine : filteredGallery).length === 0 && (
-            <p className="field-help">
-              {query.trim()
-                ? uiText('common:text_700a7b2ee967')
-                : tab === 'mine'
-                  ? uiText('common:text_3ffd0a70f5df')
-                  : uiText('common:text_ed8634c9c3c9')}
-            </p>
-          )}
-        </>
+        </section>
       )}
     </Dialog>
   );

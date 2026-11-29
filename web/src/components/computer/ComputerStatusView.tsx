@@ -18,6 +18,7 @@ export function ComputerStatusView(model: ComputerDialogModel) {
     finish,
     panel,
     agent,
+    machine,
     computer,
     lifecycleUnknown,
     permissionBusy,
@@ -35,71 +36,73 @@ export function ComputerStatusView(model: ComputerDialogModel) {
   } = model;
   return (
     <>
-      <BotScreenPicker
-        agents={data.agents || []}
-        selected={agentId}
-        inventory={inventory}
-        disabled={busy || inputBusy || preparing || connectionPending !== null}
-        onSelect={(id) => {
-          if (id !== agentId) void finish(false, id);
-        }}
-      />
-      {panel === 'screen' && (
-        <section className="bot-screen-summary" aria-label={uiText('computer:text_e32ecc52b381')}>
-          <div>
-            <strong>
-              {agent
-                ? uiText('computer:text_60e92744fead', { value0: agent.name })
-                : uiText('computer:text_3d0cdfaab8a0')}
-            </strong>
-            <p>
-              {serviceText(
-                computer.botScreen?.shared
-                  ? computer.status
-                  : computer.botScreen?.reason || computer.status,
+      <div className="computer-screen-meta">
+        <BotScreenPicker
+          agents={data.agents || []}
+          selected={agentId}
+          inventory={inventory}
+          disabled={busy || inputBusy || preparing || connectionPending !== null}
+          onSelect={(id) => {
+            if (id !== agentId) void finish(false, id);
+          }}
+        />
+        {panel === 'screen' && (machine.connected || computer.connected) && (
+          <section className="bot-screen-summary" aria-label={uiText('computer:text_e32ecc52b381')}>
+            <div>
+              <strong>
+                {agent
+                  ? uiText('computer:text_60e92744fead', { value0: agent.name })
+                  : uiText('computer:text_3d0cdfaab8a0')}
+              </strong>
+              <p>
+                {serviceText(
+                  computer.botScreen?.shared
+                    ? computer.status
+                    : computer.botScreen?.reason || computer.status,
+                )}
+              </p>
+              {botTaskLabel(computer.botScreen) && (
+                <p role="status">{botTaskLabel(computer.botScreen)}</p>
               )}
-            </p>
-            {botTaskLabel(computer.botScreen) && (
-              <p role="status">{botTaskLabel(computer.botScreen)}</p>
+              <p>
+                {computer.surface === 'accessibility'
+                  ? uiText('computer:macAppsSurface')
+                  : computer.botScreen?.shared
+                    ? uiText(
+                        computer.surface === 'desktop'
+                          ? 'computer:shared_desktop_description'
+                          : computer.mode === 'local'
+                            ? 'computer:local_shared_browser'
+                            : 'computer:remote_shared_browser',
+                      )
+                    : uiText('computer:text_e01450c21d66')}
+              </p>
+            </div>
+            {canManage && agent && computer.botScreen?.status === 'unassigned' && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={
+                  busy ||
+                  inputBusy ||
+                  preparing ||
+                  lifecycleUnknown ||
+                  permissionBusy ||
+                  !inventory?.capacity.ready ||
+                  inventory.capacity.assigned >= inventory.capacity.configured
+                }
+                onClick={() => void prepareScreen()}
+              >
+                {preparing ? <Loader2 size={14} className="spin" /> : <Monitor size={14} />}
+                {uiText('computer:text_8b375e9047ff')}
+              </button>
             )}
-            <p>
-              {computer.surface === 'accessibility'
-                ? uiText('computer:macAppsSurface')
-                : computer.botScreen?.shared
-                  ? uiText(
-                      computer.surface === 'desktop'
-                        ? 'computer:shared_desktop_description'
-                        : computer.mode === 'local'
-                          ? 'computer:local_shared_browser'
-                          : 'computer:remote_shared_browser',
-                    )
-                  : uiText('computer:text_e01450c21d66')}
-            </p>
-          </div>
-          {canManage && agent && computer.botScreen?.status === 'unassigned' && (
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={
-                busy ||
-                inputBusy ||
-                preparing ||
-                lifecycleUnknown ||
-                permissionBusy ||
-                !inventory?.capacity.ready ||
-                inventory.capacity.assigned >= inventory.capacity.configured
-              }
-              onClick={() => void prepareScreen()}
-            >
-              {preparing ? <Loader2 size={14} className="spin" /> : <Monitor size={14} />}
-              {uiText('computer:text_8b375e9047ff')}
-            </button>
-          )}
-          {!canManage && computer.botScreen?.status === 'unassigned' && (
-            <p className="field-help">{uiText('computer:ask_owner_to_prepare')}</p>
-          )}
-        </section>
-      )}
+            {!canManage && computer.botScreen?.status === 'unassigned' && (
+              <p className="field-help">{uiText('computer:ask_owner_to_prepare')}</p>
+            )}
+          </section>
+        )}
+      </div>
       {panel === 'screen' && (
         <>
           {computer.botScreen?.status === 'unassigned' &&

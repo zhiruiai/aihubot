@@ -1,0 +1,48 @@
+.composer-emoji {
+  display: flex;
+  flex: none;
+}
+
+.composer .composer-emoji-trigger {
+  width: var(--composer-control-size);
+  height: var(--composer-control-size);
+}
+
+.composer-emoji-trigger[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.composer-emoji-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-end: 8px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  inline-size: min(272px, calc(100% - 16px));
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 14%);
+}
+
+.composer-emoji-panel button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.composer-emoji-panel button:is(:hover, :focus-visible) {
+  background: var(--surface-hover);
+}

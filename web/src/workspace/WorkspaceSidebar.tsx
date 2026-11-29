@@ -1,14 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NewChatPicker } from '../components/NewChatPicker';
 import { AppBrandMark } from '../components/AppBrandMark';
+import {
+  CollaborationActions,
+  CollaborationNavigationError,
+  useJoinedConversationRows,
+} from '../components/CollaborationNavigation';
+import {
+  ConversationSidebarFilters,
+  ConversationSidebarToggle,
+  useConversationSidebarCollapsed,
+  useConversationSidebarView,
+} from '../components/ConversationSidebarFilters';
 import { uiText } from '../i18n';
-import { searchShortcutLabel } from '../keyboardShortcuts';
-import { ChevronRight, LayoutGrid, Plus, Search, Settings, Zap } from 'lucide-react';
+import { ConversationSidebarSearch } from '../components/ConversationSidebarSearch';
+import { LayoutGrid, Plug, Plus, Search, Settings } from 'lucide-react';
 import { MobileBotShortcuts, MobileHomeHeader } from '../components/MobileHome';
 import { SidebarRosterList } from '../components/SidebarRoster';
+import { ConversationSidebarShortcuts } from '../components/SidebarRailMenu';
 import { IconButton } from '../components/UI';
 import { AccountMenu } from '../platform/AccountAccess';
+import { useOpenConversationRoute } from '../platform/conversationRoutes';
+import { workspacePath } from '../platform/platformApi';
+import { groupPath, type GroupAccess } from '../groupCollaboration';
+import type { Conversation } from '../../../shared/types';
+import type { RosterDialogRequest } from '../components/roster/types';
 import type { WorkspaceModel } from './types';
+
+type SidebarAction =
+  'new' | 'search' | 'gallery' | 'apps' | 'settings' | 'primary' | RosterDialogRequest;
 
 export function WorkspaceSidebar({
   mobileHome,
@@ -39,6 +59,10 @@ export function WorkspaceSidebar({
   sync,
   navigationScope,
   modal,
+  sharedGroup,
+  sharedWorking,
+  sharedUpdatedAt,
+  onOpenJoined,
 }: Pick<
   WorkspaceModel,
   | 'mobileHome'
@@ -69,11 +93,42 @@ export function WorkspaceSidebar({
   | 'sync'
   | 'navigationScope'
   | 'modal'
->) {
+> & {
+  sharedGroup?: GroupAccess;
+  sharedWorking?: boolean;
+  sharedUpdatedAt?: string;
+  onOpenJoined?: () => void;
+}) {
   const [picker, setPicker] = useState<{ scope: string; ticket: number }>();
+  const [pending, setPending] = useState<SidebarAction>();
+  const openRoute = useOpenConversationRoute();
+  const workspaceId = account?.workspace.id;
+  const sharedAddress = sharedGroup && groupPath(sharedGroup);
+  const accountUser = account?.session.user;
+  const collaborationUser = accountUser && !accountUser.localOnly ? accountUser.id : undefined;
+  const [view, setView] = useConversationSidebarView(accountUser?.id);
+  const [collapsed, setCollapsed] = useConversationSidebarCollapsed(accountUser?.id);
+  const query = mobileHome ? '' : search;
+  const localConversations = useMemo(
+    () =>
+      collaborationUser
+        ? data.conversations.filter((row) => !row.isHumanDirect)
+        : data.conversations,
+    [collaborationUser, data.conversations],
+  );
+  const rosterData = { ...data, conversations: localConversations };
+  const localConversationIds = useMemo(
+    () => new Set(localConversations.map(({ id }) => id)),
+    [localConversations],
+  );
+  const joined = useJoinedConversationRows(collaborationUser, query, {
+    workspaceId,
+    conversationIds: localConversationIds,
+    refreshKey: sharedAddress,
+  });
   const latest = useRef({ navigationScope, modal, sendScope });
   latest.current = { navigationScope, modal, sendScope };
-  useEffect(() => setPicker(undefined), [navigationScope, modal]);
+  useEffect(() => setPicker(undefined), [navigationScope, modal, sharedAddress]);
   function openPicker() {
     const ticket = sendScope.ticket();
     if (!modal && sendScope.current(ticket)) setPicker({ scope: navigationScope, ticket });
@@ -83,9 +138,65 @@ export function WorkspaceSidebar({
     latest.current.navigationScope === picker.scope &&
     !latest.current.modal &&
     latest.current.sendScope.current(picker.ticket);
+  function runAction(action: SidebarAction) {
+    if (typeof action !== 'string') openRoster(action);
+    else if (action === 'new') openPicker();
+    else if (action === 'search') openSearch('all');
+    else if (action === 'gallery') openTemplates({ kind: 'library' });
+    else if (action === 'apps') openApps();
+    else if (action === 'settings') openSettings();
+    else openPrimary();
+  }
+  function requestAction(action: SidebarAction) {
+    if (sharedGroup && workspaceId) {
+      setPending(action);
+      openRoute(workspacePath(workspaceId));
+    } else runAction(action);
+  }
+  useEffect(() => {
+    if (!pending || sharedGroup) return;
+    setPending(undefined);
+    runAction(pending);
+  }, [pending, sharedGroup]);
+  function openRow(target: Conversation) {
+    if (sharedGroup && workspaceId) {
+      openRoute(`${workspacePath(workspaceId)}?conversation=${encodeURIComponent(target.id)}`);
+    } else if (sendScope.current(sendScope.ticket())) openConversation(target);
+  }
+  const localSelected = sharedGroup
+    ? sharedGroup.workspaceId === workspaceId
+      ? sharedGroup.conversationId
+      : ''
+    : selected;
+  const joinedChats = joined.rows.map((row) =>
+    groupPath(row) === sharedAddress && sharedUpdatedAt
+      ? { ...row, updatedAt: sharedUpdatedAt }
+      : row,
+  );
+  const railItems = [
+    {
+      label: uiText('workspace:botGalleryTitle'),
+      icon: LayoutGrid,
+      action: () => requestAction('gallery'),
+    },
+    {
+      label: uiText('workspace:text_b1bea2878095'),
+      icon: Plug,
+      action: () => requestAction('apps'),
+    },
+    {
+      label: uiText('workspace:text_df3d58c7d84b'),
+      icon: Settings,
+      action: () => requestAction('settings'),
+    },
+  ];
   return (
     <>
-      <aside className="sidebar" aria-label={uiText('workspace:text_c980de330fcb')}>
+      <aside
+        className="sidebar conversation-sidebar workspace-sidebar"
+        aria-label={uiText('workspace:text_c980de330fcb')}
+        data-sidebar-collapsed={collapsed}
+      >
         {mobileHome && (
           <MobileHomeHeader
             accountMenu={
@@ -93,103 +204,125 @@ export function WorkspaceSidebar({
                 <AccountMenu
                   session={account.session}
                   activeWorkspaceId={account.workspace.id}
-                  onSettings={() => openSettings()}
-                  onApps={() => openApps()}
+                  onSettings={() => requestAction('settings')}
+                  onApps={() => requestAction('apps')}
                 />
+              ) : undefined
+            }
+            collaborationAction={
+              collaborationUser ? (
+                <CollaborationActions key={collaborationUser} userId={collaborationUser} compact />
               ) : undefined
             }
             online={online}
             connectionLabel={online ? undefined : connectionLabel}
             onRetry={refresh}
             canCreateBot={canManage}
-            onSettings={() => openSettings()}
-            onApps={() => openApps()}
-            onSearch={() => openSearch('all')}
-            onCreate={openPicker}
+            onSettings={() => requestAction('settings')}
+            onApps={() => requestAction('apps')}
+            onSearch={() => requestAction('search')}
+            onCreate={() => requestAction('new')}
             createLabel={uiText('workspace:newChatTitle')}
           />
         )}
         <div className="sidebar-toolbar">
-          <span className="app-wordmark">
-            <AppBrandMark size={30} />
-            aihubot
+          <span className="app-wordmark" title="aihubot">
+            <AppBrandMark size={26} />
+            <span className="sidebar-brand-name">aihubot</span>
           </span>
           <div className="toolbar-actions">
             <IconButton
               label={uiText('workspace:text_feb95554de09')}
-              onClick={() => openSearch('all')}
+              onClick={() => requestAction('search')}
             >
               <Search size={17} />
             </IconButton>
-            <IconButton label={uiText('workspace:newChatTitle')} onClick={openPicker}>
-              <Plus size={20} />
+            <IconButton
+              label={uiText('workspace:newChatTitle')}
+              onClick={() => requestAction('new')}
+            >
+              <Plus size={17} />
             </IconButton>
+            <ConversationSidebarToggle collapsed={collapsed} onChange={setCollapsed} />
           </div>
         </div>
-        <label className="search-box">
-          <Search size={14} />
-          <input
-            id="conversation-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={uiText('workspace:text_0db24603a35b')}
-          />
-          <kbd>{searchShortcutLabel()}</kbd>
-        </label>
+        <ConversationSidebarSearch value={search} onChange={setSearch} />
+        <ConversationSidebarFilters value={view} onChange={setView} />
         <div className="conversation-list">
-          {mobileHome && (
+          {mobileHome && view === 'bots' && (
             <MobileBotShortcuts
               agents={data.agents}
-              conversations={sidebar.visible}
+              conversations={sidebar.visible.filter((row) => !row.isHumanDirect)}
               sidebarRoster={data.sidebarRoster}
-              selectedId={selected}
+              selectedId={localSelected}
               primaryConversationId={primary?.id}
               isWorking={conversationWorking}
-              onOpen={(target) => {
-                if (sendScope.current(sendScope.ticket())) openConversation(target);
-              }}
+              onOpen={openRow}
             />
           )}
           <SidebarRosterList
-            data={data}
-            query={search}
+            data={rosterData}
+            query={query}
             mobile={mobileHome}
-            selected={selected}
+            view={view}
+            joinedChats={view === 'bots' ? [] : joinedChats}
+            joinedChatsLoaded={view === 'bots' || (joined.loaded && !joined.failed)}
+            joinedSelected={sharedAddress}
+            joinedWorking={sharedWorking}
+            onOpenJoined={onOpenJoined}
+            selected={localSelected}
             now={clockNow}
-            roster={roster}
-            onOpen={(target) => {
-              if (sendScope.current(sendScope.ticket())) openConversation(target);
-            }}
+            roster={sharedGroup ? { ...roster, busy: true } : roster}
+            onOpen={openRow}
             working={conversationWorking}
-            onDialog={openRoster}
-            onPrimary={openPrimary}
+            onDialog={requestAction}
+            onPrimary={() => requestAction('primary')}
             onNotice={setToast}
           />
+          {view !== 'bots' && joined.failed && (
+            <CollaborationNavigationError onRetry={joined.retry} />
+          )}
         </div>
         <div className="sidebar-bottom">
-          <button
-            type="button"
-            className="connect-apps sidebar-bot-gallery"
-            onClick={() => openTemplates({ kind: 'library' })}
-          >
-            <span className="apps-icon">
-              <LayoutGrid size={14} aria-hidden="true" />
-            </span>
-            <span>{uiText('workspace:botGalleryTitle')}</span>
-          </button>
-          <button className="connect-apps" onClick={() => openApps()}>
-            <span className="apps-icon">
-              <Zap size={14} />
-            </span>
-            <span>{uiText('workspace:text_b1bea2878095')}</span>
-            <ChevronRight size={14} aria-hidden="true" />
-          </button>
-          <div className="profile-row">
+          <div className="sidebar-shortcuts">
+            {collaborationUser && !mobileHome ? (
+              <CollaborationActions
+                key={collaborationUser}
+                userId={collaborationUser}
+                railItems={railItems}
+              />
+            ) : (
+              <ConversationSidebarShortcuts items={railItems} />
+            )}
+            <button
+              type="button"
+              className="sidebar-shortcut"
+              aria-label={uiText('workspace:botGalleryTitle')}
+              title={uiText('workspace:botGalleryTitle')}
+              onClick={() => requestAction('gallery')}
+            >
+              <LayoutGrid size={17} aria-hidden="true" />
+              <span>{uiText('workspace:botGalleryTitle')}</span>
+            </button>
+            <button
+              type="button"
+              className="sidebar-shortcut"
+              aria-label={uiText('workspace:text_b1bea2878095')}
+              title={uiText('workspace:text_b1bea2878095')}
+              onClick={() => requestAction('apps')}
+            >
+              <Plug size={17} aria-hidden="true" />
+              <span>{uiText('workspace:text_b1bea2878095')}</span>
+            </button>
+          </div>
+          <div className="sidebar-profile">
             {account ? (
               <AccountMenu session={account.session} activeWorkspaceId={account.workspace.id} />
             ) : (
-              <button className="profile-button" onClick={() => openSettings()}>
-                <span className="user-avatar">H</span>
+              <button type="button" className="profile-button" onClick={() => openSettings()}>
+                <span className="user-avatar" aria-hidden="true">
+                  H
+                </span>
                 <span>
                   {uiText('workspace:text_e30e9ba009e8')}
                   <small>
@@ -204,10 +337,11 @@ export function WorkspaceSidebar({
               </button>
             )}
             <IconButton
+              className="sidebar-settings"
               label={uiText('workspace:text_df3d58c7d84b')}
-              onClick={() => openSettings()}
+              onClick={() => requestAction('settings')}
             >
-              <Settings size={17} />
+              <Settings size={17} aria-hidden="true" />
             </IconButton>
           </div>
         </div>
@@ -215,7 +349,7 @@ export function WorkspaceSidebar({
       {pickerCurrent() && (
         <NewChatPicker
           key={navigationScope}
-          data={data}
+          data={rosterData}
           canCreateBot={canManage}
           isCurrent={pickerCurrent}
           onClose={() => setPicker(undefined)}

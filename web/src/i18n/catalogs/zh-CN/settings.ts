@@ -31,6 +31,7 @@ export default {
   botSkillsScope: '{{name}} 的技能',
   skillSearch: '搜索技能',
   skillSearchEmpty: '当前分类下没有匹配的技能。',
+  skillCount: '{{count}} 项技能',
   skillPage: '{{page}} / {{pages}} · {{count}} 项技能',
   skillPreviousPage: '上一页技能',
   skillNextPage: '下一页技能',

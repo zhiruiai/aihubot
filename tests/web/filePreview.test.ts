@@ -443,7 +443,10 @@ test('Markdown dialog recovers from a failed read, defaults to rendered, and swi
   assert.equal(ui.copy.includes('NO_PRIVATE_ERROR'), false);
   ui.button('重新加载').props.onClick();
   await ui.flush();
-  const tabs = () => all(ui.tree, (node) => node.props?.role === 'tab');
+  const tabs = () => {
+    const dialog = all(ui.tree, (node) => node.type?.name === 'Dialog')[0];
+    return all(dialog.props.headerActions, (node) => node.props?.role === 'tab');
+  };
   const source = () => all(ui.tree, (node) => node.type === 'pre');
   const formatted = () => all(ui.tree, (node) => node.type?.name === 'FormattedFilePreview');
   assert.equal(tabs()[0].props['aria-selected'], true);

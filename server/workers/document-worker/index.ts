@@ -15,20 +15,33 @@ try {
   if (!request || typeof request !== 'object' || Array.isArray(request))
     throw new Error('附件请求无效。');
   const value = request as Record<string, unknown>;
-  if (
-    Object.keys(value).some((key) => !['version', 'name', 'data'].includes(key)) ||
-    value.version !== 1 ||
-    typeof value.name !== 'string' ||
-    typeof value.data !== 'string' ||
-    value.data.length % 4 !== 0
-  )
-    throw new Error('附件请求无效。');
-  const bytes = Buffer.from(value.data, 'base64');
-  if (bytes.toString('base64') !== value.data) throw new Error('附件请求无效。');
-  const result = await parseAuthorizedBytes(value.name, bytes);
-  const output = JSON.stringify({ version: 1, ok: true, result });
-  if (Buffer.byteLength(output) > 12 * 1024 * 1024) throw new Error('附件结果超过限制。');
-  process.stdout.write(output + '\n');
+  if (value.version === 1 && value.kind === 'render_docx') {
+    const { renderWord } = await import('./render-docx.ts');
+    const bytes = await renderWord(value);
+    if (bytes.length > 4 * 1024 * 1024) throw new Error('Word 文件超过限制。');
+    process.stdout.write(
+      JSON.stringify({
+        version: 1,
+        ok: true,
+        result: { kind: 'docx', data: bytes.toString('base64') },
+      }) + '\n',
+    );
+  } else {
+    if (
+      Object.keys(value).some((key) => !['version', 'name', 'data'].includes(key)) ||
+      value.version !== 1 ||
+      typeof value.name !== 'string' ||
+      typeof value.data !== 'string' ||
+      value.data.length % 4 !== 0
+    )
+      throw new Error('附件请求无效。');
+    const bytes = Buffer.from(value.data, 'base64');
+    if (bytes.toString('base64') !== value.data) throw new Error('附件请求无效。');
+    const result = await parseAuthorizedBytes(value.name, bytes);
+    const output = JSON.stringify({ version: 1, ok: true, result });
+    if (Buffer.byteLength(output) > 12 * 1024 * 1024) throw new Error('附件结果超过限制。');
+    process.stdout.write(output + '\n');
+  }
 } catch {
   process.stdout.write(
     JSON.stringify({

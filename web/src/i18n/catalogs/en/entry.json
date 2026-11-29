@@ -1,5 +1,6 @@
 {
   "account": {
+    "entryCaption": "A shared workspace for people and Bots.",
     "text_064d941a717a": "Set up platform administration",
     "text_067c41b9878d": "Create operator account",
     "text_0aa78a3dfb7a": "Create an aihubot account",
@@ -18,7 +19,6 @@
     "text_2cd0f3be8738": "Cancel",
     "text_2db365459643": "Request failed ({{value0}})",
     "text_2e6bfec616ad": "Team members",
-    "text_3059fd27213d": "Sign in to continue working with your team.",
     "text_36eb63db9a4f": "Continue to the Bot template",
     "text_3a3912b23eeb": "Owner",
     "text_3d177ed85368": "Continue app authorization",

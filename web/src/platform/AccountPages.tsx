@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AccountAuthResult, AccountSession } from '../../../shared/platform';
 import { WorkspaceChooser } from './AccountAccess';
 import './Platform.css';
-import { AccountShell } from './account/AccountShell';
+import { AccountEntry } from './account/AccountEntry';
 import { accountEntryPath, platformApi, safeAccountNext, workspacePath } from './platformApi';
 export { AccountShell } from './account/AccountShell';
 export function AccountPage({
@@ -53,7 +53,7 @@ export function AccountPage({
   }, []);
   const register = mode === 'register';
   return (
-    <AccountShell
+    <AccountEntry
       title={
         session?.authenticated
           ? uiText('account:text_bdf39358a4d0')
@@ -66,7 +66,7 @@ export function AccountPage({
           ? uiText('account:text_e503ceba6627')
           : register
             ? uiText('account:text_f54915e982b8')
-            : uiText('account:text_3059fd27213d')
+            : undefined
       }
     >
       {checking ? (
@@ -140,6 +140,7 @@ export function AccountPage({
             {register && (
               <div
                 className="platform-kind-picker"
+                role="group"
                 aria-label={uiText('account:text_ac5ec1acb8e3')}
               >
                 <button
@@ -238,8 +239,7 @@ export function AccountPage({
                 {error}
               </p>
             )}
-            <button className="primary-button platform-full-button" disabled={busy}>
-              {busy ? <Loader2 className="spin" size={16} /> : <ArrowRight size={16} />}
+            <button type="submit" className="primary-button platform-full-button" disabled={busy}>
               {busy
                 ? uiText('account:text_26ef00b7d061')
                 : register
@@ -247,6 +247,11 @@ export function AccountPage({
                     ? uiText('account:text_a8723037dd60')
                     : uiText('account:text_be277b0dcbbc')
                   : uiText('account:text_1e2df9c3075a')}
+              {busy ? (
+                <Loader2 aria-hidden="true" className="spin" size={16} />
+              ) : (
+                <ArrowRight aria-hidden="true" size={16} />
+              )}
             </button>
           </form>
           <p className="platform-auth-switch">
@@ -257,6 +262,6 @@ export function AccountPage({
           </p>
         </>
       )}
-    </AccountShell>
+    </AccountEntry>
   );
 }

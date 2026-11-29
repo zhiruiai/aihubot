@@ -1,5 +1,6 @@
 {
   "account": {
+    "entryCaption": "同事与 Bot，共用一个工作空间。",
     "text_064d941a717a": "初始化平台运营账号",
     "text_067c41b9878d": "创建运营账号",
     "text_0aa78a3dfb7a": "创建 aihubot 账号",
@@ -18,7 +19,6 @@
     "text_2cd0f3be8738": "取消",
     "text_2db365459643": "请求失败（{{value0}}）",
     "text_2e6bfec616ad": "团队成员",
-    "text_3059fd27213d": "登录后继续与同事协作。",
     "text_36eb63db9a4f": "继续查看 Bot 模板",
     "text_3a3912b23eeb": "拥有者",
     "text_3d177ed85368": "继续应用授权",

@@ -11,6 +11,37 @@ import { clientEnvironment } from '../../../scripts/run-client.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
+async function verifyInterfaceFont(setup, selectors) {
+  const status = await setup.evaluate(async () => {
+    const faces = await globalThis.document.fonts.ready;
+    return [...faces].find((face) => face.family === 'Alimama FangYuanTi VF')?.status;
+  });
+  assert.equal(status, 'loaded', 'The bundled interface font must finish loading');
+  const session = await setup.context().newCDPSession(setup);
+  try {
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const { root } = await session.send('DOM.getDocument');
+    for (const selector of selectors) {
+      const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+      const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
+      assert.ok(
+        fonts.length &&
+          fonts.every(
+            (font) =>
+              font.isCustomFont &&
+              font.glyphCount > 0 &&
+              (font.familyName === 'Alimama FangYuanTi VF' ||
+                font.postScriptName.startsWith('AlimamaFangYuanTiVF')),
+          ),
+        `${selector} rendered with ${JSON.stringify(fonts)}`,
+      );
+    }
+  } finally {
+    await session.detach();
+  }
+}
+
 async function captureClientArea(setup, destination) {
   const png = await setup.screenshot({ path: destination, animations: 'disabled' });
   const { channels } = await sharp(png).removeAlpha().stats();
@@ -153,6 +184,7 @@ export async function verifyWindowStartup(
       assert.equal(title, languageCatalog.translate(locale, 'windowTitle'));
       assert.equal(await setup.locator('.window-caption').isVisible(), hasCaption);
       if (hasCaption) assert.equal(await setup.locator('.window-caption').textContent(), title);
+      await verifyInterfaceFont(setup, hasCaption ? ['h1', '.window-caption'] : ['h1']);
     }
     if (hasCaption) {
       assert.ok(

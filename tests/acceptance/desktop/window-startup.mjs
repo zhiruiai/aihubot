@@ -14,11 +14,15 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 
 async function captureFixtureWindow(application, destination) {
   if (process.platform === 'linux') {
-    // Xvfb has no desktop portal. Read this client window directly from X11.
+    // Read the selected window's composited pixels. The X11 parent alone
+    // contains only the background; Chromium paints in child windows.
     const xid = await application.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readUInt32LE(),
     );
-    execFileSync('import', ['-silent', '-window', String(xid), destination], { timeout: 10_000 });
+    execFileSync('import', ['-silent', '-screen', '-window', String(xid), destination], {
+      timeout: 10_000,
+    });
+    await verifyCapture(destination);
     return;
   }
   const png = await application.evaluate(async ({ BrowserWindow, desktopCapturer, screen }) => {
@@ -37,6 +41,12 @@ async function captureFixtureWindow(application, destination) {
     return image.toPNG().toString('base64');
   });
   await writeFile(destination, Buffer.from(png, 'base64'));
+  await verifyCapture(destination);
+}
+
+async function verifyCapture(destination) {
+  const { channels } = await sharp(destination).removeAlpha().stats();
+  assert.ok(channels.some(({ stdev }) => stdev > 10), 'The native window capture was blank');
 }
 
 async function verifyCaptionColors(application, setup) {

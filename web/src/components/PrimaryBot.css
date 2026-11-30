@@ -51,90 +51,138 @@
 .primary-intro-actions button {
   min-height: 44px;
 }
+.modal.primary-bot-dialog {
+  width: min(540px, 100%);
+  padding: 18px 20px 14px;
+}
+.primary-bot-dialog > .modal-header {
+  align-items: center;
+  margin-bottom: 14px;
+}
 .primary-bot-dialog .segmented {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+}
+.primary-bot-dialog .segmented > button {
+  min-height: 34px;
+}
+.primary-bot-dialog .dialog-form {
+  gap: 12px;
 }
 .primary-bot-choices {
   display: grid;
-  gap: 8px;
-  max-height: 270px;
-  overflow-y: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 4px;
 }
 .primary-bot-choice {
-  min-height: 60px;
   display: flex;
-  gap: 12px;
   align-items: center;
-  text-align: left;
-  border: 1px solid light-dark(#e9e2ee, var(--border));
-  border-radius: 10px;
-  background: light-dark(#fcfafd, var(--surface));
-  color: light-dark(#786985, var(--text-secondary));
-  padding: 10px 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 8px;
+  gap: 8px;
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+}
+.primary-bot-choice:hover {
+  background: var(--surface-subtle);
 }
 .primary-bot-choice.chosen {
-  border-color: light-dark(#bba0d1, var(--border-strong));
-  background: light-dark(#f8f2fb, var(--surface-subtle));
+  background: var(--accent-soft);
+  color: var(--accent);
 }
-.primary-bot-choice > span {
+.primary-bot-choice > span:not(.avatar) {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.primary-bot-choice strong,
+.primary-bot-choice small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .primary-bot-choice strong {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 550;
 }
 .primary-bot-choice small {
-  display: block;
-  color: light-dark(#968a9f, var(--text-muted));
-  margin-top: 5px;
+  color: var(--text-secondary);
   font-size: 12px;
 }
+.primary-bot-choice > svg {
+  flex: none;
+}
 .primary-checkin {
-  padding: 16px;
-  margin-top: 20px;
-  border: 1px solid light-dark(#e9e2ee, var(--border));
-  border-radius: 10px;
-  background: light-dark(#fcfafd, var(--surface));
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
 }
 .primary-checkin .check-option {
+  min-height: 36px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-height: 44px;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
 }
 .primary-checkin .check-option input {
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
   flex: none;
+  margin: 0;
+  accent-color: var(--accent);
 }
 .primary-checkin small {
   display: block;
-  color: light-dark(#968a9f, var(--text-muted));
-  margin-top: 5px;
-  line-height: 1.6;
+  color: var(--text-muted);
   font-weight: normal;
 }
-.primary-checkin input[type='time'] {
-  max-width: 160px;
-  min-height: 44px;
+.primary-checkin-time {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.65fr) minmax(0, 1.35fr);
+  gap: 12px;
+  margin-top: 8px;
 }
-.primary-bot-dialog .dialog-actions {
-  flex-wrap: wrap;
+.primary-checkin-time input,
+.primary-checkin-time select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
 }
-.primary-clear {
-  border-top: 1px solid light-dark(#e9e2ee, var(--border));
-  margin-top: 18px;
-  padding-top: 10px;
+.primary-bot-dialog > .modal-footer .dialog-actions {
+  align-items: center;
+  gap: 8px;
 }
-.primary-clear > button {
-  background: none;
-  border: 0;
-  color: light-dark(#97899f, var(--text-muted));
-  min-height: 44px;
-  padding: 8px 0;
+.primary-bot-dialog > .modal-footer button {
+  min-height: 36px;
+}
+.primary-bot-dialog .primary-clear {
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding-inline: 0 4px;
+}
+.primary-confirm strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.primary-confirm p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 420px) {
+  .modal.primary-bot-dialog {
+    padding-inline: 14px;
+  }
+  .primary-bot-dialog .primary-clear {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
 .primary-bot-unavailable {
   font-size: 13px;

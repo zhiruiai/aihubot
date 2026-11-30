@@ -13,12 +13,6 @@ const GroupSettingsDialog = lazy(() =>
     default: GroupSettingsDialog,
   })),
 );
-const PrimaryBotDialog = lazy(() =>
-  import('../components/PrimaryBotDialog').then(({ PrimaryBotDialog }) => ({
-    default: PrimaryBotDialog,
-  })),
-);
-
 export function WorkspacePeopleDialogs({
   modal,
   rosterDialog,
@@ -46,8 +40,6 @@ export function WorkspacePeopleDialogs({
   acceptConfirmedTeam,
   attempts,
   submitAttempt,
-  personalSpace,
-  primaryMode,
   openTemplates,
 }: Pick<
   WorkspaceModel,
@@ -77,8 +69,6 @@ export function WorkspacePeopleDialogs({
   | 'acceptConfirmedTeam'
   | 'attempts'
   | 'submitAttempt'
-  | 'personalSpace'
-  | 'primaryMode'
   | 'openTemplates'
 >) {
   return (
@@ -198,59 +188,6 @@ export function WorkspacePeopleDialogs({
               attempts.current.set(target, attempt);
               void submitAttempt(attempt);
             }
-          }}
-        />
-      )}
-      {modal === 'primary' && (
-        <PrimaryBotDialog
-          key={navigationScope}
-          state={data.primaryBot}
-          defaultTimeZone={data.workspaceTimeZone?.timeZone}
-          checkInStatus={data.primaryCheckIn}
-          agents={data.agents}
-          workspaceId={account?.workspace.id || currentWorkspaceId()}
-          userId={currentUserId}
-          team={account?.workspace.kind === 'team'}
-          personalHref={personalSpace ? `/w/${personalSpace.id}` : account ? '/account' : undefined}
-          initialMode={primaryMode}
-          onClose={() => setModal(null)}
-          onSaved={(state, confirmed) => {
-            sync.written();
-            setData((previous) =>
-              previous
-                ? {
-                    ...previous,
-                    primaryBot: state,
-                    primaryCheckIn: undefined,
-                    ...(confirmed
-                      ? {
-                          agents: [
-                            ...previous.agents.filter((item) => item.id !== confirmed.agent.id),
-                            confirmed.agent,
-                          ],
-                          conversations: [
-                            ...previous.conversations.filter(
-                              (item) => item.id !== confirmed.conversation.id,
-                            ),
-                            confirmed.conversation,
-                          ],
-                        }
-                      : {}),
-                  }
-                : previous,
-            );
-            if (confirmed) {
-              selectedRef.current = confirmed.conversation.id;
-              setSelected(confirmed.conversation.id);
-              showChat(confirmed.conversation.id);
-            }
-            setModal(null);
-            setToast(
-              state.agentId
-                ? uiText('workspace:text_43d2a419cf60')
-                : uiText('workspace:text_a3521172883c'),
-            );
-            void refresh();
           }}
         />
       )}

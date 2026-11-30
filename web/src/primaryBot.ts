@@ -66,6 +66,28 @@ export function confirmedPrimary(
   if (!conversation || !agent) throw new Error(uiText('bots:text_24f256656385'));
   return { agent, conversation };
 }
+export function withPrimaryBot(
+  previous: Bootstrap | null,
+  state: PrimaryBotState,
+  confirmed?: ReturnType<typeof confirmedPrimary>,
+): Bootstrap | null {
+  if (!previous) return previous;
+  return {
+    ...previous,
+    primaryBot: state,
+    primaryCheckIn: undefined,
+    ...(confirmed && {
+      agents: [
+        ...previous.agents.filter((item) => item.id !== confirmed.agent.id),
+        confirmed.agent,
+      ],
+      conversations: [
+        ...previous.conversations.filter((item) => item.id !== confirmed.conversation.id),
+        confirmed.conversation,
+      ],
+    }),
+  };
+}
 export function createPrimaryBotScope(
   options: PrimaryBotIdentity & {
     identity: () => PrimaryBotIdentity;

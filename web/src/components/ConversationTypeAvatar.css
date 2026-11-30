@@ -66,6 +66,7 @@
 
 .conversation-member-pair > span {
   display: grid;
+  grid-template: 100% / 100%;
   position: absolute;
   place-items: center;
   width: 65%;
@@ -79,6 +80,32 @@
 
 .conversation-member-front {
   inset: auto 0 0 auto;
+}
+
+/* The portrait yields a small transparent crescent to the outlined Bot, including on selected rows. */
+.conversation-member-pair[data-mixed] .conversation-member-back {
+  top: 3%;
+  width: 71%;
+  height: 71%;
+  mask-image: radial-gradient(circle at 103% 94%, transparent 25%, black 27%);
+}
+
+.conversation-member-pair[data-mixed] .conversation-member-front {
+  bottom: 3%;
+  width: 54%;
+  height: 54%;
+}
+
+.conversation-member-front .avatar > svg > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.conversation-member-front .avatar [data-avatar-expression] {
+  fill: currentColor;
+  transform: translate(-14%, 12%);
 }
 
 .conversation-member-front > .avatar {

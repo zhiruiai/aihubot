@@ -1,3 +1,4 @@
+import type { PrimaryBotState } from '../../../../shared/primary-bot';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
@@ -6,7 +7,7 @@ const origin = 'https://viewport.example.test';
 const workspaceId = '11111111-1111-4111-8111-111111111111';
 let bundle: Promise<{ script: string; style: string }> | undefined;
 
-export async function workspaceViewportFixture(page: Page) {
+export async function workspaceViewportFixture(page: Page, primaryBot?: PrimaryBotState) {
   bundle ??= build({
     stdin: {
       contents: `
@@ -43,6 +44,7 @@ export async function workspaceViewportFixture(page: Page) {
   const snapshot = {
     sync: { epoch: 'fixture', revision: 0 },
     agents: [bot],
+    primaryBot,
     conversations: Array.from({ length: 24 }, (_, i) => ({
       id: 'chat-' + i,
       title: bot.name + ' ' + i,
@@ -128,6 +130,8 @@ export async function workspaceViewportFixture(page: Page) {
         },
       });
     }
+    if (primaryBot && url.pathname === '/api/workspaces/' + workspaceId + '/primary-bot')
+      return route.fulfill({ json: primaryBot });
     if (url.pathname.endsWith('/bootstrap')) return route.fulfill({ json: snapshot });
     if (url.pathname.endsWith('/group-memberships'))
       return route.fulfill({

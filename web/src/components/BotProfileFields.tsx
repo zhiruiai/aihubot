@@ -10,6 +10,7 @@ export function BotProfileFields({
   disabled = false,
   section = 'all',
   workspaceId,
+  locationWorkspace,
   userId,
   onAvatarActivity,
   onAvatarChange,
@@ -21,6 +22,7 @@ export function BotProfileFields({
   disabled?: boolean;
   section?: 'profile' | 'instructions' | 'all';
   workspaceId?: string;
+  locationWorkspace?: () => string | undefined;
   userId?: string;
   onAvatarActivity?: (activity: AvatarEditActivity) => void;
   onAvatarChange?: (patch: Partial<BotProfileDraft>) => void;
@@ -30,6 +32,7 @@ export function BotProfileFields({
   const avatar = (
     <AvatarPicker
       draft={draft}
+      locationWorkspace={locationWorkspace}
       disabled={disabled}
       workspaceId={workspaceId}
       userId={userId}

@@ -2,6 +2,15 @@
 export function settingsLayoutResponse(path: string, workspaceId: string): unknown {
   const prefix = `/api/workspaces/${workspaceId}`;
   const scope = { workspaceId, userId: 'synthetic-owner' };
+  if (path === `${prefix}/primary-bot`)
+    return {
+      available: true,
+      revision: 'synthetic-primary',
+      agentId: null,
+      conversationId: null,
+      checkIn: { enabled: true, time: '09:00', timeZone: 'UTC' },
+    };
+  if (path === `${prefix}/model-profiles`) return { profiles: [] };
   if (path === `${prefix}/workspace-time-zone`)
     return { revision: 'synthetic-time-zone', timeZone: 'UTC' };
   if (path === `${prefix}/memory-imports`)

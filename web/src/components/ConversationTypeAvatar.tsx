@@ -44,6 +44,7 @@ export function ConversationTypeAvatar({
       <span
         className="conversation-type-avatar conversation-member-pair"
         data-kind={kind}
+        data-mixed={avatarBot ? '' : undefined}
         aria-hidden="true"
       >
         <span className="conversation-member-back">
@@ -52,8 +53,9 @@ export function ConversationTypeAvatar({
         <span className="conversation-member-front">
           {avatarBot ? (
             <Avatar
-              agent={{ color: avatarBot.color, avatar: avatarBot.avatar }}
-              size={24}
+              agent={{ avatar: avatarBot.avatar }}
+              groupMark
+              size={32}
               motion={motion}
               sustain={sustain}
             />

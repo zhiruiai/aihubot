@@ -125,14 +125,16 @@ export function copy(node: any): string {
   if (node == null || typeof node === 'boolean') return '';
   if (Array.isArray(node)) return node.map(copy).join('');
   if (typeof node === 'string' || typeof node === 'number') return String(node);
-  return copy(node.props?.children);
+  return copy(node.props?.children) + copy(node.props?.footer);
 }
 
 export function all(node: any, match: (node: any) => boolean): any[] {
   if (!node || typeof node !== 'object') return [];
   if (Array.isArray(node)) return node.flatMap((child) => all(child, match));
   const children =
-    node.type?.name === 'BotProfileFields' ? node.type(node.props) : node.props?.children;
+    node.type?.name === 'BotProfileFields'
+      ? node.type(node.props)
+      : [node.props?.children, node.props?.footer];
   return [...(match(node) ? [node] : []), ...all(children, match)];
 }
 

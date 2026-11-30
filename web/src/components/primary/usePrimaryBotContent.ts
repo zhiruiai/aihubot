@@ -8,7 +8,6 @@ import { ApiError } from '../../api';
 import { useAvatarEdits } from '../../avatarImages';
 import { botProfileDraft, botProfileProblem } from '../../botProfiles';
 import { confirmedPrimary, createPrimaryBotScope } from '../../primaryBot';
-import '../PrimaryBot.css';
 import { PrimaryBotMode, Props } from './parts';
 export function usePrimaryBotContent(props: Props) {
   const avatarEdits = useAvatarEdits();
@@ -40,12 +39,12 @@ export function usePrimaryBotContent(props: Props) {
     [notice, setNotice] = useState(''),
     [confirmClear, setConfirmClear] = useState(false),
     [leave, setLeave] = useState<(() => void) | null>(null);
-  const running = useRef(false),
+  const writing = useRef(false),
+    running = useRef(false),
     baseline = useRef('');
-  const currentForm = JSON.stringify({ mode, agentId, draft, checkIn });
+  const currentForm = JSON.stringify({ agentId, draft, checkIn });
   if (!baseline.current) baseline.current = currentForm;
-  const dirty = avatarEdits.pending || currentForm !== baseline.current,
-    locked = loading || saving;
+  const locked = loading || saving;
   const available = !props.team && !!base?.available;
   function accept(value: PrimaryBotState, initial = false) {
     avatarEdits.reset();
@@ -59,7 +58,6 @@ export function usePrimaryBotContent(props: Props) {
     setDraft(nextDraft);
     setMode(nextMode);
     baseline.current = JSON.stringify({
-      mode: nextMode,
       agentId: value.agentId || '',
       draft: nextDraft,
       checkIn: nextCheckIn,
@@ -86,11 +84,25 @@ export function usePrimaryBotContent(props: Props) {
       });
     return () => scope.suspend();
   }, [scope]);
+  function hasChanges() {
+    const avatar = avatarEdits.current();
+    return currentForm !== baseline.current || avatar.pending || avatar.changed;
+  }
   function navigate(work: () => void) {
     if (!scope.current(scope.ticket()) || running.current || avatarEdits.current().busy) return;
-    if (dirty || avatarEdits.current().pending || avatarEdits.current().changed)
-      setLeave(() => work);
+    if (hasChanges()) setLeave(() => work);
     else work();
+  }
+  function close() {
+    if (!scope.current(scope.ticket())) {
+      latest.current.onClose();
+      return;
+    }
+    if (writing.current) return;
+    if (leave) setLeave(null);
+    else if (confirmClear) setConfirmClear(false);
+    else if (hasChanges()) setLeave(() => latest.current.onClose);
+    else latest.current.onClose();
   }
   async function readCurrent() {
     if (!scope.current(scope.ticket()) || running.current) return;
@@ -172,6 +184,7 @@ export function usePrimaryBotContent(props: Props) {
         ? { mode, bot: draft, checkIn: selectedCheckIn, expectedRevision: base.revision }
         : { mode, agentId, checkIn: selectedCheckIn, expectedRevision: base.revision };
     running.current = true;
+    writing.current = true;
     setSaving(true);
     setError('');
     setNotice('');
@@ -209,6 +222,7 @@ export function usePrimaryBotContent(props: Props) {
         );
       }
     } finally {
+      writing.current = false;
       running.current = false;
       if (scope.current(ticket)) setSaving(false);
     }
@@ -216,6 +230,7 @@ export function usePrimaryBotContent(props: Props) {
 
   return {
     navigate,
+    close,
     props,
     loading,
     base,

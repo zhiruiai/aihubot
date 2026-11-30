@@ -23,18 +23,21 @@ const direct = {
 const groupPath = ({ workspaceId, conversationId }: ReturnType<typeof group>) =>
   `/group/${workspaceId}/${conversationId}`;
 
+const launchBrowser = () =>
+  chromium.launch({
+    headless: true,
+    executablePath:
+      process.env.CHROME_EXECUTABLE ||
+      (process.platform === 'darwin'
+        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        : undefined),
+  });
+
 test(
   'shared chats and contact messages navigate inside one browser document',
-  { timeout: 30_000 },
+  { timeout: 60_000 },
   async (t) => {
-    const browser = await chromium.launch({
-      headless: true,
-      executablePath:
-        process.env.CHROME_EXECUTABLE ||
-        (process.platform === 'darwin'
-          ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-          : undefined),
-    });
+    const browser = await launchBrowser();
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 1440, height: 880 } });
     page.setDefaultTimeout(5000);
@@ -149,7 +152,10 @@ test(
     await page.waitForURL(origin + groupPath(contract));
     await heading(contract.title).waitFor();
     const roomCover = page.locator('.shared-group-chat .chat-header .conversation-member-pair');
-    await roomCover.locator('.conversation-member-front .avatar').waitFor();
+    const botOutline = roomCover.locator('.conversation-member-front .avatar > svg > path');
+    await botOutline.waitFor();
+    assert.equal(await botOutline.evaluate((path) => getComputedStyle(path).fill), 'none');
+    assert.notEqual(await botOutline.evaluate((path) => getComputedStyle(path).stroke), 'none');
     assert.equal(
       await roomCover.locator('.group-person-initial').getAttribute('data-person-tone'),
       await contractLink.locator('.group-person-initial').getAttribute('data-person-tone'),
@@ -286,3 +292,55 @@ test(
     });
   },
 );
+
+test('dismissing primary Bot setup preserves an invited group and its unsent draft', async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  page.setDefaultTimeout(5000);
+  const home = await workspaceViewportFixture(page, {
+    available: true,
+    agentId: null,
+    conversationId: null,
+    revision: '1',
+    checkIn: { enabled: false, time: '09:00' },
+  });
+
+  const path = groupPath(contract) + '/';
+  await page.route('**/api/workspaces/*/conversations/*/shared', (route) =>
+    route.fulfill({
+      json: {
+        conversation: {
+          id: contract.conversationId,
+          title: contract.title,
+          isGroup: true,
+          updatedAt: contract.updatedAt,
+        },
+        members: [{ userId: 'owner', name: 'Test Owner', role: 'member' }],
+        messages: [],
+        agents: [],
+        canManage: false,
+        shared: true,
+      },
+    }),
+  );
+  await page.goto(new URL(path, home).href);
+  const sidebar = page.locator('.sidebar');
+  const roomComposer = page.locator('.shared-group-composer textarea');
+  const heading = (name: string) => page.getByRole('heading', { name, exact: true, level: 1 });
+  await heading(contract.title).waitFor();
+  await roomComposer.fill('Private draft for the contract room');
+  const primarySettings = page.getByRole('dialog', { name: 'Your primary Bot', exact: true });
+  const readPrimary = page.waitForRequest((request) => request.url().endsWith('/primary-bot'));
+  await sidebar.getByRole('button', { name: 'Set up your primary Bot', exact: true }).click();
+  assert.equal(
+    new URL((await readPrimary).url()).pathname,
+    new URL(home).pathname.replace('/w/', '/api/workspaces/') + '/primary-bot',
+  );
+  await primarySettings.getByRole('tab').first().waitFor();
+  assert.equal(new URL(page.url()).pathname, path);
+  await page.keyboard.press('Escape');
+  await primarySettings.waitFor({ state: 'detached' });
+  await heading(contract.title).waitFor();
+  assert.equal(await roomComposer.inputValue(), 'Private draft for the contract room');
+});

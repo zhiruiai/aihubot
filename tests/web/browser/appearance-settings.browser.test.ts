@@ -358,6 +358,45 @@ test(
           `${width}px: themes, long/short categories, pinned controls and scrolling verified`,
         );
       }
+      await navigation.getByRole('button', { name: 'Bot work', exact: true }).click();
+      const opener = dialog.getByRole('button', { name: /Primary Bot.*Not selected/ });
+      const primary = page.getByRole('dialog', { name: 'Your primary Bot' });
+      for (const size of [
+        { width: 320, height: 560 },
+        { width: 1200, height: 820 },
+      ]) {
+        await page.setViewportSize(size);
+        await opener.click();
+        const nameField = primary.getByRole('textbox', { name: 'Bot name', exact: true });
+        await nameField.waitFor();
+        await primary.getByRole('tab', { name: 'Choose existing Bot' }).click();
+        await page.keyboard.press('Escape');
+        await opener.waitFor();
+        await opener.click();
+        await nameField.fill('Revision draft');
+        const close = primary.locator('.modal-header').getByRole('button', { name: 'Close' });
+        await close.click();
+        await primary.getByText('Discard unsaved changes?').waitFor();
+        const discard = primary.getByRole('button', { name: 'Discard changes and continue' });
+        assert.ok(
+          await discard.evaluate((button) => {
+            const rect = button.getBoundingClientRect();
+            return button.contains(
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+            );
+          }),
+          'discard is immediately reachable',
+        );
+        await primary.getByRole('button', { name: 'Keep editing' }).click();
+        assert.equal(await nameField.inputValue(), 'Revision draft');
+        await primary.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await discard.click();
+        await opener.waitFor();
+        await opener.click();
+        assert.equal(await nameField.inputValue(), '');
+        await close.click();
+        await opener.waitFor();
+      }
       await navigation.getByRole('button', { name: 'General', exact: true }).click();
       await dialog.getByRole('combobox', { name: 'Language', exact: true }).selectOption('zh-CN');
       const chinese = page.getByRole('dialog', { name: '设置', exact: true });

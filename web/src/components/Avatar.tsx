@@ -28,6 +28,7 @@ export function Avatar({
   agent,
   size = 38,
   className = '',
+  groupMark = false,
   motion,
   awaitingCompletion = false,
   sustain = false,
@@ -36,16 +37,18 @@ export function Avatar({
   agent?: Partial<BotAgent>;
   size?: number;
   className?: string;
+  groupMark?: boolean;
   motion?: AvatarMotion;
   awaitingCompletion?: boolean;
   sustain?: boolean;
   userId?: string;
 }) {
   const account = useAccount();
-  const { avatarTheme, customAvatarTheme, useCustomAvatarTheme } = useAvatarAppearance();
-  const character = ['classic', 'colorful'].includes(
-    useCustomAvatarTheme && customAvatarTheme ? customAvatarTheme.motif : avatarTheme,
-  );
+  const appearance = useAvatarAppearance();
+  const avatarTheme = groupMark ? 'colorful' : appearance.avatarTheme;
+  const customAvatarTheme =
+    !groupMark && appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
+  const character = ['classic', 'colorful'].includes(customAvatarTheme?.motif ?? avatarTheme);
   const actor = userId || account?.session.user?.id;
   const sharedPath = isSharedBot(agent)
     ? sharedAvatarPath(agent?.sharedBot?.avatarPath)
@@ -186,7 +189,7 @@ export function Avatar({
           decoding="async"
           onError={() => setFailed(url)}
         />
-      ) : useCustomAvatarTheme && customAvatarTheme ? (
+      ) : customAvatarTheme ? (
         <GeneratedAvatarArtwork
           theme={customAvatarTheme}
           shape={shape}

@@ -1,3 +1,4 @@
+import { withPrimaryBot } from '../primaryBot';
 import { lazy, useMemo, useRef, useState } from 'react';
 import { uiText } from '../i18n';
 import { isSharedBot } from '../../../shared/shared-bots';
@@ -274,29 +275,7 @@ export function WorkspaceResourceDialogs({
           onPrimaryChanged={(state, confirmed) => {
             if (!sendScope.current(sendScope.ticket())) return;
             sync.written();
-            setData((previous) =>
-              previous
-                ? {
-                    ...previous,
-                    primaryBot: state,
-                    primaryCheckIn: undefined,
-                    ...(confirmed
-                      ? {
-                          agents: [
-                            ...previous.agents.filter((item) => item.id !== confirmed.agent.id),
-                            confirmed.agent,
-                          ],
-                          conversations: [
-                            ...previous.conversations.filter(
-                              (item) => item.id !== confirmed.conversation.id,
-                            ),
-                            confirmed.conversation,
-                          ],
-                        }
-                      : {}),
-                  }
-                : previous,
-            );
+            setData((previous) => withPrimaryBot(previous, state, confirmed));
             void refresh();
           }}
           onImported={openMemoryImport}

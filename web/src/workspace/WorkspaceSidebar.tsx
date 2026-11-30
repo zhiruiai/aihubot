@@ -27,8 +27,7 @@ import type { Conversation } from '../../../shared/types';
 import type { RosterDialogRequest } from '../components/roster/types';
 import type { WorkspaceModel } from './types';
 
-type SidebarAction =
-  'new' | 'search' | 'gallery' | 'apps' | 'settings' | 'primary' | RosterDialogRequest;
+type SidebarAction = 'new' | 'search' | 'gallery' | 'apps' | 'settings' | RosterDialogRequest;
 
 export function WorkspaceSidebar({
   mobileHome,
@@ -144,8 +143,7 @@ export function WorkspaceSidebar({
     else if (action === 'search') openSearch('all');
     else if (action === 'gallery') openTemplates({ kind: 'library' });
     else if (action === 'apps') openApps();
-    else if (action === 'settings') openSettings();
-    else openPrimary();
+    else openSettings();
   }
   function requestAction(action: SidebarAction) {
     if (sharedGroup && workspaceId) {
@@ -276,7 +274,7 @@ export function WorkspaceSidebar({
             onOpen={openRow}
             working={conversationWorking}
             onDialog={requestAction}
-            onPrimary={() => requestAction('primary')}
+            onPrimary={() => openPrimary()}
             onNotice={setToast}
           />
           {view !== 'bots' && joined.failed && (

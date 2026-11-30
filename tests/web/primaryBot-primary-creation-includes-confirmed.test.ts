@@ -52,6 +52,25 @@ test('primary creation includes only confirmed avatar assets and retains newer p
   view.dispose();
 });
 
+test('dismissal does not depend on an initial read or a workspace that is still current', async () => {
+  let closes = 0;
+  const pending = deferred<Response>();
+  const view = await harness({ onClose: () => closes++ }, async () => pending.promise);
+  try {
+    await view.flush();
+    view.tree.props.onClose();
+    assert.equal(closes, 1);
+    view.window.location.pathname = '/w/33333333-3333-4333-8333-333333333333';
+    view.tree.props.onClose();
+    assert.equal(closes, 2);
+    pending.resolve(json(selected));
+    await view.flush();
+    assert.equal(view.text.includes(agent.name), false);
+  } finally {
+    view.dispose();
+  }
+});
+
 test('dirty close and server conflict preserve draft until explicit discard/load, not status rerender', async () => {
   let current = empty,
     reads = 0,

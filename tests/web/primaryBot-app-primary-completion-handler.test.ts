@@ -8,7 +8,7 @@ import ts from 'typescript';
 import type { Bootstrap } from '../../shared/types';
 import type { SidebarRosterState } from '../../shared/sidebar-roster';
 import { createWorkspaceSync } from '../../web/src/workspaceSync';
-import { confirmedPrimary, defaultConversation } from '../../web/src/primaryBot';
+import { confirmedPrimary, defaultConversation, withPrimaryBot } from '../../web/src/primaryBot';
 import {
   render,
   agent,
@@ -54,7 +54,9 @@ test('actual App primary completion handler merges authority and preserves indep
       selectedId = id;
     },
     showChat: () => nav++,
-    setModal() {},
+    onClose() {},
+    roomPath: undefined,
+    withPrimaryBot,
     setToast() {},
     refresh: async () => {},
     composers,

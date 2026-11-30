@@ -19,6 +19,7 @@ type Props = {
   draft: BotProfileDraft;
   disabled?: boolean;
   workspaceId?: string;
+  locationWorkspace?: () => string | undefined;
   userId?: string;
   onChange: (patch: Partial<BotProfileDraft>) => void;
   onActivity?: (state: AvatarEditActivity) => void;

@@ -11,6 +11,7 @@ export type Props = {
   checkInStatus?: PrimaryCheckInStatus;
   agents: BotAgent[];
   workspaceId?: string;
+  locationWorkspace?: () => string | undefined;
   userId?: string;
   team: boolean;
   personalHref?: string;

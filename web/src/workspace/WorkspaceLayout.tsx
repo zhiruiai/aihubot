@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { GroupPeopleDialog } from '../components/GroupPeopleDialog';
 import { useGroupPeople } from '../useGroupPeople';
 import { Dialog } from '../components/UI';
@@ -26,6 +26,8 @@ import { groupPath, type GroupAccess } from '../groupCollaboration';
 import { SharedGroupRoom, type RoomLayout } from '../platform/groupChat/SharedGroupRoom';
 import { useHumanVoiceCallActive } from '../platform/groupChat/HumanVoiceCall';
 
+const WorkspacePrimaryBotDialog = lazy(() => import('./WorkspacePrimaryBotDialog'));
+
 export function WorkspaceLayout({
   sharedGroup,
   ...model
@@ -36,6 +38,13 @@ export function WorkspaceLayout({
   const address = sharedGroup && groupPath(sharedGroup);
   const room = roomLayout?.address === address ? roomLayout : undefined;
   const guest = sharedGroup && model.currentUserId;
+  const [primaryRoom, setPrimaryRoom] = useState<string>();
+  const openingFromRoom = !!guest && !!address && primaryRoom === address;
+  const closePrimary = () => {
+    if (openingFromRoom) setPrimaryRoom(undefined);
+    else model.setModal(null);
+  };
+  useLayoutEffect(() => setPrimaryRoom(undefined), [address, model.navigationScope]);
   useLayoutEffect(() => {
     setSharedList(false);
     if (address && model.mobileHome) model.setShowDetail(false);
@@ -50,6 +59,7 @@ export function WorkspaceLayout({
       <WorkspaceSidebar
         {...model}
         sharedGroup={sharedGroup}
+        openPrimary={guest ? () => setPrimaryRoom(address) : model.openPrimary}
         sharedWorking={room?.working}
         sharedUpdatedAt={room?.updatedAt}
         onOpenJoined={() => setSharedList(false)}
@@ -66,6 +76,19 @@ export function WorkspaceLayout({
         />
       ) : (
         <WorkspaceContent {...model} onPreview={setLocalPreview} />
+      )}
+      {(openingFromRoom || (!guest && model.modal === 'primary')) && (
+        <LoadBoundary onClose={closePrimary}>
+          <Suspense
+            fallback={
+              <Dialog title={uiText('common:loading')} onClose={closePrimary}>
+                <Loader2 className="spin" size={18} aria-hidden="true" />
+              </Dialog>
+            }
+          >
+            <WorkspacePrimaryBotDialog {...model} roomPath={address} onClose={closePrimary} />
+          </Suspense>
+        </LoadBoundary>
       )}
     </main>
   );

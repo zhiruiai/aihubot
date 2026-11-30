@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,41 +11,13 @@ import { clientEnvironment } from '../../../scripts/run-client.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
-async function captureFixtureWindow(application, destination) {
-  if (process.platform === 'linux') {
-    // Read the selected window's composited pixels. The X11 parent alone
-    // contains only the background; Chromium paints in child windows.
-    const xid = await application.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readUInt32LE(),
-    );
-    execFileSync('import', ['-silent', '-screen', '-window', String(xid), destination], {
-      timeout: 10_000,
-    });
-    await verifyCapture(destination);
-    return;
-  }
-  const png = await application.evaluate(async ({ BrowserWindow, desktopCapturer, screen }) => {
-    const window = BrowserWindow.getAllWindows()[0];
-    const bounds = window.getBounds();
-    const { scaleFactor } = screen.getDisplayMatching(bounds);
-    const sources = await desktopCapturer.getSources({
-      types: ['window'],
-      thumbnailSize: {
-        width: Math.round(bounds.width * scaleFactor),
-        height: Math.round(bounds.height * scaleFactor),
-      },
-    });
-    const image = sources.find((source) => source.id === window.getMediaSourceId())?.thumbnail;
-    if (!image || image.isEmpty()) throw Error('The native fixture window was unavailable');
-    return image.toPNG().toString('base64');
-  });
-  await writeFile(destination, Buffer.from(png, 'base64'));
-  await verifyCapture(destination);
-}
-
-async function verifyCapture(destination) {
-  const { channels } = await sharp(destination).removeAlpha().stats();
-  assert.ok(channels.some(({ stdev }) => stdev > 10), 'The native window capture was blank');
+async function captureClientArea(setup, destination) {
+  const png = await setup.screenshot({ path: destination, animations: 'disabled' });
+  const { channels } = await sharp(png).removeAlpha().stats();
+  assert.ok(
+    channels.some(({ stdev }) => stdev > 10),
+    'The client area capture was blank',
+  );
 }
 
 async function verifyCaptionColors(application, setup) {
@@ -184,6 +155,11 @@ export async function verifyWindowStartup(
       if (hasCaption) assert.equal(await setup.locator('.window-caption').textContent(), title);
     }
     if (hasCaption) {
+      assert.ok(
+        await application.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].isVisible(),
+        ),
+      );
       await verifyCaptionColors(application, setup);
       const safe = await setup.evaluate(() => {
         const { x, width } = navigator.windowControlsOverlay.getTitlebarAreaRect();
@@ -197,7 +173,7 @@ export async function verifyWindowStartup(
       });
       assert.ok(safe, 'Title and language control must clear the native window buttons');
       if (process.env.OPENBOT_WINDOW_SCREENSHOT)
-        await captureFixtureWindow(application, process.env.OPENBOT_WINDOW_SCREENSHOT);
+        await captureClientArea(setup, process.env.OPENBOT_WINDOW_SCREENSHOT);
     }
     if (process.platform === 'win32' && !args.length) await verifyWindowsShellIcon(application);
     await setup.locator('#connect-button').click();

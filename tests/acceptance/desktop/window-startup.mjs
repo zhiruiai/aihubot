@@ -87,22 +87,6 @@ async function verifyWorkspaceBounds(application, setup, origin) {
   }
 }
 
-async function verifyWindowsShellIcon(application) {
-  const icon = await application.evaluate(async ({ app }) =>
-    (await app.getFileIcon(process.execPath, { size: 'normal' })).toDataURL(),
-  );
-  assert.match(icon, /^data:image\/png;base64,/);
-  const pixels = (image) =>
-    image.resize(32, 32).flatten({ background: '#fff' }).removeAlpha().raw().toBuffer();
-  const [actual, expected] = await Promise.all([
-    pixels(sharp(Buffer.from(icon.split(',')[1], 'base64'))),
-    pixels(sharp(join(root, 'web/public/favicon.svg'))),
-  ]);
-  // The Windows shell can resample its ICO frame at the current display scale.
-  const error = actual.reduce((sum, value, index) => sum + Math.abs(value - expected[index]), 0);
-  assert.ok(error / expected.length < 12, 'The Windows executable must show the orca artwork');
-}
-
 export async function verifyWindowStartup(
   executablePath,
   expectedVersion,
@@ -207,7 +191,6 @@ export async function verifyWindowStartup(
       if (process.env.OPENBOT_WINDOW_SCREENSHOT)
         await captureClientArea(setup, process.env.OPENBOT_WINDOW_SCREENSHOT);
     }
-    if (process.platform === 'win32' && !args.length) await verifyWindowsShellIcon(application);
     await setup.locator('#connect-button').click();
     await setup
       .getByText('This address did not respond as an aihubot workspace.', { exact: false })

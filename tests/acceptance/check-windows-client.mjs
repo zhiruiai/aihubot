@@ -3,6 +3,7 @@ import { access, open, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { desktopProductName } from '../../scripts/publishing/package-names.mjs';
+import { verifyWindowsIcon } from './desktop/windows-icon.mjs';
 import { verifyWindowStartup } from './desktop/window-startup.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -47,6 +48,7 @@ async function main() {
   // the executable can load those dependencies and open this packaged app.
   await access(join(bundle, 'resources', 'app.asar'));
   await verifyWindowsExecutable(executable);
+  await verifyWindowsIcon(executable, join(root, 'web/public/favicon.svg'));
   await verifyWindowStartup(executable, manifest.version, product);
   console.log(
     'Windows x64 package opened, changed language, and connected to a fixture workspace.',

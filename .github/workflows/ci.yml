@@ -61,19 +61,21 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Install native Windows Rust toolchain
-        run: rustup toolchain install stable --profile minimal
-      - name: Verify native Windows configuration and credential persistence
-        run: node tests/acceptance/publishing/check-windows-foundation.mjs
-      - name: Build, launch and archive the Windows x64 client
+      - name: Exercise the Windows development window
         env:
           OPENBOT_WINDOW_SCREENSHOT: ${{ runner.temp }}/windows-client-area.png
-        run: node scripts/publishing/build-windows-client.mjs
+        run: node tests/acceptance/desktop/window-startup.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-client-area
           path: ${{ runner.temp }}/windows-client-area.png
           retention-days: 7
+      - name: Install native Windows Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+      - name: Verify native Windows configuration and credential persistence
+        run: node tests/acceptance/publishing/check-windows-foundation.mjs
+      - name: Build, launch and archive the Windows x64 client
+        run: node scripts/publishing/build-windows-client.mjs
   mobile-source:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

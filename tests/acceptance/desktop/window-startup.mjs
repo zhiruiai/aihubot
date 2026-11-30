@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -12,6 +13,14 @@ import { clientEnvironment } from '../../../scripts/run-client.mjs';
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
 async function captureFixtureWindow(application, destination) {
+  if (process.platform === 'linux') {
+    // Xvfb has no desktop portal. Read this client window directly from X11.
+    const xid = await application.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readUInt32LE(),
+    );
+    execFileSync('import', ['-silent', '-window', String(xid), destination], { timeout: 10_000 });
+    return;
+  }
   const png = await application.evaluate(async ({ BrowserWindow, desktopCapturer, screen }) => {
     const window = BrowserWindow.getAllWindows()[0];
     const bounds = window.getBounds();

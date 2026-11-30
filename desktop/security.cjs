@@ -9,6 +9,7 @@ const ASSETS = Object.freeze({
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/window-caption.css': ['window-caption.css', 'text/css; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
   '/fonts/interface.css': ['fonts/interface.css', 'text/css; charset=utf-8'],
   '/fonts/AlimamaFangYuanTiVF-Thin.woff2': ['fonts/AlimamaFangYuanTiVF-Thin.woff2', 'font/woff2'],

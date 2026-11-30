@@ -6,11 +6,10 @@ const { productName } = require('./package.json');
 const {
   readLastOrigin,
   saveLastOrigin,
-  createSetupProtocolHandler,
-  installSessionPolicy,
+  createSetupSession,
   createProductSessions,
 } = require('./session-policy.cjs');
-const { createInputPermissions } = require('./input-permissions.cjs');
+const { clearNativeInput, createInputPermissions } = require('./input-permissions.cjs');
 const { createAuthorizationHandler } = require('./authorization.cjs');
 const { createFileDownloadHandlers } = require('./shared-download.cjs');
 const { createNotifications } = require('./notifications.cjs');
@@ -155,10 +154,7 @@ function createController(
     explainBlocked,
     t,
   });
-  const setupSession = session.fromPartition('openbot-setup');
-  installSessionPolicy(setupSession);
-  setupSession.protocol.handle('openbot-app', createSetupProtocolHandler());
-  setupSession.on('will-download', (event) => event.preventDefault());
+  const setupSession = createSetupSession(session);
   function publish() {
     if (window && !window.isDestroyed()) {
       if (window.webContents.getURL() === SETUP_URL)
@@ -333,14 +329,7 @@ function createController(
       resize,
       publish,
       installMenu,
-      onBlur: () => {
-        if (!connection) return;
-        connection.clipboardInput = undefined;
-        connection.microphoneInput = undefined;
-        connection.oauthInput = undefined;
-        connection.sharedFileInput = undefined;
-        connection.notificationInput = undefined;
-      },
+      onBlur: () => clearNativeInput(connection),
       onClose: () => {
         reopenLocal = connection?.attached && connection.managed;
         reopenOrigin = connection?.attached && !reopenLocal ? connection.origin : undefined;

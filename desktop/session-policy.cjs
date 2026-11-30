@@ -29,6 +29,13 @@ function saveLastOrigin(dataDir, origin) {
   );
   renameSync(file + '.tmp', file);
 }
+function createSetupSession(session) {
+  const setup = session.fromPartition('openbot-setup');
+  installSessionPolicy(setup);
+  setup.protocol.handle('openbot-app', createSetupProtocolHandler());
+  setup.on('will-download', (event) => event.preventDefault());
+  return setup;
+}
 function createSetupProtocolHandler(uiDir = join(__dirname, 'ui')) {
   return async (request) => {
     const asset = request.method === 'GET' ? setupAsset(request.url) : null;
@@ -143,6 +150,7 @@ function downloadAllowed(item, contents, frame, connection) {
 }
 
 module.exports = {
+  createSetupSession,
   readLastOrigin,
   saveLastOrigin,
   createSetupProtocolHandler,

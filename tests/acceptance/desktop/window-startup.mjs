@@ -135,6 +135,8 @@ export async function verifyWindowStartup(
       executablePath,
       args,
       chromiumSandbox: true,
+      // Exercise Electron's nativeTheme updates without Playwright forcing a light renderer.
+      colorScheme: null,
       timeout: 30_000,
       env: {
         ...clientEnvironment(process.env),

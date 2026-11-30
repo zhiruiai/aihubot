@@ -1,5 +1,13 @@
 'use strict';
 const { sameOrigin } = require('./security.cjs');
+function clearNativeInput(current) {
+  if (!current) return;
+  current.clipboardInput = undefined;
+  current.microphoneInput = undefined;
+  current.oauthInput = undefined;
+  current.sharedFileInput = undefined;
+  current.notificationInput = undefined;
+}
 function createInputPermissions({ getConnection, getWindow, machine, now }) {
   function foregroundFrame(contents, origin) {
     try {
@@ -70,13 +78,7 @@ function createInputPermissions({ getConnection, getWindow, machine, now }) {
     );
   }
   function bindNativeInput(contents, current) {
-    const clear = () => {
-      current.clipboardInput = undefined;
-      current.microphoneInput = undefined;
-      current.oauthInput = undefined;
-      current.sharedFileInput = undefined;
-      current.notificationInput = undefined;
-    };
+    const clear = () => clearNativeInput(current);
     const arm = (microphoneOnly = false) => {
       clear();
       const frame = foregroundFrame(contents, current.origin);
@@ -125,4 +127,4 @@ function createInputPermissions({ getConnection, getWindow, machine, now }) {
 
   return { foregroundFrame, consumeClipboardWrite, consumeMicrophone, bindNativeInput };
 }
-module.exports = { createInputPermissions };
+module.exports = { clearNativeInput, createInputPermissions };

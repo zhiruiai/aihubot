@@ -1,4 +1,5 @@
 'use strict';
+const { clearNativeInput } = require('./input-permissions.cjs');
 const { join } = require('node:path');
 const { rendererPreferences, sameOrigin, SETUP_URL } = require('./security.cjs');
 const { productName } = require('./package.json');
@@ -88,10 +89,7 @@ function createProductView({
 }
 function closeProductView(old, window) {
   if (!old) return;
-  old.clipboardInput = undefined;
-  old.microphoneInput = undefined;
-  old.sharedFileInput = undefined;
-  old.notificationInput = undefined;
+  clearNativeInput(old);
   old.disposeNotifications?.();
   old.sharedFileDownload?.abort();
   old.healthCheck.abort();

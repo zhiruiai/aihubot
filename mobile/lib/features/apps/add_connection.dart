@@ -32,6 +32,7 @@ class AddConnection extends StatefulWidget {
 }
 
 class _AddConnectionState extends State<AddConnection> {
+  static const _quickProviderCount = 4;
   final name = TextEditingController(),
       url = TextEditingController(),
       token = TextEditingController();
@@ -171,6 +172,17 @@ class _AddConnectionState extends State<AddConnection> {
     });
   }
 
+  void selectProvider(Json provider) {
+    if (!_canAdd || _submitting || _review) return;
+    setState(() {
+      name.text = provider['name'];
+      url.text = provider['url'];
+      auth = provider['authType'];
+      token.clear();
+      shared = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.controller,
@@ -201,19 +213,26 @@ class _AddConnectionState extends State<AddConnection> {
                   if (!_review)
                     Wrap(
                       spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        for (final provider in providers)
+                        for (final provider in providers.take(_quickProviderCount))
                           ActionChip(
                             label: Text(provider['name']),
-                            onPressed: enabled
-                                ? () => setState(() {
-                                    name.text = provider['name'];
-                                    url.text = provider['url'];
-                                    auth = provider['authType'];
-                                    token.clear();
-                                    shared = false;
-                                  })
-                                : null,
+                            onPressed: enabled ? () => selectProvider(provider) : null,
+                          ),
+                        if (providers.length > _quickProviderCount)
+                          PopupMenuButton<Json>(
+                            enabled: enabled,
+                            tooltip: context.tr('mobileAppsMoreProviders'),
+                            icon: const Icon(Icons.more_horiz),
+                            onSelected: selectProvider,
+                            itemBuilder: (_) => [
+                              for (final provider in providers.skip(_quickProviderCount))
+                                PopupMenuItem(
+                                  value: provider,
+                                  child: Text(provider['name']),
+                                ),
+                            ],
                           ),
                       ],
                     ),

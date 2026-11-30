@@ -1,22 +1,20 @@
 <h1 align="center"><img src="web/public/icon-192.png" width="66" height="66" alt=""><br>aihubot</h1>
 
-<p align="center"><strong>A self-hosted workspace for working with Bots, on your own or with your team.</strong></p>
+<p align="center"><strong>People and Bots review the same draft, in the same group, until the file is ready to use.</strong></p>
 
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="https://github.com/zhiruiai/aihubot/releases">Download</a></p>
 
-Give a Bot a brief, review the file or website it delivers, and ask for changes in the same conversation. For recurring work, pick the Bot, instructions, and schedule, then check the results when they come back.
+Sales and delivery disagree about when a customer should pay. In Ai-HuBot, they can bring the contract and their own Bots into one group, settle the terms, and download the revised Word file from the conversation. The group keeps the decision, the person who confirmed it, and the earlier draft together.
+
+![The contract group after delivery, with its Word revision, confirmed follow-up, colleagues and their Bots](docs/demo/hitl-contract-room.png)
 
 ## Work with colleagues and Bots in one group
 
-**Desktop development preview.** The workspace owner invites colleagues to a group on a shared service. Invitees join with their own accounts and get access to that group's conversation and shared files. They can mention each other or a Bot, discuss the draft, and open the delivered file in the group. In this human-in-the-loop workflow, people set the rules and make the calls. Bots compare options, flag risks, and revise the deliverable.
-
-Private chats with colleagues, group conversations, and Bot chats share the same composer. Send a voice note as a playable waveform, insert emoji while writing, or start a one-to-one voice call from a colleague's conversation. The call and its duration appear in chat history after you hang up.
-
-![Private chat with a waveform voice note, an emoji reply, and call history](docs/demo/hitl-private-chat.png)
+Start in a personal workspace with one Bot. When colleagues need to take part, invite them to a group on a shared service. Each person joins with their own account. Mention a colleague for a decision or a Bot for the next revision. Group details show who owns each Bot and who is responsible for a follow-up.
 
 ### Review a contract and deliver the Word revision
 
-Sales spots ambiguity in the draft. Delivery confirms a 99% sync threshold, sign-off for each store, and payment of the final 40% within 15 business days after the acceptance form is signed. The Bot returns an editable Word contract with those changes. [Group chat and members](docs/demo/hitl-contract-room.png) · [Word delivery](docs/demo/hitl-contract.webp)
+Sales spots ambiguity in the draft. Delivery confirms a 99% sync threshold, sign-off for each store, and payment of the final 40% within 15 business days after the acceptance form is signed. The Bot returns an editable Word contract with those changes. [Word delivery](docs/demo/hitl-contract.webp)
 
 For the next review, the Bot reminds the assigned colleague in the group. After the colleague confirms five business days for remediation, the Bot delivers a third Word revision. The prior file remains available in the conversation.
 
@@ -33,6 +31,12 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 A parent asks for an attempt first, then a hint. The tutor shares an equation with a missed term in the expansion. The coaching Bot prompts the tutor to revisit distribution, and the tutor checks the corrected approach on another problem. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
 
 ![Parent, tutor, and Bots discuss a grade 7 equation in a shared group](docs/demo/hitl-learning.webp)
+
+### Talk to a colleague
+
+Private chats, group conversations and Bot chats share a composer. Send a playable voice note, insert emoji, or start a one-to-one voice call from a colleague's chat. The conversation records the call duration.
+
+![Private chat with a waveform voice note, an emoji reply, and call history](docs/demo/hitl-private-chat.png)
 
 Recorded in a local desktop build using sample projects and test accounts. For current downloads and hosting instructions, see [Quick start](#quick-start).
 
@@ -76,5 +80,7 @@ Open the URL printed in the terminal. In **Settings → Models**, save your mode
 ## Architecture and license
 
 React powers the web and Electron interface. Rust manages workspace storage, permissions, and scheduling. Pi runs the selected model in an isolated worker, and Rust checks tool requests. MCP connects external tools. Flutter source is available for mobile. [Architecture](docs/architecture.md) · [Capabilities and protocols](docs/capabilities-and-protocols.md)
+
+The desktop client uses the same typefaces on Windows and Linux, including when offline. On return visits, the product and operations sites can reuse fingerprinted scripts, styles and fonts. The Rust service keeps login pages, API responses and private files out of that long-lived cache.
 
 Original code uses the MIT license. Bundled assets and dependencies retain their respective licenses. [License](LICENSE) · [Third-party notices](THIRD_PARTY.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)

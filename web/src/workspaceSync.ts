@@ -36,8 +36,7 @@ export function createWorkspaceSync(options: {
     generation = 0;
   let latest: SyncToken | null = null,
     snapshotRevision = -1,
-    snapshotFloor = -1,
-    hasSnapshot = false;
+    snapshotFloor = -1;
   const pendingMessages = new Map<string, { revision: number; message: Message }>();
   let inflight: Promise<void> | null = null,
     controller: AbortController | null = null;
@@ -77,6 +76,7 @@ export function createWorkspaceSync(options: {
     clearRetry();
     dirty = false;
     const requestGeneration = generation;
+    const startedBeforeHandshake = !handshaken;
     const abort = new AbortController();
     controller = abort;
     const timeout = schedule(() => abort.abort(), 15000);
@@ -90,6 +90,11 @@ export function createWorkspaceSync(options: {
         // Handshakes, structural updates and gaps require a newer full snapshot.
         // Unrelated streaming text must not starve completed run/agent updates.
         if (latest && (latest.epoch !== token.epoch || snapshotFloor > token.revision)) {
+          // The stream can open while the first GET is already reading an older snapshot.
+          if (startedBeforeHandshake && handshaken) {
+            dirty = true;
+            return;
+          }
           throw new Error(
             latest.epoch !== token.epoch
               ? uiText('common:text_4592a970a45e')
@@ -99,7 +104,6 @@ export function createWorkspaceSync(options: {
         if (!latest || token.revision > latest.revision) latest = token;
         snapshotRevision = token.revision;
         snapshotFloor = token.revision;
-        hasSnapshot = true;
         failures = 0;
         const messages = new Map(data.messages.map((message) => [message.id, message]));
         for (const [id, pending] of pendingMessages) {
@@ -154,13 +158,20 @@ export function createWorkspaceSync(options: {
         publish('offline', uiText('common:text_8af133b51dfa'));
         return;
       }
-      generation++;
+      const initial = generation === 0 && !handshaken && (!latest || latest.epoch === token.epoch);
+      const covered = initial && snapshotRevision >= token.revision;
       if (latest?.epoch !== token.epoch) pendingMessages.clear();
       latest = latest?.epoch === token.epoch && latest.revision > token.revision ? latest : token;
-      snapshotRevision = -1;
       snapshotFloor = latest.revision;
       connected = true;
       handshaken = true;
+      if (covered || (initial && controller && !controller.signal.aborted)) {
+        // Reuse a current snapshot, or let the in-flight GET prove its revision on arrival.
+        publish(covered ? 'online' : 'syncing');
+        return;
+      }
+      generation++;
+      snapshotRevision = -1;
       publish('syncing');
       controller?.abort();
       void refresh();
@@ -182,7 +193,7 @@ export function createWorkspaceSync(options: {
         options.message(message);
       }
       if (gap) publish('syncing', uiText('common:text_005ba2559638'));
-      if (kind === 'update' || gap || !hasSnapshot || snapshotRevision < 0) void refresh(false);
+      if (kind === 'update' || gap || (!inflight && snapshotRevision < 0)) void refresh(false);
     },
     disconnected() {
       if (stopped) return;

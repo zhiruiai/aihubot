@@ -48,11 +48,10 @@ pub async fn conversations(
                 json_extract(a.data,'$.color') AS bot_color,
                 json_extract(a.data,'$.avatar') AS bot_avatar
          FROM chats LEFT JOIN agents a ON a.id=chats.first_agent
-         WHERE NOT EXISTS (
-             SELECT 1 FROM sidebar
-             WHERE kind=(CASE WHEN chats.bot_id IS NULL THEN 'conversation' ELSE 'bot' END)
-                   AND target_id=COALESCE(chats.bot_id,chats.id)
-         )
+         WHERE CASE WHEN chats.bot_id IS NULL
+             THEN chats.id NOT IN (SELECT target_id FROM sidebar WHERE kind='conversation' AND target_id IS NOT NULL)
+             ELSE chats.bot_id NOT IN (SELECT target_id FROM sidebar WHERE kind='bot' AND target_id IS NOT NULL)
+         END
          ORDER BY julianday(updated_at) DESC,chats.id LIMIT 200",
     )
     .bind(format!("user:{}", grant.user_id))

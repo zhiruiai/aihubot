@@ -22,6 +22,7 @@
   "mobileAppsTools": "tools",
   "mobileAppsInvalid": "Enter a name, a valid HTTPS MCP address, the required credential, and confirm sharing with this workspace.",
   "mobileAppsCatalogHelp": "Choose a provider to fill the form, or enter your own MCP endpoint. Choosing a provider does not connect or authorize it.",
+  "mobileAppsMoreProviders": "More providers",
   "mobileAppsName": "App name",
   "mobileAppsUrl": "MCP endpoint (HTTPS)",
   "mobileAppsAuth": "Authentication",

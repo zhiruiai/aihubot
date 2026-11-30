@@ -188,7 +188,10 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
         200
     );
     let path = f.path("/conversations");
-    let expected = json!({"id":room["id"],"title":room["title"],"updatedAt":latest,"isGroup":true});
+    let bot = &boot["agents"][0];
+    let cover = json!({"avatar":bot["avatar"],"color":bot["color"]});
+    let expected = json!({"id":room["id"],"title":room["title"],"updatedAt":latest,"isGroup":true,
+        "hasOtherPeople":false,"avatarPeople":[],"avatarBot":cover});
     let (status, summaries) = f.request("GET", &path, None, true, Some(&f.member)).await;
     assert_eq!(status, 200, "{summaries}");
     assert_eq!(summaries, json!({"conversations":[expected]}));
@@ -197,7 +200,8 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
     assert_eq!(
         owner["conversations"],
         json!([expected,{"id":initial["id"],"title":initial["title"],
-            "updatedAt":initial["updatedAt"],"isGroup":false}])
+            "updatedAt":initial["updatedAt"],"isGroup":false,"hasOtherPeople":false,
+            "avatarPeople":[],"avatarBot":cover}])
     );
     assert_eq!(
         f.request("GET", &path, None, true, Some(&f.owner)).await.0,
@@ -215,6 +219,55 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
         .await
         .0,
         403
+    );
+    f.close().await;
+}
+
+#[tokio::test]
+async fn stored_roster_keeps_target_kind_and_order_when_entries_disappear() {
+    let f = Fixture::new().await;
+    let boot = f.bootstrap().await;
+    let agent = &boot["agents"][0]["id"];
+    let original_chat = &boot["conversations"][0]["id"];
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    store
+        .put(
+            Table::Conversations,
+            &json!({"id":agent,"title":"Shared room","isGroup":true,"agentIds":[agent]}),
+        )
+        .await
+        .unwrap();
+    let entry =
+        |kind: &str, id: &serde_json::Value| json!({"target":{"kind":kind,"id":id},"pinned":true});
+    let group = entry("conversation", agent);
+    let bot = entry("bot", agent);
+    let saved = json!({"revision":"archived","sections":[],"entries":[
+        group,entry("bot",&json!("deleted")),entry("conversation",original_chat),bot
+    ]});
+    sqlx::query("INSERT INTO sidebar_rosters VALUES(?,?)")
+        .bind(format!("user:{}", f.owner))
+        .bind(saved.to_string())
+        .execute(&store.pool)
+        .await
+        .unwrap();
+    let (status, data) = f
+        .request(
+            "GET",
+            &f.path("/sidebar-roster"),
+            None,
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200, "{data}");
+    assert_eq!(
+        data,
+        json!({"revision":"archived","sections":[],"entries":[group,bot]})
     );
     f.close().await;
 }

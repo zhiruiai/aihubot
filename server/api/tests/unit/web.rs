@@ -109,6 +109,41 @@ async fn product_and_operations_routes_serve_their_own_assets_with_get_and_head(
 }
 
 #[tokio::test]
+async fn only_existing_fingerprinted_build_assets_are_cacheable_on_either_surface() {
+    let fixture = Fixture::new().await;
+    for (operations, directory) in [(false, "dist"), (true, "operations-dist")] {
+        let assets = fixture.runtime.join(directory).join("assets");
+        for file in ["index-Z9ab_1-J.js", "text-BzU-3NET.woff2"] {
+            fs::write(assets.join(file), b"fixture").unwrap();
+            for method in ["GET", "HEAD"] {
+                let (status, headers, _) = fixture
+                    .request(operations, method, &format!("/assets/{file}"))
+                    .await;
+                assert_eq!(status, 200);
+                assert_eq!(
+                    headers["cache-control"],
+                    "public, max-age=31536000, immutable"
+                );
+                assert_eq!(headers["content-length"], "7");
+            }
+        }
+        for path in [
+            "/",
+            "/assets/app.js",
+            "/assets/missing-ABCD1234.js",
+            "/api/health",
+        ] {
+            assert_eq!(
+                fixture.request(operations, "GET", path).await.1["cache-control"],
+                "no-store",
+                "{path}"
+            );
+        }
+    }
+    fixture.state.close().await;
+}
+
+#[tokio::test]
 async fn static_routes_reject_traversal_hidden_files_and_non_public_extensions() {
     let fixture = Fixture::new().await;
     fs::write(fixture.runtime.join("canary.js"), "private canary").unwrap();

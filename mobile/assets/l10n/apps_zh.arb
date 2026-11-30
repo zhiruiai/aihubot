@@ -22,6 +22,7 @@
   "mobileAppsTools": "个工具",
   "mobileAppsInvalid": "请填写名称、有效的 HTTPS MCP 地址和所需凭据，并确认与当前空间共享。",
   "mobileAppsCatalogHelp": "选择服务商仅预填表单，也可填写其他 MCP 地址。选择服务商不会自动连接或授权。",
+  "mobileAppsMoreProviders": "更多服务商",
   "mobileAppsName": "应用名称",
   "mobileAppsUrl": "MCP 地址（HTTPS）",
   "mobileAppsAuth": "认证方式",

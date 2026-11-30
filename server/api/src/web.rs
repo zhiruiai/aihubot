@@ -29,7 +29,35 @@ fn mime(path: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
-fn read(root: &Path, name: &str) -> Result<Vec<u8>> {
+// Vite emits <name>-<eight base64url characters> in the top-level assets directory.
+#[derive(Clone)]
+pub(crate) struct VersionedWebAsset;
+
+fn is_versioned_asset(name: &str) -> bool {
+    let Some(file) = name.strip_prefix("assets/") else {
+        return false;
+    };
+    if file.contains('/') {
+        return false;
+    }
+    let Some((stem, extension)) = file.rsplit_once('.') else {
+        return false;
+    };
+    if !matches!(
+        extension,
+        "js" | "mjs" | "css" | "woff" | "woff2" | "png" | "svg" | "webp"
+    ) {
+        return false;
+    }
+    let bytes = stem.as_bytes();
+    bytes.len() > 9
+        && bytes[bytes.len() - 9] == b'-'
+        && bytes[bytes.len() - 8..]
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+}
+
+fn read(root: &Path, name: &str, head: bool) -> Result<(Body, u64)> {
     let parts = name.split('/').collect::<Vec<_>>();
     let (file_name, directories) = parts.split_last().ok_or_else(missing)?;
     let mut directory = crate::filesystem::open_root(root)?;
@@ -41,12 +69,16 @@ fn read(root: &Path, name: &str) -> Result<Vec<u8>> {
     if !metadata.is_file() || metadata.len() > 10 * 1024 * 1024 {
         return Err(missing());
     }
+    if head {
+        return Ok((Body::empty(), metadata.len()));
+    }
     let mut bytes = Vec::new();
     file.take(10 * 1024 * 1024 + 1).read_to_end(&mut bytes)?;
     if bytes.len() > 10 * 1024 * 1024 {
         return Err(missing());
     }
-    Ok(bytes)
+    let length = bytes.len() as u64;
+    Ok((Body::from(bytes), length))
 }
 
 pub async fn fallback(Extract(state): Extract<State>, request: Request) -> Response {
@@ -117,16 +149,15 @@ async fn serve(state: State, request: Request, directory: &str, operations: bool
     let Some(content_type) = mime(name) else {
         return missing().into_response();
     };
+    let versioned = is_versioned_asset(name);
     let name = name.to_owned();
     let root = state.config.runtime_dir.join(directory);
-    match tokio::task::spawn_blocking(move || read(&root, &name)).await {
-        Ok(Ok(bytes)) => {
-            let length = bytes.len();
-            let mut response = Response::new(if method == Method::HEAD {
-                Body::empty()
-            } else {
-                Body::from(bytes)
-            });
+    match tokio::task::spawn_blocking(move || read(&root, &name, method == Method::HEAD)).await {
+        Ok(Ok((body, length))) => {
+            let mut response = Response::new(body);
+            if versioned {
+                response.extensions_mut().insert(VersionedWebAsset);
+            }
             response
                 .headers_mut()
                 .insert(header::CONTENT_TYPE, content_type.parse().unwrap());

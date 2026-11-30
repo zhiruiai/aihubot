@@ -47,6 +47,18 @@ void main() {
       );
       expect(fields[2].controller!.text, isEmpty);
       expect(fields[2].obscureText, isTrue);
+      await tester.enterText(find.byWidget(fields[2]), 'synthetic-draft-token');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      expect(find.text('Slack'), findsNothing);
+      await tester.ensureVisible(find.byTooltip('More providers'));
+      await tester.tap(find.byTooltip('More providers'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Slack'));
+      await tester.pumpAndSettle();
+      expect(fields[0].controller!.text, 'Slack');
+      expect(fields[1].controller!.text, 'https://mcp.slack.com/mcp');
+      expect(fields[2].controller!.text, isEmpty);
+      expect(find.widgetWithText(TextField, 'Access token'), findsNothing);
       await tester.scrollUntilVisible(
         find.widgetWithText(FilledButton, 'Save connection'),
         160,

@@ -1,4 +1,4 @@
-use super::{Table, WorkspaceStore, access};
+use super::access;
 use crate::{
     db::State,
     error::{ApiError, Body, Result},
@@ -38,26 +38,34 @@ fn key(target: &Value) -> Result<String> {
         .ok_or_else(|| ApiError::bad("列表目标无效。"))?;
     Ok(format!("{kind}:{id}"))
 }
-async fn exists(conn: &mut SqliteConnection, target: &Value) -> Result<bool> {
-    key(target)?;
-    let id = target["id"].as_str().unwrap();
-    if target["kind"] == "bot" {
-        return Ok(WorkspaceStore::get_in(conn, Table::Agents, id)
-            .await?
-            .is_some());
+async fn existing_targets(conn: &mut SqliteConnection, targets: &[&Value]) -> Result<Vec<bool>> {
+    for target in targets {
+        key(target)?;
     }
-    Ok(WorkspaceStore::get_in(conn, Table::Conversations, id)
-        .await?
-        .is_some_and(|c| c["isGroup"] == true || c["agentIds"].as_array().map_or(0, Vec::len) != 1))
+    // Resolve the whole roster inside SQLite, including deleted Bots and chats
+    // that now map to a single Bot. Preserve the user's stored ordering.
+    let present: Vec<bool> = sqlx::query_scalar(
+            "SELECT CASE json_extract(t.value,'$.kind')
+                 WHEN 'bot' THEN EXISTS(
+                    SELECT 1 FROM agents WHERE id=json_extract(t.value,'$.id'))
+                 ELSE EXISTS(
+                    SELECT 1 FROM conversations WHERE id=json_extract(t.value,'$.id')
+                    AND (json_type(data,'$.isGroup')='true' OR COALESCE(json_array_length(data,'$.agentIds'),0)<>1))
+             END FROM json_each(?) t ORDER BY t.key",
+        )
+        .bind(json!(targets).to_string())
+        .fetch_all(conn)
+        .await?;
+    Ok(present)
 }
 pub async fn read(conn: &mut SqliteConnection, user: &str) -> Result<Value> {
     let actor = format!("user:{user}");
-    if let Some(row) = sqlx::query("SELECT data FROM sidebar_rosters WHERE actor_id=?")
+    let row = sqlx::query("SELECT data FROM sidebar_rosters WHERE actor_id=?")
         .bind(actor)
         .fetch_optional(&mut *conn)
-        .await?
-    {
-        let mut value: Value = serde_json::from_str(row.get("data"))
+        .await?;
+    let mut value = if let Some(row) = row {
+        let value: Value = serde_json::from_str(row.get("data"))
             .map_err(|_| ApiError::new(409, "个人列表数据不可用。"))?;
         if !value["revision"].is_string()
             || !value["sections"].is_array()
@@ -65,35 +73,41 @@ pub async fn read(conn: &mut SqliteConnection, user: &str) -> Result<Value> {
         {
             return Err(ApiError::new(409, "个人列表数据不可用。"));
         }
-        let mut entries = Vec::new();
-        for entry in value["entries"].as_array().unwrap() {
-            if exists(conn, &entry["target"]).await? {
-                entries.push(entry.clone());
-            }
-        }
-        value["entries"] = json!(entries);
-        return Ok(value);
-    }
-    let mut entries = BTreeMap::new();
-    for c in WorkspaceStore::list_in(conn, Table::Conversations).await? {
-        if c["pinned"] != true {
-            continue;
-        }
-        let target = if c["isGroup"] != true && c["agentIds"].as_array().map_or(0, Vec::len) == 1 {
-            json!({"kind":"bot","id":c["agentIds"][0]})
-        } else {
-            json!({"kind":"conversation","id":c["id"]})
-        };
-        if exists(conn, &target).await? {
+        value
+    } else {
+        let mut entries = BTreeMap::new();
+        let pinned: Vec<String> = sqlx::query_scalar(
+            "SELECT data FROM conversations WHERE json_type(data,'$.pinned')='true' ORDER BY rowid",
+        )
+        .fetch_all(&mut *conn)
+        .await?;
+        for data in pinned {
+            let c: Value = serde_json::from_str(&data)
+                .map_err(|_| ApiError::new(409, "工作空间数据格式无效。"))?;
+            let target =
+                if c["isGroup"] != true && c["agentIds"].as_array().map_or(0, Vec::len) == 1 {
+                    json!({"kind":"bot","id":c["agentIds"][0]})
+                } else {
+                    json!({"kind":"conversation","id":c["id"]})
+                };
             entries.insert(
                 key(&target)?,
                 json!({"target":target,"pinned":true,"hidden":false,"sectionId":null}),
             );
         }
+        json!({"revision":"unset","sections":[],"entries":entries.into_values().collect::<Vec<_>>()})
+    };
+    let entries = value["entries"].as_array_mut().unwrap();
+    if !entries.is_empty() {
+        let targets: Vec<_> = entries.iter().map(|entry| &entry["target"]).collect();
+        let present = existing_targets(conn, &targets).await?;
+        *entries = std::mem::take(entries)
+            .into_iter()
+            .zip(present)
+            .filter_map(|(entry, present)| present.then_some(entry))
+            .collect();
     }
-    Ok(
-        json!({"revision":"unset","sections":[],"entries":entries.into_values().collect::<Vec<_>>()}),
-    )
+    Ok(value)
 }
 fn name(value: &Value) -> Result<String> {
     let name = crate::error::text(value, "分区名称", 80)?;
@@ -125,7 +139,7 @@ fn unique(sections: &[Value], name: &str, except: Option<usize>) -> Result<()> {
     Ok(())
 }
 async fn target(conn: &mut SqliteConnection, value: &Value) -> Result<Value> {
-    if !exists(conn, value).await? {
+    if !existing_targets(conn, &[value]).await?[0] {
         return Err(
             ApiError::new(409, "这位 Bot 或群聊已不存在。").with_code("SIDEBAR_TARGET_MISSING")
         );

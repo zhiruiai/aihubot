@@ -146,8 +146,7 @@ test('initial GET may display data but needs handshake; isolated coordinators ne
   assert.match(b.states.at(-1)!.error, /超时/);
   a.sync.opened();
   a.sync.handshake({ epoch: 'server-a', revision: 8 });
-  a.requests[1].resolve(snapshot(8));
-  await a.tick();
+  assert.equal(a.requests.length, 1);
   assert.equal(a.states.at(-1)?.phase, 'online');
   a.sync.stop();
   b.sync.stop();
@@ -195,6 +194,40 @@ test('a committed POST invalidates a previously started GET before its SSE recei
   f.sync.stop();
 });
 
+test('the first read can cover a concurrent handshake and merge newer messages', async () => {
+  const f = fixture();
+  const first = f.sync.refresh();
+  f.sync.opened();
+  f.sync.handshake({ epoch: 'server-a', revision: 3 });
+  assert.equal(f.requests[0].signal.aborted, false);
+  f.sync.event('message', 'server-a:4', message('streamed'));
+  f.requests[0].resolve(snapshot(3));
+  await first;
+  assert.deepEqual(f.snapshots[0].messages.map((m) => m.id), ['streamed']);
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.states.at(-1)?.phase, 'online');
+  f.sync.stop();
+});
+
+test('a first read behind the handshake is replaced without displaying stale data', async () => {
+  for (const behind of [snapshot(2), snapshot(20, 'previous-process')]) {
+    const f = fixture();
+    const first = f.sync.refresh();
+    f.sync.opened();
+    f.sync.handshake({ epoch: 'server-a', revision: 3 });
+    f.requests[0].resolve(behind);
+    await first;
+    assert.equal(f.snapshots.length, 0);
+    assert.equal(f.states.at(-1)?.phase, 'syncing');
+    f.runTimer(150);
+    f.requests[1].resolve(snapshot(3));
+    await f.tick();
+    assert.equal(f.snapshots.at(-1)?.sync.revision, 3);
+    assert.equal(f.states.at(-1)?.phase, 'online');
+    f.sync.stop();
+  }
+});
+
 test('a delayed handshake cannot lower the same-epoch revision already displayed from GET', async () => {
   const f = fixture();
   void f.sync.refresh();
@@ -204,8 +237,8 @@ test('a delayed handshake cannot lower the same-epoch revision already displayed
   f.sync.handshake({ epoch: 'server-a', revision: 3 });
   f.sync.event('message', 'server-a:4', message('obsolete'));
   assert.equal(f.messages.length, 0);
-  f.requests[1].resolve(snapshot(10));
-  await f.tick();
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.timers.size, 0);
   assert.equal(f.states.at(-1)?.phase, 'online');
   f.sync.event('message', 'server-a:11', message('latest'));
   assert.deepEqual(

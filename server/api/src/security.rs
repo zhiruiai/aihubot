@@ -41,10 +41,16 @@ async fn scoped_guard(state: State, request: Request, next: Next, operations: bo
         response = crate::error_locale::translate(response).await;
     }
     let status = response.status();
+    let versioned = response
+        .extensions()
+        .get::<crate::web::VersionedWebAsset>()
+        .is_some();
     let h = response.headers_mut();
     h.insert("x-content-type-options", "nosniff".parse().unwrap());
     h.insert("referrer-policy", "no-referrer".parse().unwrap());
-    let cache = if h
+    let cache = if versioned {
+        "public, max-age=31536000, immutable"
+    } else if h
         .get(header::CACHE_CONTROL)
         .is_some_and(|value| value == "private, no-store")
     {

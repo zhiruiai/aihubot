@@ -248,7 +248,7 @@ test('a visible mention action uses the structured picker only in a mixed group'
       people: people.slice(0, 1),
     });
     assert.equal(trigger(), undefined);
-    await f.change({ people });
+    await f.change({ people, sharedGroup: true });
     await f.select(7);
     trigger().props.onClick();
     await f.flush();

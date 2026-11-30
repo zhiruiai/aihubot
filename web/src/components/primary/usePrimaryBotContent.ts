@@ -16,7 +16,7 @@ export function usePrimaryBotContent(props: Props) {
   const [scope] = useState(() =>
     createPrimaryBotScope({ ...props, identity: () => latest.current }),
   );
-  const [base, setBase] = useState(props.state),
+  const [base, setBase] = useState<PrimaryBotState>(),
     [observed, setObserved] = useState<PrimaryBotState>();
   const [mode, setMode] = useState<PrimaryBotMode>(
     props.initialMode || (props.state?.agentId ? 'select' : 'create'),
@@ -39,6 +39,7 @@ export function usePrimaryBotContent(props: Props) {
     [notice, setNotice] = useState(''),
     [confirmClear, setConfirmClear] = useState(false),
     [leave, setLeave] = useState<(() => void) | null>(null);
+  const editorFocus = useRef<HTMLElement | undefined>(undefined);
   const writing = useRef(false),
     running = useRef(false),
     baseline = useRef('');
@@ -88,9 +89,19 @@ export function usePrimaryBotContent(props: Props) {
     const avatar = avatarEdits.current();
     return currentForm !== baseline.current || avatar.pending || avatar.changed;
   }
+  function askToLeave(work: () => void) {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement)
+      editorFocus.current = document.activeElement;
+    setLeave(() => work);
+  }
+  useEffect(() => {
+    if (leave || !editorFocus.current) return;
+    editorFocus.current.focus();
+    editorFocus.current = undefined;
+  }, [leave]);
   function navigate(work: () => void) {
     if (!scope.current(scope.ticket()) || running.current || avatarEdits.current().busy) return;
-    if (hasChanges()) setLeave(() => work);
+    if (hasChanges()) askToLeave(work);
     else work();
   }
   function close() {
@@ -101,7 +112,7 @@ export function usePrimaryBotContent(props: Props) {
     if (writing.current) return;
     if (leave) setLeave(null);
     else if (confirmClear) setConfirmClear(false);
-    else if (hasChanges()) setLeave(() => latest.current.onClose);
+    else if (hasChanges()) askToLeave(latest.current.onClose);
     else latest.current.onClose();
   }
   async function readCurrent() {

@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { build } from 'esbuild';
+import { fixtureDerivedHooks } from './reactDerivedHooks';
 import React from 'react';
 import type { Routine } from '../../../shared/types';
 import type { RoutineRun } from '../../../shared/routine-runs';
@@ -78,6 +79,7 @@ export async function harness(
     effects: Array<() => void> = [];
   const hooks = {
     ...React,
+    ...fixtureDerivedHooks(slots, () => cursor++),
     useState(initial: any) {
       const index = cursor++;
       slots[index] ||= { value: typeof initial === 'function' ? initial() : initial };

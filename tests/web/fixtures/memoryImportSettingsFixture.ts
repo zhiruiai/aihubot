@@ -1,3 +1,4 @@
+import { fixtureDerivedHooks } from './reactDerivedHooks';
 import { expandPureViews } from './expandPureViews';
 import { runInWorkspaceContext as runInNewContext } from './workspaceSource';
 import assert from 'node:assert/strict';
@@ -70,6 +71,7 @@ export async function harness(
     effects: Array<() => void> = [];
   const hooks = {
     ...React,
+    ...fixtureDerivedHooks(slots, () => cursor++),
     useId: () => `fixture-${cursor++}`,
     useState(initial: any) {
       const index = cursor++;

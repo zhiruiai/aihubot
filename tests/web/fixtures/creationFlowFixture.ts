@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { build } from 'esbuild';
+import { fixtureDerivedHooks } from './reactDerivedHooks';
 import React from 'react';
 import type { BotAgent, Conversation } from '../../../shared/types';
 import type { CreationReceipt, CreationRequest } from '../../../shared/creation-requests';
@@ -241,6 +242,7 @@ export async function harness(
     effects: Array<() => void> = [];
   const hooks = {
     ...React,
+    ...fixtureDerivedHooks(slots, () => cursor++),
     useId() {
       const index = cursor++;
       slots[index] ||= { value: `fixture-${index}` };
@@ -263,17 +265,6 @@ export async function harness(
     useRef(initial: any) {
       const index = cursor++;
       return (slots[index] ||= { current: initial });
-    },
-    useMemo(compute: () => unknown, deps: unknown[]) {
-      const index = cursor++,
-        before = slots[index];
-      if (
-        !before ||
-        deps.length !== before.deps.length ||
-        deps.some((value, i) => !Object.is(value, before.deps[i]))
-      )
-        slots[index] = { deps, value: compute() };
-      return slots[index].value;
     },
     useEffect(effect: () => void | (() => void), deps?: unknown[]) {
       const index = cursor++,

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMobileNavigation, type MobilePage } from '../../web/src/mobileNavigation';
+import {
+  createMobileNavigation,
+  routedChatHistoryState,
+  type MobilePage,
+} from '../../web/src/mobileNavigation';
 
 function fixture(state: unknown = { existingRouterState: { key: 'preserved' } }) {
   const entries = [
@@ -167,4 +171,16 @@ test('old controller/account state is not treated as an owned back stack', () =>
   assert.equal(f.index, 0);
   assert.equal(f.entries.length, 2);
   assert.equal(f.page?.view, 'home');
+});
+
+test('a routed private chat reuses the room link entry through resize and desktop chat switches', () => {
+  const f = fixture(routedChatHistoryState(null, 'user:space', 'confirmed'));
+  const before = f.entries.length;
+  f.navigation.activate({ view: 'home' });
+  assert.equal(f.page?.conversationId, 'confirmed');
+  f.navigation.deactivate();
+  assert.equal(f.navigation.move({ view: 'chat', conversationId: 'another' }), false);
+  f.navigation.activate({ view: 'chat', conversationId: 'another' });
+  assert.equal(f.page?.conversationId, 'another');
+  assert.equal(f.entries.length, before);
 });

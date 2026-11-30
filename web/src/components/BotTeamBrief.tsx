@@ -1,4 +1,5 @@
 import { uiText } from '../i18n';
+import { conversationAgents } from '../../../shared/group-members';
 import type { BotAgent, Conversation } from '../../../shared/types';
 import './SmartTeamPanel.css';
 export function BotTeamBrief({
@@ -12,10 +13,7 @@ export function BotTeamBrief({
 }) {
   const brief = conversation.teamBrief;
   if (!conversation.isGroup || !brief) return null;
-  const members = conversation.agentIds.flatMap((id) => {
-    const agent = agents.find((item) => item.id === id);
-    return agent ? [agent] : [];
-  });
+  const members = conversationAgents(conversation.agentIds, agents);
   return (
     <section className="detail-section bot-team-brief">
       <div className="section-label">

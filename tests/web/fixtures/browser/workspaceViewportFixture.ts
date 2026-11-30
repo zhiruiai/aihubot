@@ -1,3 +1,4 @@
+import type { Bootstrap } from '../../../../shared/types';
 import type { PrimaryBotState } from '../../../../shared/primary-bot';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
@@ -7,7 +8,11 @@ const origin = 'https://viewport.example.test';
 const workspaceId = '11111111-1111-4111-8111-111111111111';
 let bundle: Promise<{ script: string; style: string }> | undefined;
 
-export async function workspaceViewportFixture(page: Page, primaryBot?: PrimaryBotState) {
+export async function workspaceViewportFixture(
+  page: Page,
+  primaryBot?: PrimaryBotState,
+  roster?: Pick<Bootstrap, 'agents' | 'conversations'>,
+) {
   bundle ??= build({
     stdin: {
       contents: `
@@ -72,6 +77,7 @@ export async function workspaceViewportFixture(page: Page, primaryBot?: PrimaryB
     computer: { status: 'disconnected' },
     runningConversationIds: [],
     runningRequests: [],
+    ...roster,
   };
   await page.addInitScript((sync) => {
     document.addEventListener('DOMContentLoaded', () => {

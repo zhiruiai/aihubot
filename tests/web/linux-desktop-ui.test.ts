@@ -148,9 +148,9 @@ test('full computer dialog requires an explicitly selected Bot before exposing i
     '接管电脑',
     '请选择一位 Bot，查看它的画面。',
     '每位 Bot 使用自己的画面',
-    '工作文件',
   ])
     assert.ok(html.includes(text), text);
+  assert.match(html, /<button\b[^>]*id="[^"]+-files"[^>]*role="tab"[^>]*>[\s\S]*?文件<\/button>/);
   assert.doesNotMatch(html, /整机主屏幕|系统设置|macOS|系统搜索/);
 });
 

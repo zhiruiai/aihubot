@@ -1,6 +1,7 @@
 import { uiText } from '../i18n';
 import { fixedWorkspaceApi } from '../fixedWorkspaceApi';
 import { useEffect, useRef, useState } from 'react';
+import { conversationAgents } from '../../../shared/group-members';
 import { isSharedBot } from '../../../shared/shared-bots';
 import type { Message } from '../../../shared/types';
 import { useAccount } from '../AccountContext';
@@ -194,8 +195,7 @@ export function useWorkspaceController(localChat = true) {
   const conversation = workspaceState.data?.conversations.find(
       (c) => c.id === workspaceState.selected,
     ),
-    members =
-      workspaceState.data?.agents.filter((a) => conversation?.agentIds.includes(a.id)) || [];
+    members = conversationAgents(conversation?.agentIds, workspaceState.data?.agents);
   useConversationReads({
     conversation,
     viewport: workspaceState.scrollRef,

@@ -7,6 +7,7 @@ import { Avatar } from '../components/Avatar';
 import { groupPath, type GroupAccess } from '../groupCollaboration';
 import { useOpenConversationRoute } from '../platform/conversationRoutes';
 import { platformApi } from '../platform/platformApi';
+import { routedConversationId } from '../mobileNavigation';
 import SharedGroupPage from '../platform/SharedGroupPage';
 import { HumanVoiceCallProvider } from '../platform/groupChat/HumanVoiceCall';
 import { conversationSelectionKey, defaultConversation } from '../primaryBot';
@@ -24,7 +25,11 @@ export function Workspace({
   const { data, sidebar, loadError, refresh } = model;
   const workspaceId = model.account?.workspace.id;
   const userId = model.currentUserId;
-  const linkId = new URLSearchParams(routeSearch).get('conversation');
+  const linkId =
+    new URLSearchParams(routeSearch).get('conversation') ||
+    (!group && !model.mobileHome
+      ? routedConversationId(window.history.state, model.navigationScope)
+      : undefined);
   const linked = linkId && data?.conversations.find(({ id }) => id === linkId);
   const current = linkId ? linked : model.conversation;
   const directId = !group && current && current.isHumanDirect ? current.id : undefined;

@@ -212,10 +212,15 @@ test('actual App routes source cards and Bot details to the correct read-only gr
     true,
     ts.ScriptKind.TSX,
   );
-  let handler: ts.FunctionDeclaration | undefined;
+  const handlers = new Map<string, ts.FunctionDeclaration>();
   const attributes: Record<string, string> = {};
   function visit(node: ts.Node) {
-    if (ts.isFunctionDeclaration(node) && node.name?.text === 'openApps') handler = node;
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name &&
+      ['openApps', 'requestAction', 'runAction'].includes(node.name.text)
+    )
+      handlers.set(node.name.text, node);
     if (ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(ast);
       const names =
@@ -241,9 +246,11 @@ test('actual App routes source cards and Bot details to the correct read-only gr
     ts.forEachChild(node, visit);
   }
   visit(ast);
-  assert.ok(handler);
+  assert.equal(handlers.size, 3);
   const code = ts.transpileModule(
-    `${handler.getText(ast)}\n${Object.entries(attributes)
+    `${Array.from(handlers.values(), (handler) => handler.getText(ast)).join('\n')}\n${Object.entries(
+      attributes,
+    )
       .map(([key, value]) => `exports.${key}=()=>(${value});`)
       .join('\n')}`,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2023 } },
@@ -257,6 +264,7 @@ test('actual App routes source cards and Bot details to the correct read-only gr
   };
   const context: any = {
     exports: {},
+    sharedGroup: undefined,
     sendScope: { ticket: () => 0, current: () => active },
     appsShareId: undefined,
     appsProviderId: 'github',

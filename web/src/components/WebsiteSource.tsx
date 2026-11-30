@@ -56,7 +56,7 @@ function SourceEditor({ file, content }: { file: WebsiteProjectFile; content: st
   const [wrap, setWrap] = useState(initialWrap);
   const [copyState, setCopyState] = useState<'copied' | 'failed'>();
   const language = sourceLanguage(file.mime);
-  const chinese = currentLanguage().startsWith('zh');
+  const locale = currentLanguage();
   useEffect(() => {
     const editor = new EditorView({
       parent: root.current!,
@@ -71,18 +71,16 @@ function SourceEditor({ file, content }: { file: WebsiteProjectFile; content: st
             'aria-readonly': 'true',
           }),
           EditorState.tabSize.of(2),
-          chinese
-            ? EditorState.phrases.of({
-                Find: '查找',
-                next: '下一个',
-                previous: '上一个',
-                all: '选中全部',
-                'match case': '区分大小写',
-                regexp: '正则表达式',
-                'by word': '全词匹配',
-                close: '关闭查找',
-              })
-            : [],
+          EditorState.phrases.of({
+            Find: uiText('workspace:websiteFindPlaceholder'),
+            next: uiText('workspace:websiteFindNext'),
+            previous: uiText('workspace:websiteFindPrevious'),
+            all: uiText('workspace:websiteFindAll'),
+            'match case': uiText('workspace:websiteFindCase'),
+            regexp: uiText('workspace:websiteFindRegexp'),
+            'by word': uiText('workspace:websiteFindWord'),
+            close: uiText('workspace:websiteFindClose'),
+          }),
           lineNumbers(),
           drawSelection(),
           bracketMatching(),
@@ -99,7 +97,7 @@ function SourceEditor({ file, content }: { file: WebsiteProjectFile; content: st
       view.current = null;
       editor.destroy();
     };
-  }, [content, file.path, language, chinese, initialWrap, lineWrapping]);
+  }, [content, file.path, language, locale, initialWrap, lineWrapping]);
 
   async function copy() {
     try {

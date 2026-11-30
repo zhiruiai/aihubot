@@ -1,3 +1,5 @@
+import type { BotAgent } from './types.js';
+
 /** New working groups and newly confirmed team plans use the same limits. */
 export const GROUP_MIN_MEMBERS = 2;
 export const GROUP_MAX_MEMBERS = 6;
@@ -11,4 +13,13 @@ export function canEditGroupMembers(current: readonly string[], next: readonly s
     return next.every((id) => previous.has(id));
   }
   return next.length <= GROUP_MAX_MEMBERS;
+}
+
+export function conversationAgents(
+  agentIds: readonly string[] = [],
+  agents: readonly BotAgent[] = [],
+): BotAgent[] {
+  return agentIds
+    .map((id) => agents.find((agent) => agent.id === id))
+    .filter((agent) => agent !== undefined);
 }

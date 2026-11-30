@@ -1,7 +1,11 @@
 import { uiText } from '../i18n';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Message } from '../../../shared/types';
-import { createMobileNavigation, type MobilePage } from '../mobileNavigation';
+import {
+  createMobileNavigation,
+  routedChatHistoryState,
+  type MobilePage,
+} from '../mobileNavigation';
 import { useWorkspaceState } from './useWorkspaceState';
 interface EffectsContext {
   localChat: boolean;
@@ -37,8 +41,10 @@ export function useWorkspaceEffects({
   selectionKey,
   composerKey,
 }: EffectsContext) {
+  const wasSharedRoom = useRef(!localChat);
   useEffect(() => {
     if (!localChat) {
+      wasSharedRoom.current = true;
       workspaceState.setModal(null);
       workspaceState.setMenuOpen(false);
       workspaceState.setBusy(false);
@@ -47,11 +53,16 @@ export function useWorkspaceEffects({
       return;
     }
     const url = new URL(window.location.href);
-    if (url.searchParams.has('conversation') || url.searchParams.has('message')) {
+    const linkedChat = url.searchParams.get('conversation');
+    const arrivedFromRoom = wasSharedRoom.current;
+    wasSharedRoom.current = false;
+    if (linkedChat || url.searchParams.has('message')) {
       url.searchParams.delete('conversation');
       url.searchParams.delete('message');
       window.history.replaceState(
-        window.history.state,
+        arrivedFromRoom && linkedChat
+          ? routedChatHistoryState(window.history.state, navigationScope, linkedChat)
+          : window.history.state,
         '',
         `${url.pathname}${url.search}${url.hash}`,
       );

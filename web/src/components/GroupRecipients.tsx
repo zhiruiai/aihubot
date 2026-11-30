@@ -1,4 +1,4 @@
-import { uiText } from '../i18n';
+import { currentLanguage, uiText } from '../i18n';
 import { useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { BotAgent } from '../../../shared/types';
@@ -12,7 +12,7 @@ export function suggestedGroupTitle(ids: string[], agents: BotAgent[]) {
   );
   if (!names.length) return '';
   return uiText('bots:text_d616e46bca6d', {
-    value0: names.slice(0, 2).join(uiText('bots:groupMemberNameSeparator')),
+    value0: new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(names.slice(0, 2)),
     value1: names.length > 2 ? uiText('bots:text_ae0940250474', { value0: names.length }) : '',
   }).slice(0, 100);
 }

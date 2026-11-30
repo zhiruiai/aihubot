@@ -45,7 +45,8 @@ async function handlerSource() {
     return `export ${node.getText(ast)}`;
   });
   let teamCallback: ts.Expression | undefined, lifecycle: ts.Expression | undefined;
-  function visit(node: ts.Node) {
+  function visit(node: ts.Node, inScopeHook = false) {
+    if (ts.isFunctionDeclaration(node)) inScopeHook = node.name?.text === 'useWorkspaceChatScope';
     if (
       ts.isJsxAttribute(node) &&
       node.name.getText(ast) === 'onTeamCreated' &&
@@ -53,13 +54,9 @@ async function handlerSource() {
       ts.isJsxExpression(node.initializer)
     )
       teamCallback = node.initializer.expression;
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.getText(ast) === 'useEffect' &&
-      node.arguments[0]?.getText(ast).includes('sendScope.resume()')
-    )
+    if (inScopeHook && ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect')
       lifecycle = node.arguments[0];
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, inScopeHook));
   }
   visit(ast);
   assert.ok(teamCallback);
@@ -74,7 +71,7 @@ async function handlerSource() {
     'export { createChatSendScope, createPendingSubmissions, makeSendAttempt };',
     ...handlers,
     `export const onTeamCreated = ${teamCallback.getText(ast)};`,
-    `export const sendLifecycle = ${lifecycle.getText(ast)};`,
+    `export const sendLifecycle = (scope, enabled) => (${lifecycle.getText(ast)})();`,
   ].join('\n');
 }
 const code = handlerSource()
@@ -260,7 +257,8 @@ async function fixture(
       });
     },
   });
-  const cleanup = handlers.sendLifecycle();
+  const sendLifecycle = () => handlers.sendLifecycle(sandbox.sendScope, true);
+  const cleanup = sendLifecycle();
   const attempt = handlers.makeSendAttempt('group-a', {
     text: '准备新品发布',
     attachments: [],
@@ -268,6 +266,7 @@ async function fixture(
   });
   return {
     ...handlers,
+    sendLifecycle,
     sandbox,
     sent,
     stateWrites,

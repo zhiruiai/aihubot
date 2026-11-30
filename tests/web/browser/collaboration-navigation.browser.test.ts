@@ -176,6 +176,9 @@ test(
       'hover keeps the room name, avatar and timestamp free of link underlines',
     );
     await details.waitFor();
+    await details
+      .locator('.detail-identity .conversation-member-front [data-avatar-shape="leaf"]')
+      .waitFor();
     await hideDetails.click();
     await details.waitFor({ state: 'detached' });
     await roomComposer.fill('Private draft for the contract room');
@@ -184,7 +187,9 @@ test(
     const requestBudget = page.waitForRequest((request) =>
       new URL(request.url()).pathname.includes(budget.conversationId),
     );
-    await sidebar.getByRole('link', { name: /Budget review/ }).click();
+    const legacyLink = sidebar.getByRole('link', { name: /Budget review/ });
+    await legacyLink.locator('.conversation-type-avatar[data-kind="human-group"] > svg').waitFor();
+    await legacyLink.click();
     await page.waitForURL(origin + groupPath(budget));
     await requestBudget;
     try {
@@ -199,6 +204,7 @@ test(
       releaseBudget();
     }
     await heading(budget.title).waitFor();
+    assert.equal(await roomCover.locator('.group-person-initial').count(), 2);
     assert.equal(await roomComposer.inputValue(), '', 'drafts do not leak into another room');
     assert.equal(await details.count(), 0, 'details stay closed when switching conversations');
     await heading(budget.title).getByRole('button').click();
@@ -254,6 +260,26 @@ test(
     assert.equal(documentRequests, 1);
 
     await search.clear();
+    await sidebar.getByRole('button', { name: 'Collaboration', exact: true }).click();
+    await contractLink.click();
+    await heading(contract.title).waitFor();
+    await sidebar.getByRole('button', { name: 'Bots', exact: true }).click();
+    const otherTitle = 'International research and engineering team 1';
+    await sidebar
+      .getByRole('button', { name: /^International research and engineering team 1\b/ })
+      .click();
+    await heading(otherTitle).waitFor();
+    await page.goBack();
+    await heading(contract.title).waitFor();
+    await page.goBack();
+    await heading(botTitle).waitFor();
+    await details.waitFor();
+    await page.goForward();
+    await heading(contract.title).waitFor();
+    await page.goForward();
+    await heading(otherTitle).waitFor();
+    await details.waitFor();
+    assert.equal(await witness(), firstDocument);
     await sidebar.getByRole('button', { name: 'Collaboration', exact: true }).click();
     await contractLink.click();
     await heading(contract.title).waitFor();
@@ -343,4 +369,100 @@ test('dismissing primary Bot setup preserves an invited group and its unsent dra
   await primarySettings.waitFor({ state: 'detached' });
   await heading(contract.title).waitFor();
   assert.equal(await roomComposer.inputValue(), 'Private draft for the contract room');
+});
+
+test('a mixed room uses its first Bot on the home rail, in the header and in details', async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 880 } });
+  page.setDefaultTimeout(5000);
+  const first = {
+    id: 'first-in-room',
+    name: 'Reviewer',
+    role: 'Review',
+    description: '',
+    instructions: '',
+    avatar: 'leaf' as const,
+    color: '#247653',
+    status: 'idle' as const,
+    avatarImageId: '1faaf778-4cc2-4a76-ba02-35e3bb9dcea0',
+  };
+  const second = {
+    ...first,
+    id: 'first-in-workspace',
+    avatar: 'orb' as const,
+    avatarImageId: null,
+  };
+  const conversation = {
+    id: 'chat-0',
+    title: 'Local review room',
+    isGroup: true,
+    hasOtherPeople: true,
+    agentIds: [first.id, second.id],
+    avatarPeople: cover.avatarPeople,
+    unread: 0,
+    pinned: false,
+    updatedAt: '2026-11-25T10:00:00Z',
+  };
+  const home = await workspaceViewportFixture(page, undefined, {
+    agents: [second, first],
+    conversations: [
+      conversation,
+      ...[first, second].map((agent) => ({
+        ...conversation,
+        id: agent.id,
+        title: agent.id,
+        isGroup: false,
+        hasOtherPeople: false,
+        agentIds: [agent.id],
+      })),
+    ],
+  });
+  await page.route('**/bot-avatars/*', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><circle cx="2" cy="2" r="2"/></svg>',
+    }),
+  );
+  await page.addInitScript(() => {
+    sessionStorage.setItem('aihubot:conversation-view:user:owner', 'all');
+    localStorage.setItem(
+      'openbot-appearance',
+      JSON.stringify({
+        version: 1,
+        theme: 'dark',
+        accent: 'neutral',
+        spellCheck: true,
+        avatarTheme: 'pandas',
+        useCustomAvatarTheme: true,
+        customAvatarTheme: {
+          name: 'Test theme',
+          motif: 'pandas',
+          colors: ['#447733', '#332255', '#115599'],
+          badge: 'star',
+          backdrop: 'solid',
+        },
+      }),
+    );
+  });
+  await page.goto(home);
+  const mark = '.conversation-member-front .avatar > svg';
+  const row = page.locator('.roster-conversation').filter({ hasText: conversation.title });
+  const header = page.locator('.chat-header');
+  const details = page.locator('.detail-identity');
+  for (const container of [row, header, details]) {
+    const svg = container.locator(mark);
+    await svg.waitFor();
+    assert.equal(await svg.getAttribute('data-avatar-shape'), 'leaf');
+    assert.equal(
+      await svg.locator(':scope > path').evaluate((p) => getComputedStyle(p).fill),
+      'none',
+    );
+  }
+  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+  await row.locator(mark).waitFor();
+  assert.equal(await row.locator(mark).getAttribute('data-avatar-shape'), 'leaf');
+  const botRow = (id: string) => page.locator('.roster-conversation').filter({ hasText: id });
+  await botRow(first.id).locator('img.avatar-image').waitFor();
+  await botRow(second.id).locator('svg svg[data-avatar-theme="pandas"]').waitFor();
 });

@@ -272,7 +272,7 @@ export function PrimaryBotContentView(model: PrimaryBotContentModel) {
         )}
         {(review || (!base && !loading)) && (
           <div className="bot-form-notice">
-            <p>{notice || uiText('bots:text_98a74b2103de')}</p>
+            {review && <p>{notice || uiText('bots:text_98a74b2103de')}</p>}
             <button
               type="button"
               className="secondary-button"

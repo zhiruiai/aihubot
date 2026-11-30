@@ -1,7 +1,25 @@
 export type MobilePage = { view: 'home' | 'chat' | 'details'; conversationId?: string };
 
 const field = 'openbotMobileNavigation';
-type Entry = MobilePage & { scope: string; session: string; depth: 0 | 1 | 2 };
+type Entry = MobilePage & { scope: string; session?: string; depth: 0 | 1 | 2; routed?: boolean };
+
+export function routedChatHistoryState(
+  previous: Record<string, unknown> | null,
+  scope: string,
+  conversationId: string,
+) {
+  return {
+    ...previous,
+    [field]: { scope, view: 'chat', conversationId, depth: 1, routed: true } satisfies Entry,
+  };
+}
+export function routedConversationId(state: Record<string, unknown> | null, scope: string) {
+  const page = state?.[field] as Entry | undefined;
+  return page?.scope === scope && page.routed && page.view !== 'home'
+    ? page.conversationId
+    : undefined;
+}
+
 type BrowserHistory = Pick<History, 'state' | 'pushState' | 'replaceState' | 'go'>;
 
 /** Own only same-document mobile entries; never change a workspace URL or other history state. */
@@ -29,8 +47,15 @@ export function createMobileNavigation({
       : undefined;
   }
   function write(page: MobilePage, depth: Entry['depth'], push = false) {
-    const entry: Entry = { ...page, depth, scope, session };
     const previous = history.state;
+    const prior = previous?.[field] as Entry | undefined;
+    const entry: Entry = {
+      ...page,
+      depth,
+      scope,
+      session,
+      ...(prior?.scope === scope && prior.routed ? { routed: true } : {}),
+    };
     const state = {
       ...(previous && typeof previous === 'object' ? previous : {}),
       [field]: entry,
@@ -42,7 +67,12 @@ export function createMobileNavigation({
     return entry;
   }
   function move(page: MobilePage): boolean {
-    if (!enabled || !isCurrentScope()) return false;
+    if (!isCurrentScope()) return false;
+    if (!enabled) {
+      const prior = history.state?.[field] as Entry | undefined;
+      if (page.view === 'chat' && prior?.scope === scope && prior.routed) write(page, 1);
+      return false;
+    }
     if (waiting) {
       afterBack = page;
       return true;
@@ -72,7 +102,12 @@ export function createMobileNavigation({
   return {
     activate(page: MobilePage) {
       enabled = true;
-      move(page);
+      const routed = history.state?.[field] as Entry | undefined;
+      if (routed?.scope === scope && routed.routed && isCurrentScope()) {
+        // The conversation router already pushed this destination. Keep Back one step from the room.
+        if (!current()) entries.clear();
+        onChange(write({ view: routed.view, conversationId: routed.conversationId }, routed.depth));
+      } else move(page);
     },
     deactivate() {
       enabled = false;

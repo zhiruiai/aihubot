@@ -110,6 +110,9 @@ function closeProductView(old, window) {
 }
 function createSetupWindow({
   BrowserWindow,
+  captionHeight,
+  nativeTheme,
+  platform,
   setupSession,
   dialog,
   t,
@@ -120,6 +123,14 @@ function createSetupWindow({
   onClose,
   onClosed,
 }) {
+  function captionStyle() {
+    const dark = nativeTheme.shouldUseDarkColors;
+    return {
+      height: captionHeight,
+      color: dark ? '#17212b' : '#ffffff',
+      symbolColor: dark ? '#eef3f7' : '#192532',
+    };
+  }
   const window = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -127,18 +138,32 @@ function createSetupWindow({
     minHeight: 540,
     title: t('windowTitle'),
     backgroundColor: '#fbfaf9',
-    // Native captions retain Windows Snap, system menus and accessible controls.
-    // Alt reveals the application menu without a permanent second header row.
-    autoHideMenuBar: process.platform !== 'darwin',
-    ...(process.platform === 'linux' ? { icon: join(__dirname, 'ui', 'icon.png') } : {}),
+    // The OS owns caption buttons and window management. The local setup page
+    // paints the draggable region and keeps remote workspaces below the buttons.
+    ...(captionHeight ? { titleBarStyle: 'hidden', titleBarOverlay: captionStyle() } : {}),
+    autoHideMenuBar: platform !== 'darwin',
+    // Packaged Windows uses the executable's multi-resolution ICO. The Electron
+    // development executable has its own icon, so use the client artwork there.
+    ...(platform === 'linux' || (platform === 'win32' && process.defaultApp)
+      ? { icon: join(__dirname, 'ui', 'icon.png') }
+      : {}),
     show: false,
     webPreferences: {
       ...rendererPreferences('openbot-setup', join(__dirname, 'preload.cjs')),
       session: setupSession,
     },
   });
-  for (const event of ['resize', 'enter-full-screen', 'leave-full-screen'])
-    window.on(event, resize);
+  if (captionHeight) {
+    const updateCaption = () => window.setTitleBarOverlay(captionStyle());
+    nativeTheme.on('updated', updateCaption);
+    window.once('closed', () => nativeTheme.removeListener('updated', updateCaption));
+  }
+  window.on('resize', resize);
+  for (const event of ['enter-full-screen', 'leave-full-screen'])
+    window.on(event, () => {
+      resize();
+      publish();
+    });
   for (const event of ['blur', 'hide', 'minimize']) window.on(event, onBlur);
   window.on('close', onClose);
   window.on('closed', () => onClosed(window));

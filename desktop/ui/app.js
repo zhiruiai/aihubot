@@ -66,7 +66,7 @@
     status = nextStatus;
     visibleError = error;
     visibleNote = note;
-    document.body.hidden = status === 'connected';
+    document.getElementById('workspace-setup').hidden = status === 'connected';
     const busy =
       localStarting || status === 'loading' || status === 'connecting' || status === 'connected';
     startLocalButton.disabled = busy || !localAvailable || !bridge?.startLocal;
@@ -113,6 +113,10 @@
   function applyState(state, first = false) {
     if (!state || typeof state !== 'object') return false;
     if (!['setup', 'connecting', 'connected', 'error'].includes(state.status)) return false;
+    document.documentElement.setAttribute(
+      'data-window-caption',
+      String(state.windowCaption === true),
+    );
     if (state.language) applyLanguage(state.language, state.languagePersisted !== false);
     localAvailable = state.localAvailable === true;
     localStarting = state.localStarting === true;

@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, open, readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { access, open, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron } from 'playwright-core';
-import { clientEnvironment } from '../../scripts/run-client.mjs';
 import { desktopProductName } from '../../scripts/publishing/package-names.mjs';
+import { verifyWindowStartup } from './desktop/window-startup.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const output = join(root, 'release', 'client');
@@ -30,120 +27,6 @@ async function verifyWindowsExecutable(path) {
   }
 }
 
-export async function verifyPackagedStartup(executablePath, expectedVersion, expectedName) {
-  const profile = await mkdtemp(join(tmpdir(), 'pandamate-client-smoke-'));
-  let visits = 0;
-  let probes = 0;
-  let health = 'operations';
-  const server = createServer((request, response) => {
-    if (request.method === 'GET' && request.url === '/api/health') {
-      probes++;
-      if (health === 'redirect') {
-        response.writeHead(302, { Location: '/unexpected' }).end();
-        return;
-      }
-      response.writeHead(200, { 'Content-Type': 'application/json' });
-      response.end(
-        JSON.stringify({
-          ok: true,
-          architecture: 'platform',
-          backend: 'rust',
-          ...(health === 'product' ? { runtime: 'pi' } : { surface: 'operations' }),
-        }),
-      );
-    } else if (request.method === 'GET' && request.url === '/') {
-      visits++;
-      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      response.end('<!doctype html><title>Fixture workspace</title><h1>Fixture workspace</h1>');
-    } else if (request.url === '/unexpected') {
-      visits++;
-      response
-        .writeHead(200, { 'Content-Type': 'application/json' })
-        .end(
-          JSON.stringify({ ok: true, runtime: 'pi', architecture: 'platform', backend: 'rust' }),
-        );
-    } else {
-      response.writeHead(404);
-      response.end();
-    }
-  });
-  let application;
-  try {
-    await new Promise((ready, reject) => {
-      server.once('error', reject);
-      server.listen(0, '127.0.0.1', ready);
-    });
-    const origin = `http://127.0.0.1:${server.address().port}`;
-    application = await _electron.launch({
-      executablePath,
-      timeout: 30_000,
-      env: {
-        ...clientEnvironment(process.env),
-        OPENBOT_CLIENT_DATA_DIR: profile,
-        OPENBOT_CLIENT_URL: origin,
-      },
-    });
-    const setup = await application.firstWindow({ timeout: 15_000 });
-    setup.setDefaultTimeout(15_000);
-    await setup.waitForURL('openbot-app://setup/');
-    await setup.locator('#workspace-url:enabled').waitFor();
-    assert.equal(await setup.locator('#workspace-url').inputValue(), origin);
-    assert.equal(visits, 0, 'A new profile must wait for explicit connection');
-    assert.equal(probes, 0, 'A new profile must wait before probing the suggested address');
-    const language = setup.locator('#client-language');
-    await language.selectOption('zh-CN');
-    await setup.locator('html[lang="zh-CN"]').waitFor({ state: 'attached' });
-    await language.selectOption('en');
-    await setup.locator('html[lang="en"]').waitFor({ state: 'attached' });
-    await setup.locator('#connect-button').click();
-    await setup
-      .getByText('This address did not respond as an aihubot workspace.', { exact: false })
-      .waitFor();
-    assert.equal(visits, 0, 'The operations listener must not open in the product window');
-    assert.equal(probes, 1);
-    health = 'redirect';
-    await setup.locator('#connect-button').click();
-    await setup.getByText('This workspace could not be reached.', { exact: false }).waitFor();
-    assert.equal(visits, 0, 'The health probe must not follow redirects');
-    assert.equal(probes, 2);
-    health = 'product';
-    await setup.locator('#connect-button').click();
-    await setup.locator('body[hidden]').waitFor({ state: 'attached' });
-    const connected = await application.evaluate(async ({ app, webContents }, origin) => {
-      const view = webContents.getAllWebContents().find((item) => item.getURL() === origin + '/');
-      return {
-        name: app.getName(),
-        packaged: app.isPackaged && app.getAppPath().endsWith('app.asar'),
-        platform: process.platform,
-        arch: process.arch,
-        workspace: await view?.executeJavaScript('document.querySelector("h1")?.textContent'),
-        version: await view?.executeJavaScript('window.openbotVersion?.getVersion()'),
-      };
-    }, origin);
-    assert.deepEqual(connected, {
-      name: expectedName,
-      packaged: true,
-      platform: process.platform,
-      arch: process.arch,
-      workspace: 'Fixture workspace',
-      version: expectedVersion,
-    });
-    assert.equal(visits, 1, 'Only the explicitly requested workspace should be loaded');
-    assert.equal(probes, 3, 'Retry must verify the service again');
-  } finally {
-    try {
-      await application?.close();
-    } finally {
-      if (server.listening) {
-        const closed = new Promise((done) => server.close(done));
-        server.closeAllConnections();
-        await closed;
-      }
-      await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    }
-  }
-}
-
 async function main() {
   assert.equal(process.platform, 'win32', 'Run this smoke test on native Windows');
   assert.equal(process.arch, 'x64', 'Run this smoke test using x64 Node');
@@ -164,7 +47,7 @@ async function main() {
   // the executable can load those dependencies and open this packaged app.
   await access(join(bundle, 'resources', 'app.asar'));
   await verifyWindowsExecutable(executable);
-  await verifyPackagedStartup(executable, manifest.version, product);
+  await verifyWindowStartup(executable, manifest.version, product);
   console.log(
     'Windows x64 package opened, changed language, and connected to a fixture workspace.',
   );

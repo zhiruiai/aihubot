@@ -42,6 +42,7 @@ function createController(
   {
     dataDir,
     suggestedUrl,
+    platform = process.platform,
     resourcesPath = process.resourcesPath,
     localRuntime = createLocalRuntime({ resourcesPath, dataDir }),
     loadTimeoutMs = 20_000,
@@ -49,6 +50,7 @@ function createController(
   },
 ) {
   const { app, BrowserWindow, WebContentsView, session, ipcMain, Menu, dialog, shell } = electron;
+  const captionHeight = platform === 'win32' || platform === 'linux' ? 32 : 0;
   const language = createClientLanguage(
     dataDir,
     app.getPreferredSystemLanguages?.()[0] || app.getLocale?.() || 'zh-CN',
@@ -59,10 +61,14 @@ function createController(
   const localEgoAvailable = localAvailable && localRuntime.egoAvailable?.() === true;
   let localSelection = readLocalSelection(dataDir);
   let localOperation, localError;
+  function visibleCaptionHeight() {
+    return captionHeight && !window?.isFullScreen() ? captionHeight : 0;
+  }
   const snapshot = () => {
     const state = machine.snapshot();
     return {
       ...state,
+      windowCaption: visibleCaptionHeight() > 0,
       localAvailable,
       localHostControlAvailable,
       localEgoAvailable,
@@ -165,7 +171,8 @@ function createController(
   function resize() {
     if (!connection || !window || window.isDestroyed()) return;
     const [width, height] = window.getContentSize();
-    connection.view.setBounds({ x: 0, y: 0, width, height });
+    const y = Math.min(visibleCaptionHeight(), height);
+    connection.view.setBounds({ x: 0, y, width, height: height - y });
   }
   function destroyConnection() {
     const old = connection;
@@ -317,6 +324,9 @@ function createController(
   function createWindow() {
     window = createSetupWindow({
       BrowserWindow,
+      captionHeight,
+      nativeTheme: electron.nativeTheme,
+      platform,
       setupSession,
       dialog,
       t,
@@ -493,7 +503,8 @@ async function boot(electron = require('electron')) {
   return controller;
 }
 module.exports = { boot, createController };
-if (require.main === module)
+// Electron's development loader can remain require.main after it loads this entry.
+if (process.type === 'browser' || require.main === module)
   void boot().catch((error) => {
     console.error(`${productName} client could not start:`, error.message);
     process.exitCode = 1;

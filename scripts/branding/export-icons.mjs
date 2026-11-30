@@ -16,7 +16,7 @@ function launcherArt(master) {
     throw new Error('The icon master must contain the #tile rectangle and #orca foreground group.');
   }
 
-  // Native launchers supply their own corner mask. Preserve the ocean gradient to all four edges.
+  // Native launchers supply their own corner mask. Extend the tile gradient to all four edges.
   tile.setAttribute('rx', '0');
   tile.setAttribute('ry', '0');
   const serializer = new XMLSerializer();

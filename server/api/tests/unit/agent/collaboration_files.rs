@@ -1,4 +1,5 @@
 use super::*;
+use crate::workspace::Table;
 
 #[tokio::test]
 async fn forwarded_attachment_uses_public_name_and_checks_receipt_and_registry_conversation() {

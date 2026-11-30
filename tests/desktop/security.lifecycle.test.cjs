@@ -3,7 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { mkdirSync, rmSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { partitionFor, rendererPreferences, ConnectionState } = require('../../desktop/security.cjs');
+const {
+  partitionFor,
+  rendererPreferences,
+  ConnectionState,
+} = require('../../desktop/security.cjs');
 const { createController } = require('../../desktop/main.cjs');
 const { saveLastOrigin, readLastOrigin } = require('../../desktop/session-policy.cjs');
 
@@ -155,7 +159,10 @@ test('fake main lifecycle keeps setup IPC off remote pages, isolates sessions, h
     );
     const first = fake.ipc.get('openbot-client:connect')(event, { url: 'https://one.example.com' });
     const firstView = fake.views[0];
-    assert.equal(firstView.options.webPreferences.preload, join(__dirname, '../../desktop/remote-preload.cjs'));
+    assert.equal(
+      firstView.options.webPreferences.preload,
+      join(__dirname, '../../desktop/remote-preload.cjs'),
+    );
     assert.equal(firstView.options.webPreferences.nodeIntegration, false);
     assert.deepEqual(
       firstView.options.webPreferences,
@@ -187,7 +194,8 @@ test('fake main lifecycle keeps setup IPC off remote pages, isolates sessions, h
     assert.equal(controller.state().status, 'connected');
     assert.equal(win.title, 'Ai-HuBot(新一代HITL)');
     assert.equal(win.children.length, 1);
-    assert.deepEqual(retryView.bounds, { x: 0, y: 0, width: 1250, height: 800 });
+    const y = ['win32', 'linux'].includes(process.platform) ? 32 : 0;
+    assert.deepEqual(retryView.bounds, { x: 0, y, width: 1250, height: 800 - y });
     assert.equal(readLastOrigin(dataDir), 'https://one.example.com');
     assert.deepEqual(JSON.parse(readFileSync(join(dataDir, 'client.json'), 'utf8')), {
       lastOrigin: 'https://one.example.com',

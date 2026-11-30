@@ -116,6 +116,12 @@ function fakeElectron() {
     getContentSize() {
       return [1250, 800];
     }
+    isFullScreen() {
+      return this.fullScreen === true;
+    }
+    setTitleBarOverlay(overlay) {
+      this.options.titleBarOverlay = overlay;
+    }
     setTitle(title) {
       this.title = title;
     }
@@ -198,6 +204,7 @@ function fakeElectron() {
   };
   return {
     app: { getVersion: () => '0.1.0' },
+    nativeTheme: Object.assign(new EventEmitter(), { shouldUseDarkColors: false }),
     BrowserWindow: Window,
     WebContentsView: View,
     session: { fromPartition: getSession },

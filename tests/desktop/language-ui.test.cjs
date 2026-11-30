@@ -208,7 +208,7 @@ test('the local workspace action shows availability and cancel without disturbin
   assert.equal(page.byId('workspace-url').value, 'https://draft.example.test');
   startup.resolve({ status: 'connected' });
   await settle();
-  assert.equal(page.document.body.hidden, false);
+  assert.equal(page.byId('workspace-setup').hidden, false);
   page.hide();
 });
 
@@ -272,7 +272,7 @@ test('failed computer-control startup can retry without control while preserving
     { hostControl: false },
   ]);
   assert.equal(page.byId('local-error').hidden, true);
-  assert.equal(page.document.body.hidden, true);
+  assert.equal(page.byId('workspace-setup').hidden, true);
   page.hide();
 });
 

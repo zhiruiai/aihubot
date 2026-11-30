@@ -6,7 +6,47 @@ const { readFileSync, writeFileSync, statSync, rmSync, symlinkSync } = require('
 const { createClientLanguage } = require('../../desktop/language.cjs');
 const { createController } = require('../../desktop/main.cjs');
 const catalog = require('../../desktop/ui/i18n.js');
-const { tempDir, fakeElectron, sharedDownloadFixture } = require('../fixtures/desktop/test-fixture.cjs');
+const {
+  tempDir,
+  fakeElectron,
+  sharedDownloadFixture,
+} = require('../fixtures/desktop/test-fixture.cjs');
+
+for (const platform of ['win32', 'linux', 'darwin']) {
+  test(`${platform} window keeps workspace bounds aligned with the native caption`, async (t) => {
+    const directory = tempDir();
+    const electron = fakeElectron();
+    const controller = createController(electron, { dataDir: directory, platform });
+    t.after(() => {
+      controller.close();
+      rmSync(directory, { recursive: true, force: true });
+    });
+    controller.start();
+    const window = electron.windows[0];
+    const caption = platform !== 'darwin';
+    assert.equal(window.options.titleBarStyle, caption ? 'hidden' : undefined);
+    assert.equal(window.options.titleBarOverlay?.height, caption ? 32 : undefined);
+    assert.equal(window.options.autoHideMenuBar, caption);
+    const connecting = controller.connect('https://workspace.example.com');
+    const view = electron.views[0];
+    view.webContents.loadGate.resolve();
+    await connecting;
+    for (const fullScreen of [false, true, false]) {
+      window.fullScreen = fullScreen;
+      window.emit(fullScreen ? 'enter-full-screen' : 'leave-full-screen');
+      const y = caption && !fullScreen ? 32 : 0;
+      assert.deepEqual(view.bounds, { x: 0, y, width: 1250, height: 800 - y });
+      assert.equal(controller.state().windowCaption, y > 0);
+    }
+    if (caption) {
+      electron.nativeTheme.shouldUseDarkColors = true;
+      electron.nativeTheme.emit('updated');
+      assert.equal(window.options.titleBarOverlay.color, '#17212b');
+    }
+    window.emit('closed');
+    assert.equal(electron.nativeTheme.listenerCount('updated'), 0);
+  });
+}
 
 test('device language follows system on first use, persists separately, validates data and tolerates denied storage', () => {
   const directory = tempDir();

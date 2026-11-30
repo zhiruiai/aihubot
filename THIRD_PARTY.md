@@ -150,12 +150,15 @@ additional tool access or change action approvals.
 
 ## Other separately licensed assets
 
-The product and operations websites, desktop setup and Flutter client embed **Alimama FangYuanTi VF** (阿里妈妈方圆体) for interface text. The legal notice names Taobao (China) Software Co., Ltd. (Alimama) as the rights holder. The font files retain the publisher’s original metadata and are unchanged. The [publisher’s free embedding license](mobile/assets/licenses/alimama-fangyuanti-LICENSE.txt) accompanies the assets. It permits app embedding without a font-use charge. The font keeps its own license, separate from the project’s MIT license.
+The product and operations websites and the desktop client use **Alibaba PuHuiTi 3.0** (阿里巴巴普惠体) for interface text. Regular and SemiBold are embedded locally for offline use. Alibaba (China) Co., Ltd. owns the typefaces. The [complete bilingual legal notice](desktop/licenses/alibaba-puhuiti-3-LICENSE.txt) accompanies the desktop package and both websites. The [publisher’s terms](https://www.yuque.com/yiguang-wkqc2/hgpff0/nus9wiinq4aeiegy) govern use of these assets separately from the project’s MIT license.
 
-| Embedded format | Official source | SHA-256 |
+The Flutter client embeds **Alimama FangYuanTi VF** (阿里妈妈方圆体). Taobao (China) Software Co., Ltd. (Alimama) owns this typeface. Its [free embedding license](mobile/assets/licenses/alimama-fangyuanti-LICENSE.txt) accompanies the mobile assets. All three files retain the publisher’s original bytes and metadata.
+
+| Asset | Official source | SHA-256 |
 | --- | --- | --- |
-| WOFF2 | [Alimama FangYuanTi VF web font](https://fonts.alibabadesign.com/AlimamaFangYuanTiVF/AlimamaFangYuanTiVF-Thin/AlimamaFangYuanTiVF-Thin.woff2) | `2f36da22906ae5d601ce4af009cea08e8b538a9da47e9762c5dd520ac2f3e08f` |
-| TTF | [Alimama FangYuanTi VF app font](https://fonts.alibabadesign.com/AlimamaFangYuanTiVF/AlimamaFangYuanTiVF-Thin/AlimamaFangYuanTiVF-Thin.ttf) | `c73d546e2a75f4184944f372cdd41677999fe7dd53fc66c690dc5f01f99002cf` |
+| Regular WOFF2 | [Alibaba PuHuiTi 3.0 55 Regular](https://fonts.alibabadesign.com/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-55-Regular/AlibabaPuHuiTi-3-55-Regular.woff2) | `1cb8418d80b01ec08cb6f2d64b6244aaaf1bb80dc35491b66ddba16c5e24f444` |
+| SemiBold WOFF2 | [Alibaba PuHuiTi 3.0 75 SemiBold](https://fonts.alibabadesign.com/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-75-SemiBold/AlibabaPuHuiTi-3-75-SemiBold.woff2) | `75e2ba042e1c8ad8cf3dd5bf26f25984ffeca6c4ebb86977c8f8e1abeeb2652f` |
+| Variable TTF | [Alimama FangYuanTi VF](https://fonts.alibabadesign.com/AlimamaFangYuanTiVF/AlimamaFangYuanTiVF-Thin/AlimamaFangYuanTiVF-Thin.ttf) | `c73d546e2a75f4184944f372cdd41677999fe7dd53fc66c690dc5f01f99002cf` |
 
 For characters outside the Alimama font, the Flutter web client bundles a fallback derived from [Noto Sans SC 2.004](https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc). Copyright 2014–2021 Adobe, with Reserved Font Name “Source.” The [SIL Open Font License 1.1](mobile/assets/fonts/OFL-NotoSansSC.txt) accompanies the font in the web build. The renamed WOFF2 uses a static regular weight and preserves all 30,890 character mappings from the upstream regional font. Native clients use system fallback for glyphs outside the Alimama font.
 

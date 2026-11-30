@@ -11,28 +11,33 @@ import { clientEnvironment } from '../../../scripts/run-client.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
-async function verifyInterfaceFont(setup, selectors) {
-  const status = await setup.evaluate(async () => {
-    const faces = await globalThis.document.fonts.ready;
-    return [...faces].find((face) => face.family === 'Alimama FangYuanTi VF')?.status;
+async function verifyInterfaceFont(setup, hasCaption) {
+  const faces = await setup.evaluate(async () => {
+    const loaded = await globalThis.document.fonts.ready;
+    return [...loaded]
+      .filter((face) => face.family === 'Alibaba PuHuiTi 3.0' && face.status === 'loaded')
+      .map((face) => face.weight)
+      .sort();
   });
-  assert.equal(status, 'loaded', 'The bundled interface font must finish loading');
+  assert.deepEqual(faces, ['400', '600'], 'The regular and semibold interface fonts must load');
+  const selectors = [
+    ['h1', 'AlibabaPuHuiTi_3_75_SemiBold'],
+    ['.intro', 'AlibabaPuHuiTi_3_55_Regular'],
+  ];
+  if (hasCaption) selectors.push(['.window-caption', 'AlibabaPuHuiTi_3_75_SemiBold']);
   const session = await setup.context().newCDPSession(setup);
   try {
     await session.send('DOM.enable');
     await session.send('CSS.enable');
     const { root } = await session.send('DOM.getDocument');
-    for (const selector of selectors) {
+    for (const [selector, postScriptName] of selectors) {
       const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector });
       const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
       assert.ok(
         fonts.length &&
           fonts.every(
             (font) =>
-              font.isCustomFont &&
-              font.glyphCount > 0 &&
-              (font.familyName === 'Alimama FangYuanTi VF' ||
-                font.postScriptName.startsWith('AlimamaFangYuanTiVF')),
+              font.isCustomFont && font.glyphCount > 0 && font.postScriptName === postScriptName,
           ),
         `${selector} rendered with ${JSON.stringify(fonts)}`,
       );
@@ -42,13 +47,31 @@ async function verifyInterfaceFont(setup, selectors) {
   }
 }
 
-async function captureClientArea(setup, destination) {
-  const png = await setup.screenshot({ path: destination, animations: 'disabled' });
-  const { channels } = await sharp(png).removeAlpha().stats();
+async function captureClientArea(application, setup, destination) {
+  // The hosted Windows and X11 desktops have different default screen sizes.
+  const size = { width: 960, height: 640 };
+  await application.evaluate(({ BrowserWindow }, { width, height }) => {
+    BrowserWindow.getAllWindows()[0].setContentSize(width, height);
+  }, size);
+  await setup.waitForFunction(
+    ({ width, height }) => globalThis.innerWidth === width && globalThis.innerHeight === height,
+    size,
+  );
+  const language = setup.locator('#client-language');
+  await language.selectOption('zh-CN');
+  await setup.locator('html[lang="zh-CN"]').waitFor({ state: 'attached' });
+  await setup.evaluate(() => globalThis.document.fonts.ready.then(() => true));
+  const png = await setup.screenshot({ path: destination, animations: 'disabled', scale: 'css' });
+  const clientImage = sharp(png);
+  const { width, height } = await clientImage.metadata();
+  assert.deepEqual({ width, height }, size);
+  const { channels } = await clientImage.removeAlpha().stats();
   assert.ok(
     channels.some(({ stdev }) => stdev > 10),
     'The client area capture was blank',
   );
+  await language.selectOption('en');
+  await setup.locator('html[lang="en"]').waitFor({ state: 'attached' });
 }
 
 async function verifyCaptionColors(application, setup) {
@@ -168,7 +191,7 @@ export async function verifyWindowStartup(
       assert.equal(title, languageCatalog.translate(locale, 'windowTitle'));
       assert.equal(await setup.locator('.window-caption').isVisible(), hasCaption);
       if (hasCaption) assert.equal(await setup.locator('.window-caption').textContent(), title);
-      await verifyInterfaceFont(setup, hasCaption ? ['h1', '.window-caption'] : ['h1']);
+      await verifyInterfaceFont(setup, hasCaption);
     }
     if (hasCaption) {
       assert.ok(
@@ -189,7 +212,7 @@ export async function verifyWindowStartup(
       });
       assert.ok(safe, 'Title and language control must clear the native window buttons');
       if (process.env.OPENBOT_WINDOW_SCREENSHOT)
-        await captureClientArea(setup, process.env.OPENBOT_WINDOW_SCREENSHOT);
+        await captureClientArea(application, setup, process.env.OPENBOT_WINDOW_SCREENSHOT);
     }
     await setup.locator('#connect-button').click();
     await setup

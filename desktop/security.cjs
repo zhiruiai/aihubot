@@ -12,7 +12,14 @@ const ASSETS = Object.freeze({
   '/window-caption.css': ['window-caption.css', 'text/css; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
   '/fonts/interface.css': ['fonts/interface.css', 'text/css; charset=utf-8'],
-  '/fonts/AlimamaFangYuanTiVF-Thin.woff2': ['fonts/AlimamaFangYuanTiVF-Thin.woff2', 'font/woff2'],
+  '/fonts/AlibabaPuHuiTi-3-55-Regular.woff2': [
+    'fonts/AlibabaPuHuiTi-3-55-Regular.woff2',
+    'font/woff2',
+  ],
+  '/fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2': [
+    'fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2',
+    'font/woff2',
+  ],
   '/logo.svg': ['logo.svg', 'image/svg+xml'],
 });
 const SETUP_CSP =

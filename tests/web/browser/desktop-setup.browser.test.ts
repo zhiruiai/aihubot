@@ -53,7 +53,7 @@ test(
           await page.goto('https://setup.example.test/');
           const fontLoaded = await page.evaluate(async () => {
             const font = await document.fonts.load(
-              '400 14px "Alimama FangYuanTi VF"',
+              '400 14px "Alibaba PuHuiTi 3.0"',
               '工作空间 aihubot',
             );
             return font.some((face) => face.status === 'loaded');

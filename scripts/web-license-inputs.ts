@@ -37,9 +37,9 @@ export function webLicenseInputs(root: string, surface: 'product' | 'operations'
     enforce: 'post',
     async writeBundle(options, bundle) {
       const outDir = resolve(options.dir!);
-      const fontNotice = 'licenses/alimama-fangyuanti-LICENSE.html';
+      const fontNotice = 'licenses/alibaba-puhuiti-3-LICENSE.html';
       const fontNoticeSource = await readFile(
-        join(root, 'mobile/assets/licenses/alimama-fangyuanti-LICENSE.txt'),
+        join(root, 'desktop/licenses/alibaba-puhuiti-3-LICENSE.txt'),
         'utf8',
       );
       const escapedNotice = fontNoticeSource
@@ -51,7 +51,7 @@ export function webLicenseInputs(root: string, surface: 'product' | 'operations'
         '<html lang="zh-CN">',
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        '<title>Alimama FangYuanTi VF</title>',
+        '<title>Alibaba PuHuiTi 3.0</title>',
         `<main><pre style="white-space:pre-wrap">${escapedNotice}</pre></main>`,
         '</html>',
         '',

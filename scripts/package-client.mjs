@@ -25,7 +25,7 @@ import { desktopProductName, readDesktopProductName } from './publishing/package
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const licenseFiles = ['LICENSE', 'NOTICE', 'THIRD_PARTY.md'];
-const fontNotice = 'licenses/alimama-fangyuanti-LICENSE.txt';
+const fontNotice = 'licenses/alibaba-puhuiti-3-LICENSE.txt';
 const entryFiles = [
   'package.json',
   'main.cjs',
@@ -289,7 +289,7 @@ export async function packageClient(options) {
     }
     for (const file of licenseFiles) await copyFile(join(projectRoot, file), join(stage, file));
     await mkdir(join(stage, 'licenses'));
-    await copyFile(join(projectRoot, 'mobile/assets', fontNotice), join(stage, fontNotice));
+    await copyFile(join(source, fontNotice), join(stage, fontNotice));
     const runtimePath = target.withRuntime ? join(working, 'bambooshift-runtime') : undefined;
     const bundledRuntime = runtimePath
       ? await stageDesktopRuntime({
@@ -408,7 +408,7 @@ export async function packageClient(options) {
           platform: target.platform,
           arch: target.arch,
           packagedAt: new Date().toISOString(),
-          sourceFiles: [...files, ...licenseFiles, `mobile/assets/${fontNotice}`],
+          sourceFiles: [...files, ...licenseFiles, `desktop/${fontNotice}`],
           bundles: [relative(output, destination)],
           localSignature:
             target.platform === 'darwin' ? (signingProfile ? 'local-certificate' : 'ad-hoc') : null,

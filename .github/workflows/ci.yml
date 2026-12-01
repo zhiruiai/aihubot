@@ -46,8 +46,21 @@ jobs:
         env:
           OPENBOT_BROWSER_TEST: '1'
         run: npm run backend:test -- --test computer_shared
-      - name: Run backend, web, runtime and client tests
-        run: npm test
+      - name: Run backend tests
+        run: npm run backend:test
+  web-and-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:web
+      - run: npm run test:runtime
+      - run: npm run client:test
   windows-client:
     runs-on: windows-2025
     timeout-minutes: 45

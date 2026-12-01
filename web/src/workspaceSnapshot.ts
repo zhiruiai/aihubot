@@ -1,3 +1,4 @@
+import { EventSource as AccountEventSource } from 'eventsource';
 import { uiText, languageHeaders } from './i18n';
 import type { Bootstrap } from '../../shared/types';
 import { ApiError } from './api';
@@ -14,9 +15,9 @@ export function createWorkspaceSnapshotSource(
     onAuthFailure?: (status: number) => void;
   },
 ) {
-  const url = options.workspaceId
-    ? `/api/workspaces/${encodeURIComponent(options.workspaceId)}/bootstrap`
-    : '/api/bootstrap';
+  const base = options.workspaceId
+    ? `/api/workspaces/${encodeURIComponent(options.workspaceId)}`
+    : '/api';
   const current = () => {
     const identity = options.identity();
     return (
@@ -27,6 +28,26 @@ export function createWorkspaceSnapshotSource(
   };
   return {
     current,
+    openEvents(): EventSource {
+      if (!options.workspaceId) return new EventSource('/api/events');
+      // Native EventSource cannot bind the cookie to the account that opened this view.
+      return new AccountEventSource(`${base}/events`, {
+        fetch: (url, init) => {
+          if (!current() || !options.userId)
+            return Promise.reject(
+              new DOMException(uiText('common:text_0781bffb4fcd'), 'AbortError'),
+            );
+          return (options.fetch || fetch)(url, {
+            ...init,
+            headers: { ...init.headers, 'X-OpenBot-Expected-User': options.userId },
+            credentials: 'same-origin',
+            mode: 'same-origin',
+            redirect: 'error',
+            cache: 'no-store',
+          });
+        },
+      });
+    },
     async read(signal: AbortSignal): Promise<Bootstrap> {
       const check = () => {
         if (signal.aborted || !current())
@@ -34,7 +55,7 @@ export function createWorkspaceSnapshotSource(
       };
       check();
       try {
-        const response = await (options.fetch || fetch)(url, {
+        const response = await (options.fetch || fetch)(`${base}/bootstrap`, {
           method: 'GET',
           credentials: 'same-origin',
           cache: 'no-store',

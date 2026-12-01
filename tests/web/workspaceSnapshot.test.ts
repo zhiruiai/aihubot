@@ -94,6 +94,117 @@ test('changing account, workspace, or URL before dispatch cannot use the new ide
   }
 });
 
+for (const switchBeforeHandshake of [true, false]) {
+  test(
+    switchBeforeHandshake
+      ? 'a changed cookie between the initial bootstrap and events cannot open another member’s stream'
+      : 'a matching handshake needs one bootstrap and a reconnect remains bound to the original user',
+    { timeout: 5000 },
+    async (t) => {
+      const origin = 'http://localhost';
+      Object.defineProperty(globalThis, 'document', {
+        value: { baseURI: origin },
+        configurable: true,
+      });
+      t.after(() => Reflect.deleteProperty(globalThis, 'document'));
+      let cookieUser = identity.userId;
+      let bootstrapCount = 0;
+      let incoming!: ReadableStreamDefaultController<Uint8Array>;
+      const streamRequests: Headers[] = [];
+      const source = createWorkspaceSnapshotSource({
+        ...identity,
+        identity: () => identity,
+        locationWorkspace: () => identity.workspaceId,
+        fetch: async (input, init) => {
+          const url = new URL(String(input), origin);
+          const headers = new Headers(init?.headers);
+          if (url.pathname.endsWith('/bootstrap')) {
+            bootstrapCount++;
+            return json({ ...snapshot(), messages: [] });
+          }
+          assert.equal(url.href, origin + '/api/workspaces/workspace-a/events');
+          assert.equal(init?.credentials, 'same-origin');
+          assert.equal(init?.mode, 'same-origin');
+          assert.equal(init?.redirect, 'error');
+          assert.equal(headers.get('Accept'), 'text/event-stream');
+          streamRequests.push(headers);
+          if (headers.get('X-OpenBot-Expected-User') !== cookieUser) return json({}, 403);
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                incoming = controller;
+              },
+            }),
+            { headers: { 'Content-Type': 'text/event-stream' } },
+          );
+        },
+      });
+      const phases: string[] = [];
+      const sync = createWorkspaceSync({
+        fetch: source.read,
+        snapshot() {},
+        message() {},
+        status: ({ phase }) => phases.push(phase),
+      });
+      t.after(() => sync.stop());
+      await sync.refresh();
+      if (switchBeforeHandshake) cookieUser = 'member-b';
+      const stream = source.openEvents();
+      t.after(() => stream.close());
+      const received: string[] = [];
+      const firstMessage = deferred<void>();
+      const denied = deferred<void>();
+      stream.onopen = () => sync.opened();
+      stream.addEventListener('sync', (event) => {
+        received.push(event.type);
+        sync.handshake(JSON.parse(event.data));
+      });
+      stream.addEventListener('message', (event) => {
+        received.push(event.type);
+        sync.event('message', event.lastEventId, JSON.parse(event.data));
+        firstMessage.resolve();
+      });
+      stream.addEventListener('run-activity', (event) => received.push(event.type));
+      stream.onerror = () => {
+        sync.disconnected();
+        if (stream.readyState === stream.CLOSED) denied.resolve();
+      };
+      if (!switchBeforeHandshake) {
+        incoming.enqueue(
+          new TextEncoder().encode(
+            [
+              'retry: 10',
+              'event: sync',
+              'data: {"epoch":"server","revision":1}',
+              '',
+              'event: run-activity',
+              'data: {}',
+              '',
+              'event: message',
+              'id: server:2',
+              'data: {"id":"first"}',
+              '',
+              '',
+            ].join('\n'),
+          ),
+        );
+        await firstMessage.promise;
+        assert.equal(phases.at(-1), 'online');
+        cookieUser = 'member-b';
+        incoming.close();
+      }
+      await denied.promise;
+      assert.deepEqual(received, switchBeforeHandshake ? [] : ['sync', 'run-activity', 'message']);
+      assert.equal(streamRequests.length, switchBeforeHandshake ? 1 : 2);
+      for (const headers of streamRequests)
+        assert.equal(headers.get('X-OpenBot-Expected-User'), identity.userId);
+      if (!switchBeforeHandshake) assert.equal(streamRequests[1].get('Last-Event-ID'), 'server:2');
+      assert.equal(bootstrapCount, 1);
+      assert.equal(phases.at(-1), 'offline');
+    },
+  );
+}
+
 test('identity is checked after response headers and after body parsing, without late auth effects', async () => {
   for (const phase of ['headers', 'body'])
     for (const change of ['account', 'workspace', 'url']) {

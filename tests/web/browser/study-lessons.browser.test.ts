@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const origin = 'https://study.example.test';
 const workspaceId = '11111111-1111-4111-8111-111111111111';
@@ -90,11 +91,7 @@ test('reviewed lessons run inside the study chat with local feedback and optiona
           settings: { configured: true, model: 'fixture', language: lang },
           computer: { status: 'disconnected' },
         };
-        await page.addInitScript(() => {
-          window.EventSource = class extends EventTarget {
-            close() {}
-          } as unknown as typeof EventSource;
-        });
+        await workspaceEventStream(page, workspaceId, 'learner', snapshot.sync);
         await page.route(origin + '/**', async (route) => {
           const req = route.request(),
             { pathname } = new URL(req.url());

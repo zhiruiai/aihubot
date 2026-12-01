@@ -3,6 +3,7 @@ import type { PrimaryBotState } from '../../../../shared/primary-bot';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
+import { workspaceEventStream } from './workspaceEventStream';
 
 const origin = 'https://viewport.example.test';
 const workspaceId = '11111111-1111-4111-8111-111111111111';
@@ -79,22 +80,12 @@ export async function workspaceViewportFixture(
     runningRequests: [],
     ...roster,
   };
-  await page.addInitScript((sync) => {
+  await workspaceEventStream(page, workspaceId, 'owner', snapshot.sync);
+  await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
       document.documentElement.dataset.openbotDesktop = 'true';
     });
-    window.EventSource = class extends EventTarget {
-      onopen?: () => void;
-      constructor() {
-        super();
-        setTimeout(() => {
-          this.onopen?.();
-          this.dispatchEvent(new MessageEvent('sync', { data: JSON.stringify(sync) }));
-        }, 0);
-      }
-      close() {}
-    } as unknown as typeof EventSource;
-  }, snapshot.sync);
+  });
   let fileIndex = 0;
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());

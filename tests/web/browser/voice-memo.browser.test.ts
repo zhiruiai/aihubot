@@ -8,6 +8,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import type { Message, WorkspaceFile } from '../../../shared/types';
 import { encodeSpeechWav, SPEECH_RATE } from '../../../web/src/speechAudio';
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const workspaceId = '11111111-1111-4111-8111-111111111111';
 const directId = '33333333-3333-4333-8333-333333333333';
@@ -88,22 +89,7 @@ test(
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 390, height: 740 } });
     page.setDefaultTimeout(10_000);
-    await page.addInitScript({
-      content: `
-        window.EventSource = class extends EventTarget {
-          constructor() {
-            super();
-            setTimeout(() => {
-              this.onopen?.();
-              this.dispatchEvent(
-                new MessageEvent('sync', { data: '{"epoch":"memo","revision":0}' }),
-              );
-            }, 0);
-          }
-          close() {}
-        };
-      `,
-    });
+    await workspaceEventStream(page, workspaceId, owner.id, { epoch: 'memo', revision: 0 });
     const duration = 8000;
     const bytes = Buffer.from(
       await encodeSpeechWav(new Float32Array((SPEECH_RATE * duration) / 1000)).arrayBuffer(),

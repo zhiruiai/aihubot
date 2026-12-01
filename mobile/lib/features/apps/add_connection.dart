@@ -215,10 +215,14 @@ class _AddConnectionState extends State<AddConnection> {
                       spacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        for (final provider in providers.take(_quickProviderCount))
+                        for (final provider in providers.take(
+                          _quickProviderCount,
+                        ))
                           ActionChip(
                             label: Text(provider['name']),
-                            onPressed: enabled ? () => selectProvider(provider) : null,
+                            onPressed: enabled
+                                ? () => selectProvider(provider)
+                                : null,
                           ),
                         if (providers.length > _quickProviderCount)
                           PopupMenuButton<Json>(
@@ -227,7 +231,9 @@ class _AddConnectionState extends State<AddConnection> {
                             icon: const Icon(Icons.more_horiz),
                             onSelected: selectProvider,
                             itemBuilder: (_) => [
-                              for (final provider in providers.skip(_quickProviderCount))
+                              for (final provider in providers.skip(
+                                _quickProviderCount,
+                              ))
                                 PopupMenuItem(
                                   value: provider,
                                   child: Text(provider['name']),

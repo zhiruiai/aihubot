@@ -5,6 +5,7 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import type { Bootstrap, Message } from '../../../shared/types';
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const workspaceId = '11111111-1111-4111-8111-111111111111';
 const api = `/api/workspaces/${workspaceId}`;
@@ -121,19 +122,7 @@ test(
       runningConversationIds: [] as string[],
       runningRequests: [] as NonNullable<Bootstrap['runningRequests']>,
     };
-    await page.addInitScript((sync) => {
-      window.EventSource = class extends EventTarget {
-        onopen?: () => void;
-        constructor() {
-          super();
-          setTimeout(() => {
-            this.onopen?.();
-            this.dispatchEvent(new MessageEvent('sync', { data: JSON.stringify(sync) }));
-          }, 0);
-        }
-        close() {}
-      } as unknown as typeof EventSource;
-    }, snapshot.sync);
+    await workspaceEventStream(page, workspaceId, user.id, snapshot.sync);
     const submitted: Array<{
       threadRootId: string;
       replyToMessageId: string;

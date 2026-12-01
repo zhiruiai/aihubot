@@ -4,6 +4,7 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium, type Locator } from 'playwright-core';
 import type { Message } from '../../../shared/types';
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const origin = 'https://versions.example.test';
 const workspaceId = '11111111-1111-4111-8111-111111111111';
@@ -162,20 +163,7 @@ test(
       serviceWorkers: 'block',
     });
     page.setDefaultTimeout(8000);
-    await page.addInitScript((sync) => {
-      window.EventSource = class extends EventTarget {
-        onopen?: () => void;
-        constructor() {
-          super();
-          Object.assign(window, { websiteFixtureStream: this });
-          setTimeout(() => {
-            this.onopen?.();
-            this.dispatchEvent(new MessageEvent('sync', { data: JSON.stringify(sync) }));
-          }, 0);
-        }
-        close() {}
-      } as unknown as typeof EventSource;
-    }, sync);
+    const update = await workspaceEventStream(page, workspaceId, user.id, sync);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const requests: string[] = [];
@@ -397,12 +385,7 @@ test(
     assert.equal(await page.locator('.website-project-latest').count(), 0);
     async function deliver(message: Message) {
       snapshot.messages.push(message);
-      await page.evaluate((revision) => {
-        const fixture = window as unknown as { websiteFixtureStream: EventTarget };
-        fixture.websiteFixtureStream.dispatchEvent(
-          new MessageEvent('update', { lastEventId: 'fixture:' + revision, data: '{}' }),
-        );
-      }, ++snapshot.sync.revision);
+      await update(++snapshot.sync.revision);
     }
     await deliver(incoming.message);
     const newDelivery = page.locator('.website-project-latest');

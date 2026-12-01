@@ -33,7 +33,6 @@ function bundleFixture(t, body, spec = manifest, options = {}) {
   const runtime = createLocalRuntime({
     dataDir,
     resourcesPath,
-    startTimeoutMs: 5000,
     stopTimeoutMs: 300,
     ...options,
   });

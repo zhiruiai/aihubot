@@ -7,6 +7,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { SPEECH_LIMITS } from '../../../shared/speech';
 import type { Message } from '../../../shared/types';
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const workspace = '11111111-1111-4111-8111-111111111111';
 const user = { id: 'fixture-owner', name: 'Fixture Owner', email: 'voice@example.test' };
@@ -81,10 +82,13 @@ test(
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     page.setDefaultTimeout(10_000);
+    const update = await workspaceEventStream(page, workspace, user.id, {
+      epoch: 'voice',
+      revision: 0,
+    });
     await page.addInitScript({
       content: `
       const capture = { count: 0 };
-      let events;
       const synth = new EventTarget();
       const spoken = [];
       let pending;
@@ -121,19 +125,6 @@ test(
         capture.stream = destination.stream;
         return destination.stream;
       };
-      window.EventSource = class extends EventTarget {
-        constructor() {
-          super();
-          events = this;
-          setTimeout(() => {
-            this.onopen?.();
-            this.dispatchEvent(
-              new MessageEvent('sync', { data: '{"epoch":"voice","revision":0}' }),
-            );
-          }, 0);
-        }
-        close() {}
-      };
       Object.assign(window, {
         voiceFixture: {
           wave: async () => {
@@ -142,8 +133,6 @@ test(
             capture.gain.gain.value = 0;
             await new Promise((resolve) => setTimeout(resolve, 900));
           },
-          update: (revision) =>
-            events?.dispatchEvent(new MessageEvent('update', { lastEventId: 'voice:' + revision })),
           finish: () => {
             const value = pending;
             pending = undefined;
@@ -193,10 +182,7 @@ test(
     page.on('pageerror', (error) => errors.push(error.message));
     const changed = async () => {
       snapshot.sync.revision++;
-      await page.evaluate(
-        (revision) => (window as any).voiceFixture.update(revision),
-        snapshot.sync.revision,
-      );
+      await update(snapshot.sync.revision);
     };
     await page.route('**/*', async (route) => {
       const request = route.request();

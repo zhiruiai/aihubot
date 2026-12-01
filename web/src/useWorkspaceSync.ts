@@ -21,7 +21,7 @@ export function useWorkspaceSync(callbacks: {
   const controller = useRef<ReturnType<typeof createWorkspaceSync> | null>(null);
   const [state, setState] = useState<SyncState>({ phase: 'connecting', error: '' });
   useEffect(() => {
-    if (callbacks.enabled === false) return;
+    if (callbacks.enabled === false || (callbacks.workspaceId && !callbacks.userId)) return;
     const workspaceId = callbacks.workspaceId;
     const source = createWorkspaceSnapshotSource({
       workspaceId,
@@ -50,9 +50,7 @@ export function useWorkspaceSync(callbacks: {
     });
     controller.current = sync;
     void sync.refresh();
-    const stream = new EventSource(
-      workspaceId ? `/api/workspaces/${encodeURIComponent(workspaceId)}/events` : '/api/events',
-    );
+    const stream = source.openEvents();
     stream.onopen = () => sync.opened();
     stream.addEventListener('sync', (event) => {
       try {
@@ -81,7 +79,9 @@ export function useWorkspaceSync(callbacks: {
       activity.delete(update.runId);
       activity.set(update.runId, update);
       if (activity.size > 128) activity.delete(activity.keys().next().value!);
-      latest.current.setData((data) => mergeRunActivity(data, activity));
+      latest.current.setData((data) =>
+        source.current() ? mergeRunActivity(data, activity) : data,
+      );
     });
     stream.onerror = () => {
       activity.clear();

@@ -38,8 +38,8 @@ jobs:
           retention-days: 7
       - name: Check source and public configuration
         run: npm run check:source && npm run check:privacy
-      - name: Check Rust and build both sites
-        run: npm run build
+      - name: Build the backend
+        run: npm run backend:build
       - name: Run Python tooling and migration tests
         run: npm run test:python
       - name: Check a real work browser through Pi and the standalone computer Worker
@@ -58,6 +58,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Build both sites for the service and client tests
+        run: npm run build:web
       - run: npm run test:web
       - run: npm run test:runtime
       - run: npm run client:test

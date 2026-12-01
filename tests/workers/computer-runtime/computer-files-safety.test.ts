@@ -170,6 +170,8 @@ test(
     `,
         { eval: true, workerData: { pivot, outside, control: control.buffer } },
       );
+      // The worker may finish while this test is still awaiting other I/O.
+      const workerExit = once(racer, 'exit').then(([code]) => code, (error: Error) => error);
       await once(racer, 'message');
       let successes = 0,
         rejected = 0;
@@ -208,7 +210,7 @@ test(
       }
       Atomics.store(control, 0, 1);
       Atomics.notify(control, 0);
-      await once(racer, 'exit');
+      assert.equal(await workerExit, 0);
       racer = undefined;
       assert.ok(
         Atomics.load(control, 1) >= 10,

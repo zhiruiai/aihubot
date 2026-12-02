@@ -20,7 +20,7 @@ import { APPEARANCE_STORAGE_KEY, createAppearanceStore } from '../../web/src/app
 import { AvatarArtwork } from '../../web/src/components/AvatarArtwork';
 import { displayAvatarColor } from '../../shared/avatar-palette';
 
-test('existing device preferences preserve page appearance and default only the new avatar theme', () => {
+test('existing device preferences preserve page appearance when selecting an avatar theme', () => {
   let raw = JSON.stringify({ version: 1, theme: 'dark', accent: 'neutral', spellCheck: false });
   const events = new EventTarget();
   const storage = {
@@ -37,6 +37,7 @@ test('existing device preferences preserve page appearance and default only the 
       version: 1,
       theme: 'dark',
       accent: 'neutral',
+      font: 'alibaba',
       spellCheck: false,
       avatarTheme: 'pandas',
     });

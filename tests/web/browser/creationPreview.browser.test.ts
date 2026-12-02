@@ -188,10 +188,10 @@ test(
       await core.getByLabel('Work role', { exact: true }).waitFor();
       await dialog.getByLabel('Persistent instructions').waitFor();
       assert.equal(await options.getAttribute('open'), null);
-      await options.getByText('Avatar, description and model', { exact: true }).click();
+      await options.locator('summary').click();
       assert.equal(await options.getAttribute('open'), '');
       assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
-      await options.getByText('Avatar, description and model', { exact: true }).click();
+      await options.locator('summary').click();
       await page.setViewportSize({ width: 1100, height: 850 });
       t.diagnostic('Creation dialog rendered from the synthetic origin.');
       await dialog.getByRole('button', { name: 'Generate a quick draft' }).press('Enter');
@@ -361,6 +361,11 @@ test(
       await botCard.getByRole('button', { name: 'Review and edit Bot' }).press('Enter');
       await botName.waitFor();
       assert.equal(await botName.inputValue(), 'Chat planning Bot');
+      await dialog
+        .getByLabel('Included skill packages')
+        .getByText('Guided learning cycle')
+        .waitFor();
+      await botName.fill('Edited planning Bot');
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
       await dialog.getByRole('button', { name: 'Discard changes and continue' }).press('Enter');
       await dialog.waitFor({ state: 'detached' });

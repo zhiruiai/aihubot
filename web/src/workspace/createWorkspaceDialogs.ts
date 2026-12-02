@@ -219,7 +219,7 @@ export function createWorkspaceDialogs(read: () => WorkspaceDialogsContext) {
   function openCreate(
     planId?: string,
     mode?: 'bot' | 'group' | 'team',
-    profile?: import('../botProfiles').BotProfileDraft,
+    profile?: import('../creationPreview').ReviewedBotDraft,
   ) {
     const { sendScope, canManage, setTeamPlanToOpen, setCreateMode, setCreateProfile, setModal } =
       read();

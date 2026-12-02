@@ -71,3 +71,10 @@
     padding: 16px 16px 12px;
   }
 }
+
+.system-skill-source {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -14,9 +14,9 @@ use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
 use std::collections::{BTreeMap, HashSet};
 
-const MAX_PACKAGE_BYTES: usize = 1024 * 1024;
-const MAX_FILE_BYTES: usize = 256 * 1024;
-const MAX_FILES: usize = 64;
+pub(super) const MAX_PACKAGE_BYTES: usize = 1024 * 1024;
+pub(super) const MAX_FILE_BYTES: usize = 256 * 1024;
+pub(super) const MAX_FILES: usize = 64;
 const RESOURCE_PAGE: usize = 12_000;
 pub(crate) const TEXT_SOURCE: &str = "workspace-text";
 

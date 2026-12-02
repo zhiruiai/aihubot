@@ -44,7 +44,7 @@
 }
 .system-directory-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   gap: 12px;
 }
 .system-directory-card {
@@ -64,9 +64,6 @@
 }
 .system-directory-card[data-role='skill-finder'] {
   --system-tint: #5f6cc9;
-}
-.system-directory-card[data-role='skill-creator'] {
-  --system-tint: #269378;
 }
 .system-directory-card[data-role='connector-builder'] {
   --system-tint: #307ab6;

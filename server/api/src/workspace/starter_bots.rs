@@ -42,14 +42,20 @@ pub(super) async fn create_custom(
     starter: &Value,
     owner_id: &str,
 ) -> Result<(Value, Value)> {
-    only_fields(starter, &["id", "language"])?;
-    let id = starter["id"].as_str().ok_or_else(invalid)?;
     let language = starter["language"]
         .as_str()
         .filter(|value| matches!(*value, "en" | "zh-CN"))
         .ok_or_else(invalid)?;
-    profile(id, language).ok_or_else(invalid)?;
-    let packs = starter_skills::bot(id, language)?;
+    let packs = if let Some(ids) = starter.get("skillIds") {
+        only_fields(starter, &["skillIds", "language"])?;
+        let ids: Vec<String> = serde_json::from_value(ids.clone()).map_err(|_| invalid())?;
+        starter_skills::specialties(&ids, language)?
+    } else {
+        only_fields(starter, &["id", "language"])?;
+        let id = starter["id"].as_str().ok_or_else(invalid)?;
+        profile(id, language).ok_or_else(invalid)?;
+        starter_skills::bot(id, language)?
+    };
     // create_bot validates the full profile whitelist, model binding and avatar.
     let (agent, conversation) = mutations::create_bot(store, conn, edited, owner_id).await?;
     starter_skills::install(conn, &packs, &agent["id"]).await?;

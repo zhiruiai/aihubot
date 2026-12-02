@@ -108,7 +108,7 @@ class ChatMessage extends StatelessWidget {
         key: ValueKey('${scope.userId}:${scope.workspaceId}:${message['id']}'),
         scope: scope,
         message: message,
-        profile: botProposal,
+        preview: botProposal,
       );
     }
     final themeProposal = avatarThemeProposal(message);

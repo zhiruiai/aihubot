@@ -33,6 +33,48 @@
 .bot-create-identity > label {
   min-width: 0;
 }
+.bot-avatar-disclosure {
+  border-block: 1px solid var(--border);
+}
+.bot-avatar-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 7px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.bot-avatar-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.bot-avatar-disclosure > summary > svg {
+  margin-inline-start: auto;
+}
+.bot-avatar-disclosure[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.bot-avatar-sample {
+  position: relative;
+  display: inline-flex;
+}
+.bot-avatar-sample > svg {
+  position: absolute;
+  inset-inline-end: -2px;
+  inset-block-end: -1px;
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: var(--surface);
+}
+.bot-avatar-disclosure .bot-avatar-picker {
+  margin-block: 6px 12px;
+}
+.bot-settings > .modal-footer .dialog-actions {
+  margin: 0;
+}
 .bot-create-options {
   border-top: 1px solid var(--border);
 }

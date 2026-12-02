@@ -1,6 +1,8 @@
 import { uiText } from '../i18n';
 import type { BotProfileDraft } from '../botProfiles';
 import type { AvatarEditActivity } from '../avatarImages';
+import { ChevronDown, Pencil } from 'lucide-react';
+import { Avatar } from './Avatar';
 import { AvatarPicker } from './AvatarPicker';
 import { BotModelSelect } from './BotModelSelect';
 import './BotProfiles.css';
@@ -30,17 +32,27 @@ export function BotProfileFields({
   compactCreation?: boolean;
 }) {
   const avatar = (
-    <AvatarPicker
-      draft={draft}
-      locationWorkspace={locationWorkspace}
-      disabled={disabled}
-      workspaceId={workspaceId}
-      userId={userId}
-      onActivity={onAvatarActivity}
-      onChange={(patch) =>
-        onAvatarChange ? onAvatarChange(patch) : onChange({ ...draft, ...patch })
-      }
-    />
+    <details className="bot-avatar-disclosure">
+      <summary>
+        <span className="bot-avatar-sample">
+          <Avatar agent={draft} size={40} />
+          <Pencil size={12} aria-hidden="true" />
+        </span>
+        <span>{uiText('workspace:editBotAvatar')}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+      </summary>
+      <AvatarPicker
+        draft={draft}
+        locationWorkspace={locationWorkspace}
+        disabled={disabled}
+        workspaceId={workspaceId}
+        userId={userId}
+        onActivity={onAvatarActivity}
+        onChange={(patch) =>
+          onAvatarChange ? onAvatarChange(patch) : onChange({ ...draft, ...patch })
+        }
+      />
+    </details>
   );
   const identity = (
     <>
@@ -113,13 +125,11 @@ export function BotProfileFields({
     return (
       <>
         <div className="bot-create-identity">{identity}</div>
+        {avatar}
         {instructions}
         <details className="bot-create-options">
           <summary>{uiText('workspace:creationBotOptions')}</summary>
-          <div className="dialog-form">
-            {avatar}
-            {options}
-          </div>
+          <div className="dialog-form">{options}</div>
         </details>
       </>
     );
@@ -127,8 +137,8 @@ export function BotProfileFields({
     <>
       {section !== 'instructions' && (
         <>
+          <div className="bot-create-identity">{identity}</div>
           {avatar}
-          {identity}
           {options}
         </>
       )}

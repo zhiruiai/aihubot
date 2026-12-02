@@ -59,6 +59,10 @@ export default {
   storageUnavailable:
     'Preferences cannot be saved on this device right now. Changes still apply to this page.',
   appearance: 'Appearance',
+  interfaceFont: 'Interface font',
+  fontAlibaba: 'Alibaba PuHuiTi',
+  fontSystem: 'System default',
+  fontSerif: 'Serif',
   avatarThemePages: 'Avatar pages',
   avatarPreviousPage: 'Previous avatar page',
   avatarNextPage: 'Next avatar page',
@@ -68,7 +72,7 @@ export default {
   avatarSyncClearHelp:
     'Using the device theme removes the synced theme for this workspace. Each device returns to its own preference.',
   avatarSyncDevicePreferences:
-    'Appearance, accent color, language and spelling are saved on this device.',
+    'Appearance, font, language and spelling preferences are saved on this device.',
   avatarSyncLoading: 'Checking synced theme…',
   avatarSyncSaving: 'Saving the theme…',
   avatarSyncConflict: 'The synced theme changed on another device. Check it before saving again.',

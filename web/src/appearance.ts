@@ -10,6 +10,7 @@ import { managedAppearanceStorage, type AppearanceStorage } from './managedAppea
 export type AppearancePreferences = {
   theme: 'system' | 'light' | 'dark';
   accent: 'bot' | 'neutral';
+  font: 'alibaba' | 'system' | 'serif';
   spellCheck: boolean;
   avatarTheme: AvatarTheme;
   customAvatarTheme?: GeneratedAvatarTheme;
@@ -25,6 +26,7 @@ export const APPEARANCE_STORAGE_KEY = 'openbot-appearance';
 const defaults: Readonly<AppearancePreferences> = Object.freeze({
   theme: 'system',
   accent: 'bot',
+  font: 'alibaba',
   spellCheck: true,
   avatarTheme: DEFAULT_AVATAR_THEME,
 });
@@ -40,7 +42,7 @@ type AppearanceMedia = {
   removeEventListener(type: 'change', listener: () => void): void;
 };
 type AppearanceRoot = {
-  dataset: { theme?: string; accent?: string };
+  dataset: { theme?: string; accent?: string; font?: string };
   style: Pick<CSSStyleDeclaration, 'colorScheme'>;
   spellcheck: boolean;
 };
@@ -60,6 +62,10 @@ function preferences(value: unknown): AppearancePreferences | undefined {
     !['system', 'light', 'dark'].includes(data.theme) ||
     typeof data.accent !== 'string' ||
     !['bot', 'neutral'].includes(data.accent) ||
+    (data.font !== undefined &&
+      data.font !== 'alibaba' &&
+      data.font !== 'system' &&
+      data.font !== 'serif') ||
     typeof data.spellCheck !== 'boolean' ||
     (data.avatarTheme !== undefined && !AVATAR_THEMES.includes(data.avatarTheme as AvatarTheme))
   )
@@ -67,6 +73,7 @@ function preferences(value: unknown): AppearancePreferences | undefined {
   return {
     theme: data.theme as AppearancePreferences['theme'],
     accent: data.accent as AppearancePreferences['accent'],
+    font: data.font ?? defaults.font,
     spellCheck: data.spellCheck,
     avatarTheme: avatarTheme(data.avatarTheme),
     ...(custom
@@ -94,6 +101,7 @@ function validStored(raw: string): boolean {
           'version',
           'theme',
           'accent',
+          'font',
           'spellCheck',
           'avatarTheme',
           'customAvatarTheme',
@@ -158,6 +166,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
     if (!root) return;
     root.dataset.theme = snapshot.resolvedTheme;
     root.dataset.accent = snapshot.accent;
+    root.dataset.font = snapshot.font;
     root.style.colorScheme = snapshot.resolvedTheme;
     root.spellcheck = snapshot.spellCheck;
     // Match theme.css --bg-canvas so mobile browser chrome follows the current page.
@@ -173,6 +182,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
     if (
       next.theme === snapshot.theme &&
       next.accent === snapshot.accent &&
+      next.font === snapshot.font &&
       next.spellCheck === snapshot.spellCheck &&
       next.avatarTheme === snapshot.avatarTheme &&
       next.useCustomAvatarTheme === snapshot.useCustomAvatarTheme &&
@@ -232,6 +242,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
             ![
               'theme',
               'accent',
+              'font',
               'spellCheck',
               'avatarTheme',
               'customAvatarTheme',

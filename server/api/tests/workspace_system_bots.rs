@@ -8,10 +8,9 @@ use serde_json::{Value, json};
 use std::{collections::HashSet, sync::Arc};
 use workspace_support::Fixture;
 
-const ROLES: [(&str, &str); 4] = [
+const ROLES: [(&str, &str); 3] = [
     ("recruiter", "bot-design"),
     ("skill-finder", "skill-discovery"),
-    ("skill-creator", "skill-creation"),
     ("connector-builder", "connector-development"),
 ];
 
@@ -62,7 +61,17 @@ async fn each_role_has_one_persistent_local_bot_chat_and_reviewed_package() {
             .into_iter()
             .filter(|skill| skill["agentId"] == first["agentId"])
             .collect();
-        assert_eq!(skills.len(), 5);
+        if id == "skill-finder" {
+            let legacy = open(&f, "skill-creator", "en").await;
+            assert_eq!(legacy["agentId"], first["agentId"]);
+            assert_eq!(legacy["conversation"], first["conversation"]);
+            assert!(
+                skills
+                    .iter()
+                    .any(|s| s["name"] == "skill-creation" && s["status"] == "active")
+            );
+        }
+        assert_eq!(skills.len(), if id == "skill-finder" { 6 } else { 5 });
         let specialty = skills.iter().find(|s| s["name"] == package).unwrap();
         assert_eq!(specialty["status"], "active");
         assert_eq!(specialty["skillPackage"]["root"], package);
@@ -86,7 +95,7 @@ async fn each_role_has_one_persistent_local_bot_chat_and_reviewed_package() {
     let after = f.bootstrap().await;
     assert_eq!(
         after["agents"].as_array().unwrap().len(),
-        before["agents"].as_array().unwrap().len() + 4
+        before["agents"].as_array().unwrap().len() + ROLES.len()
     );
     for key in ["messages", "apps", "settings", "routines"] {
         assert_eq!(after[key], before[key], "{key}");
@@ -129,6 +138,75 @@ async fn each_role_has_one_persistent_local_bot_chat_and_reviewed_package() {
     f.close().await;
 }
 
+#[tokio::test]
+async fn skill_assistant_adopts_the_legacy_creator_chat_and_preserves_customization() {
+    let f = Fixture::new().await;
+    let first = open(&f, "skill-finder", "en").await;
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let id = first["agentId"].as_str().unwrap();
+    let mut agent = store.get(Table::Agents, id).await.unwrap().unwrap();
+    agent["systemBot"] = json!("skill-creator");
+    agent["name"] = json!("My skill workshop");
+    agent["instructions"] = json!("Use my internal templates.");
+    store.put(Table::Agents, &agent).await.unwrap();
+    let canonical_binding = "builtin-system-bot:skill-finder";
+    let mut binding = store
+        .get(Table::Settings, canonical_binding)
+        .await
+        .unwrap()
+        .unwrap();
+    binding["id"] = json!("builtin-system-bot:skill-creator");
+    binding
+        .as_object_mut()
+        .unwrap()
+        .remove("skillAssistantVersion");
+    store.put(Table::Settings, &binding).await.unwrap();
+    store
+        .delete(Table::Settings, canonical_binding)
+        .await
+        .unwrap();
+    let missing = store
+        .list(Table::Skills)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|skill| skill["agentId"] == id && skill["name"] == "skill-discovery")
+        .unwrap();
+    store
+        .delete(Table::Skills, missing["id"].as_str().unwrap())
+        .await
+        .unwrap();
+
+    let migrated = open(&f, "skill-creator", "zh-CN").await;
+    assert_eq!(migrated["agentId"], id);
+    assert_eq!(migrated["conversationId"], first["conversationId"]);
+    assert_eq!(migrated["agent"]["name"], agent["name"]);
+    assert_eq!(migrated["agent"]["instructions"], agent["instructions"]);
+    let canonical = open(&f, "skill-finder", "en").await;
+    assert_eq!(canonical["agentId"], migrated["agentId"]);
+    assert_eq!(canonical["conversationId"], migrated["conversationId"]);
+    assert_eq!(
+        store.get(Table::Agents, id).await.unwrap().unwrap()["systemBot"],
+        "skill-finder"
+    );
+    assert_eq!(
+        store
+            .list(Table::Skills)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|skill| skill["agentId"] == id && skill["name"] == "skill-discovery")
+            .count(),
+        1
+    );
+    f.close().await;
+}
+
 fn tool_results(body: &Value) -> Vec<Value> {
     body["messages"]
         .as_array()
@@ -163,9 +241,9 @@ async fn system_bot_chats_use_existing_tools_and_leave_drafts_for_review() {
             let tool = match (role, results.len()) {
                 ("recruiter", 0) => call("propose_bot", json!({"name":"Inventory Reviewer",
                     "role":"Check supplier lead times","description":"Review incoming order risks",
-                    "instructions":"Verify dates and report open risks.","avatar":"arch","color":"#7459d0"})),
+                    "instructions":"Verify dates and report open risks.","avatar":"arch","color":"#7459d0","skillIds":["data-quality-review"]})),
                 ("skill-finder", 0) => call("find_skills", json!({"language":"en","query":"data-quality-review"})),
-                ("skill-creator", 0) => call("propose_skill", json!({"name":"weekly-report-review",
+                ("skill-finder", 2) => call("propose_skill", json!({"name":"weekly-report-review",
                     "description":"Check the owner, date and open items of a weekly report.",
                     "content":"Use when a human submits a Markdown weekly report. Inspect its responsible owner, dates and open items, and return the completed checklist.",
                     "files":[{"path":"references/checklist.md","content":"- [ ] Owner\n- [ ] Date\n- [ ] Open items\n"}]})),
@@ -179,11 +257,12 @@ async fn system_bot_chats_use_existing_tools_and_leave_drafts_for_review() {
                     assert_eq!(results[0]["items"][0]["id"], "data-quality-review");
                     assert_eq!(results[0]["items"][0]["status"], "available");
                     assert_eq!(results[0]["items"][0]["files"][0], "SKILL.md");
-                    finish("Found a reviewed data quality package.")
+                    call("find_skills", json!({"github":{"repository":"obra/superpowers","directory":"skills/brainstorming"}}))
                 }
-                ("skill-creator", 1) => {
-                    assert_eq!(results[0]["status"], "proposed");
-                    assert_eq!(results[0]["review"]["skillId"], results[0]["id"]);
+                ("skill-finder", 3) => {
+                    assert_eq!(results[1]["items"][0]["status"], "pending-download");
+                    assert_eq!(results[2]["status"], "proposed");
+                    assert_eq!(results[2]["review"]["skillId"], results[2]["id"]);
                     finish("The generated package is ready for review.")
                 }
                 _ => finish("The proposal is ready for owner review."),
@@ -212,11 +291,11 @@ async fn system_bot_chats_use_existing_tools_and_leave_drafts_for_review() {
                 assert!(
                     messages
                         .iter()
-                        .any(|m| m["content"] == "Found a reviewed data quality package.")
+                        .any(|m| m["content"] == "The generated package is ready for review.")
                 );
                 let card = messages
                     .iter()
-                    .find(|m| m["kind"] == "skill_results")
+                    .find(|m| m["metadata"]["skillResults"]["skillIds"].is_array())
                     .unwrap();
                 assert_eq!(
                     card["metadata"]["skillResults"],
@@ -224,8 +303,13 @@ async fn system_bot_chats_use_existing_tools_and_leave_drafts_for_review() {
                         "agentId":group.ids[0],"skillIds":["data-quality-review"]
                     })
                 );
-            }
-            "skill-creator" => {
+                assert!(
+                    messages
+                        .iter()
+                        .any(|m| m["metadata"]["skillResults"]["github"]["repository"]
+                            == "obra/superpowers")
+                );
+
                 let card = messages
                     .iter()
                     .find(|m| m["kind"] == "skill_proposal")
@@ -260,7 +344,7 @@ async fn system_bot_chats_use_existing_tools_and_leave_drafts_for_review() {
             .iter()
             .filter(|agent| agent["systemBot"].is_string())
             .count(),
-        4
+        ROLES.len()
     );
     group.close().await;
 }

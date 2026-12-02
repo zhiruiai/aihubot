@@ -21,7 +21,7 @@ class BotDraftScreen extends StatefulWidget {
 class _BotDraftScreenState extends State<BotDraftScreen> {
   final brief = TextEditingController();
   final cancellation = ByteReadCancellation();
-  Json? draft;
+  BotCreationPreview? draft;
   bool busy = false, failed = false;
 
   WorkspaceController get scope => widget.scope;
@@ -90,10 +90,10 @@ class _BotDraftScreenState extends State<BotDraftScreen> {
         timeout: const Duration(seconds: 75),
       );
       if (!current) return;
-      final profile = botCreationPreview(response);
+      final parsed = botCreationPreview(response);
       setState(() {
-        draft = profile;
-        failed = profile == null;
+        draft = parsed;
+        failed = parsed == null;
       });
     } catch (_) {
       if (current) setState(() => failed = true);
@@ -156,7 +156,8 @@ class _BotDraftScreenState extends State<BotDraftScreen> {
               ),
               if (preview != null) ...[
                 const SizedBox(height: 12),
-                _DraftSummary(scope: scope, profile: preview),
+                _DraftSummary(scope: scope, profile: preview.profile),
+                if (preview.skillSummary.isNotEmpty) Text(preview.skillSummary),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () {

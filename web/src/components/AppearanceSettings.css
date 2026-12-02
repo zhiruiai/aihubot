@@ -144,9 +144,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
   }
-  .appearance-preferences-card > :nth-child(n + 3),
-  .appearance-preferences-card > :nth-child(n + 3) .appearance-setting-row {
-    border-bottom: 0;
+  .appearance-spellcheck {
+    grid-column: 1 / -1;
   }
   .appearance-setting-row {
     gap: 10px;

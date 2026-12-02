@@ -11,6 +11,7 @@ use crate::{
         Table, WorkspaceAccess, WorkspaceStore,
         avatar_catalog::THEME_MOTIFS,
         creation_preview::{self, Kind, THEME_BACKDROPS, THEME_BADGES},
+        starter_skills,
     },
 };
 use serde_json::{Value, json};
@@ -25,11 +26,16 @@ pub(crate) fn kind(name: &str) -> Option<Kind> {
     }
 }
 
-pub(crate) fn definitions() -> [Value; 2] {
+pub(crate) fn definitions(recruiter: bool, language: &str) -> [Value; 2] {
+    let guidance = if recruiter {
+        creation_preview::recruitment_guidance(language)
+    } else {
+        "Select the relevant catalog skillIds for this Bot's work.".to_owned()
+    };
     let color = json!({"type":"string","pattern":"^#[0-9a-fA-F]{6}$"});
     let bot = json!({
         "name":"propose_bot",
-        "description":"Draft a focused new Bot profile for the requesting owner to review. Use their language. Keep profile text plain and give the Bot concrete work instructions within existing permissions. This only posts a review card.",
+        "description":format!("Draft a focused Bot for the owner to review, in their language and within existing permissions. {}", guidance),
         "parameters":{"type":"object","additionalProperties":false,
             "properties":{
                 "name":{"type":"string","minLength":1,"maxLength":40},
@@ -37,8 +43,11 @@ pub(crate) fn definitions() -> [Value; 2] {
                 "description":{"type":"string","maxLength":1000},
                 "instructions":{"type":"string","maxLength":16000},
                 "avatar":{"type":"string","enum":["orb","drop","leaf","spark","gem","arch"]},
-                "color":color
-            },"required":["name","role","description","instructions","avatar","color"]
+                "color":color,
+                "skillGap":{"type":"string","maxLength":360,"description":"Only when no package fits or the owner requests no specialist packages: explain the uncovered task or owner preference in the owner's language."},
+                "skillIds":{"type":"array","maxItems":starter_skills::MAX_SPECIALTIES,"uniqueItems":true,
+                    "items":{"type":"string","enum":starter_skills::SPECIALTIES.iter().collect::<Vec<_>>()}}
+            },"required":["name","role","description","instructions","avatar","color","skillIds"]
         }
     });
     let theme = json!({
@@ -126,6 +135,20 @@ pub(crate) async fn execute(
         Kind::Bot => "profile",
         Kind::Theme => "theme",
     };
+    // Some providers omit required tool fields or send an empty array to finish early.
+    // Give the model another turn before posting an incomplete recruitment card.
+    if matches!(kind, Kind::Bot)
+        && (args["skillIds"].as_array().is_none()
+            || args["skillIds"].as_array().is_some_and(Vec::is_empty)
+                && args["skillGap"]
+                    .as_str()
+                    .is_none_or(|note| note.trim().is_empty()))
+    {
+        return Err(ApiError::bad(format!(
+            "Recheck the package catalog before posting this Bot. Supply skillIds for the requested work. If none applies, send skillIds: [] with a short skillGap explaining why. {}",
+            creation_preview::recruitment_guidance(creation_preview::text_language(context.input["content"].as_str().unwrap_or_default()))
+        )).with_code("BOT_SKILL_SELECTION_REQUIRED"));
+    }
     let preview = creation_preview::validate(kind, args)?;
     let mut tx = store.begin().await?;
     let mut chat = WorkspaceStore::get_in(&mut tx, Table::Conversations, &active.conversation_id)

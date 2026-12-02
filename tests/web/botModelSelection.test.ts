@@ -20,7 +20,7 @@ test('ordinary creation submits the selected model in the frozen Bot profile', a
     fields.props.onChange({ ...fields.props.draft, modelProfileId: model });
     await f.ui.flush();
     await f.submit();
-    await until(f.ui, () => f.ui.copy.includes('已创建'));
+    await until(f.ui, () => f.opened.length === 1);
     const submitted = writes(f.calls);
     assert.equal(submitted.length, 1);
     assert.equal(submitted[0].body.profile.modelProfileId, model);

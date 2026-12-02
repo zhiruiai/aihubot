@@ -117,6 +117,7 @@
       'data-window-caption',
       String(state.windowCaption === true),
     );
+    document.documentElement.setAttribute('data-font', state.interfaceFont ?? 'alibaba');
     if (state.language) applyLanguage(state.language, state.languagePersisted !== false);
     localAvailable = state.localAvailable === true;
     localStarting = state.localStarting === true;

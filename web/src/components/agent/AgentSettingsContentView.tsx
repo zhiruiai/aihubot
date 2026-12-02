@@ -49,6 +49,7 @@ export function AgentSettingsContentView(model: AgentSettingsContentModel) {
     setConfirmDelete,
     remove,
   } = model;
+  const formId = `bot-profile-${props.agent.id}`;
   return (
     <Dialog
       title={
@@ -57,42 +58,43 @@ export function AgentSettingsContentView(model: AgentSettingsContentModel) {
       subtitle={
         props.readOnly ? uiText('settings:text_89fb12267520') : uiText('settings:text_77cd2da78037')
       }
+      footer={
+        !props.readOnly &&
+        tab !== 'related' && (
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={locked}
+              onClick={() => navigate(props.onClose)}
+            >
+              {uiText('settings:text_3fd47edce45b')}
+            </button>
+            <button
+              type="submit"
+              form={formId}
+              className="primary-button"
+              disabled={locked || avatarEdits.pending || !dirty || conflict}
+            >
+              {saving && <Loader2 size={15} className="spin" />}
+              {uiText('settings:text_ecf0ea01192d')}
+            </button>
+          </div>
+        )
+      }
       className="bot-settings"
       onClose={() => navigate(props.onClose)}
     >
-      <div className="bot-settings-preview">
-        <Avatar agent={props.readOnly ? props.agent : draft} size={64} />
-        <div>
-          <h3>
-            {(props.readOnly ? props.agent.name : draft.name) ||
-              uiText('settings:text_6dbc5ba52ae7')}
-          </h3>
-          <p>
-            {(props.readOnly ? props.agent.role : draft.role) ||
-              uiText('settings:text_fecb11bdc571')}
-          </p>
-        </div>
-      </div>
-      {props.onOpenConversation && (
-        <div className="bot-conversation-entry">
-          <button
-            type="button"
-            className="primary-button"
-            disabled={locked || props.conversationAvailable === false || avatarEdits.pending}
-            onClick={openExistingConversation}
-          >
-            <MessageCircle size={16} />
-            {props.workspaceKind === 'team'
-              ? uiText('settings:text_110ecdb0b777')
-              : props.workspaceKind === 'personal' || isSharedBot(props.agent)
-                ? uiText('settings:text_d516af068298')
-                : uiText('settings:text_550cc20d011a')}
-          </button>
-          {props.conversationAvailable === false && (
-            <p className="field-help">{uiText('settings:text_ccc3c0ad3c42')}</p>
-          )}
+      {props.readOnly && (
+        <div className="bot-settings-preview">
+          <Avatar agent={props.agent} size={64} />
+          <div>
+            <h3>{props.agent.name || uiText('settings:text_6dbc5ba52ae7')}</h3>
+            <p>{props.agent.role || uiText('settings:text_fecb11bdc571')}</p>
+          </div>
         </div>
       )}
+
       {!props.readOnly && (
         <div className="segmented" role="tablist" aria-label={uiText('settings:text_2cd52695bd91')}>
           {(
@@ -190,12 +192,28 @@ export function AgentSettingsContentView(model: AgentSettingsContentModel) {
       ) : (
         tab !== 'related' && (
           <form
+            id={formId}
             className="dialog-form"
             onSubmit={(event) => {
               event.preventDefault();
               void save();
             }}
           >
+            <BotProfileFields
+              modelSelection
+              key={avatarEdits.resetKey}
+              section={tab}
+              draft={draft}
+              onChange={setDraft}
+              disabled={locked}
+              workspaceId={props.workspaceId}
+              userId={props.userId}
+              onAvatarActivity={(value) => avatarEdits.set('profile', value)}
+              onAvatarChange={(patch) => {
+                avatarEdits.markChanged();
+                setDraft((current) => ({ ...current, ...patch }));
+              }}
+            />
             {tab === 'profile' && (
               <section
                 className="bot-skill-selection"
@@ -237,40 +255,28 @@ export function AgentSettingsContentView(model: AgentSettingsContentModel) {
                 </button>
               </section>
             )}
-            <BotProfileFields
-              modelSelection
-              key={avatarEdits.resetKey}
-              section={tab}
-              draft={draft}
-              onChange={setDraft}
-              disabled={locked}
-              workspaceId={props.workspaceId}
-              userId={props.userId}
-              onAvatarActivity={(value) => avatarEdits.set('profile', value)}
-              onAvatarChange={(patch) => {
-                avatarEdits.markChanged();
-                setDraft((current) => ({ ...current, ...patch }));
-              }}
-            />
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={locked}
-                onClick={() => navigate(props.onClose)}
-              >
-                {uiText('settings:text_3fd47edce45b')}
-              </button>
-              <button
-                className="primary-button"
-                disabled={locked || avatarEdits.pending || !dirty || conflict}
-              >
-                {saving && <Loader2 size={15} className="spin" />}
-                {uiText('settings:text_ecf0ea01192d')}
-              </button>
-            </div>
           </form>
         )
+      )}
+      {props.onOpenConversation && (
+        <div className="bot-conversation-entry">
+          <button
+            type="button"
+            className="text-button"
+            disabled={locked || props.conversationAvailable === false || avatarEdits.pending}
+            onClick={openExistingConversation}
+          >
+            <MessageCircle size={16} />
+            {props.workspaceKind === 'team'
+              ? uiText('settings:text_110ecdb0b777')
+              : props.workspaceKind === 'personal' || isSharedBot(props.agent)
+                ? uiText('settings:text_d516af068298')
+                : uiText('settings:text_550cc20d011a')}
+          </button>
+          {props.conversationAvailable === false && (
+            <p className="field-help">{uiText('settings:text_ccc3c0ad3c42')}</p>
+          )}
+        </div>
       )}
       {(props.readOnly || tab === 'related') && (
         <div className="bot-related">

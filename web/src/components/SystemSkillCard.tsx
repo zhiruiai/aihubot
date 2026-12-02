@@ -1,6 +1,13 @@
 import { FileCode2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { BotAgent, Message, Skill } from '../../../shared/types';
+import { canonicalSystemBot } from '../../../shared/system-bots';
+import { ApiError } from '../api';
+import {
+  isGitHubSkillSource,
+  reviewGitHubSkill,
+  type GitHubSkillSource,
+} from '../githubSkillPackage';
 import type { FixedWorkspaceApi } from '../fixedWorkspaceApi';
 import { currentLanguage, uiText } from '../i18n';
 import { skillInstallBody } from '../skillInstallation';
@@ -11,14 +18,14 @@ import { Dialog } from './UI';
 import './apps/PackagedSkills.css';
 import './SystemSkillCard.css';
 
-type Entry = { id: string; name: string; authored: boolean };
+type Entry = { id: string; name: string; authored: boolean; github?: GitHubSkillSource };
 
 function entries(message: Message, role?: BotAgent['systemBot']): Entry[] {
+  if (!role || canonicalSystemBot(role) !== 'skill-finder') return [];
   if (message.role !== 'assistant' || message.status !== 'done' || !message.agentId) return [];
   const authored = message.metadata?.skillProposal as
     { kind?: unknown; agentId?: unknown; skillId?: unknown; name?: unknown } | undefined;
   if (
-    role === 'skill-creator' &&
     message.kind === 'skill_proposal' &&
     authored?.kind === 'authored' &&
     message.agentId === authored.agentId &&
@@ -29,14 +36,14 @@ function entries(message: Message, role?: BotAgent['systemBot']): Entry[] {
     return [{ id: authored.skillId, name: authored.name, authored: true }];
 
   const found = message.metadata?.skillResults as
-    { agentId?: unknown; skillIds?: unknown } | undefined;
-  if (
-    role !== 'skill-finder' ||
-    message.kind !== 'skill_results' ||
-    found?.agentId !== message.agentId ||
-    !Array.isArray(found.skillIds)
-  )
-    return [];
+    { agentId?: unknown; skillIds?: unknown; github?: unknown } | undefined;
+  if (message.kind !== 'skill_results' || found?.agentId !== message.agentId) return [];
+  if (isGitHubSkillSource(found.github)) {
+    const { repository, directory } = found.github;
+    const name = [repository, directory].filter(Boolean).join('/');
+    return [{ id: name, name, github: found.github, authored: false }];
+  }
+  if (!Array.isArray(found.skillIds)) return [];
   const recipes = skillWorkflowTemplates[currentLanguage()];
   return found.skillIds.slice(0, 3).flatMap((id) => {
     const recipe = recipes.find((item) => item.id === id);
@@ -78,9 +85,11 @@ export default function SystemSkillCard({
     try {
       const language = currentLanguage();
       const workflow = skillWorkflowTemplates[language].find(({ id }) => id === entry.id);
-      const draft = entry.authored
-        ? await request<ImportedSkillPackage>(`/skills/${entry.id}/review-package`)
-        : workflow && skillWorkflowPackage(workflow, language).draft;
+      const draft = entry.github
+        ? await reviewGitHubSkill(request, entry.github)
+        : entry.authored
+          ? await request<ImportedSkillPackage>(`/skills/${entry.id}/review-package`)
+          : workflow && skillWorkflowPackage(workflow, language).draft;
       if (
         !draft ||
         (entry.authored && draft.name !== entry.name) ||
@@ -88,8 +97,17 @@ export default function SystemSkillCard({
       )
         throw Error('Mismatched skill package');
       if (current()) setReview({ title: entry.name, draft });
-    } catch {
-      if (current()) setError(uiText('workspace:systemSkillReviewFailed'));
+    } catch (cause) {
+      if (current()) {
+        const code = cause instanceof ApiError ? cause.code : undefined;
+        let key: Parameters<typeof uiText>[0] = 'workspace:systemSkillReviewFailed';
+        if (entry.github) {
+          if (code === 'GITHUB_SKILL_LICENSE') key = 'workspace:githubSkillLicenseMissing';
+          else if (code === 'GITHUB_SKILL_RATE_LIMIT') key = 'workspace:githubSkillRateLimit';
+          else key = 'workspace:githubSkillReviewFailed';
+        }
+        setError(uiText(key));
+      }
     } finally {
       requestPending.current = false;
       if (current()) setLoading(false);
@@ -134,6 +152,12 @@ export default function SystemSkillCard({
           }}
           portal
         >
+          {review.draft.skillPackage.frontmatter.metadata?.['upstream-source'] && (
+            <p className="system-skill-source">
+              {uiText('workspace:githubSkillSource')} ·{' '}
+              {review.draft.skillPackage.frontmatter.metadata['upstream-source']}
+            </p>
+          )}
           <SkillInstallation
             skill={review.draft}
             bots={targets}

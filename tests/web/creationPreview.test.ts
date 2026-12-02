@@ -30,6 +30,21 @@ test('accepts only structured creation data and rejects asset or style injection
     avatarImageId: null,
   };
   assert.deepEqual(parseCreationPreview('bot', { kind: 'bot', profile }), { kind: 'bot', profile });
+  const skill = { id: 'source-research', name: 'Source-grounded technical research' };
+  const proposal = { kind: 'bot', profile, skills: [skill] };
+  assert.deepEqual(parseCreationPreview('bot', proposal), proposal);
+  const gap = {
+    kind: 'bot',
+    profile,
+    skillGap: 'The owner requested a profile without specialty packages.',
+  };
+  assert.deepEqual(parseCreationPreview('bot', gap), gap);
+  for (const invalid of [
+    { ...proposal, skills: [skill, skill] },
+    { ...proposal, skillGap: 'Conflicting' },
+    { ...gap, skillGap: '  ' },
+  ])
+    assert.equal(parseCreationPreview('bot', invalid), undefined);
   assert.equal(
     parseCreationPreview('bot', { kind: 'bot', profile: { ...profile, avatarImageId: 'other' } }),
     undefined,

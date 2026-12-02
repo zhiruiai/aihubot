@@ -10,7 +10,7 @@ use tokio::sync::Semaphore;
 
 fn bot() -> Value {
     json!({"name":"Research partner","role":"Researcher","description":"Compare sources.",
-        "instructions":"Verify claims and summarize evidence.","avatar":"spark","color":"#AABBCC"})
+        "instructions":"Verify claims and summarize evidence.","avatar":"spark","color":"#AABBCC","skillIds":["source-research"]})
 }
 
 fn theme() -> Value {
@@ -87,14 +87,22 @@ async fn owner_pi_drafts_are_exact_persistent_and_deduplicated() {
                 .filter(|m| m["role"] == "tool")
                 .count();
             match result_count {
-                0 => call("propose_bot", bot()),
-                1 => call("propose_avatar_theme", theme()),
-                2 => {
+                0 => {
+                    let mut incomplete = bot();
+                    incomplete["skillIds"] = json!([]);
+                    call("propose_bot", incomplete)
+                }
+                1 => {
+                    assert!(body.to_string().contains("Recheck the package catalog"));
+                    call("propose_bot", bot())
+                }
+                2 => call("propose_avatar_theme", theme()),
+                3 => {
                     let mut retry = bot();
                     retry["color"] = json!("#aabbcc");
                     call("propose_bot", retry)
                 }
-                3 => {
+                4 => {
                     let mut malformed = theme();
                     malformed["css"] = json!("background:red");
                     call("propose_avatar_theme", malformed)
@@ -121,6 +129,7 @@ async fn owner_pi_drafts_are_exact_persistent_and_deduplicated() {
     let cards = drafts(&messages);
     assert_eq!(cards.len(), 2);
     let mut expected_profile = bot();
+    expected_profile.as_object_mut().unwrap().remove("skillIds");
     expected_profile["avatarImageId"] = Value::Null;
     expected_profile["color"] = json!("#aabbcc");
     let mut expected_theme = theme();
@@ -130,7 +139,7 @@ async fn owner_pi_drafts_are_exact_persistent_and_deduplicated() {
         (
             "bot",
             "Research partner",
-            json!({"kind":"bot","profile":expected_profile}),
+            json!({"kind":"bot","profile":expected_profile,"skills":[{"id":"source-research","name":"Source-grounded technical research"}]}),
         ),
         (
             "theme",
@@ -162,6 +171,50 @@ async fn owner_pi_drafts_are_exact_persistent_and_deduplicated() {
         .unwrap();
     assert_eq!(receipts, 0);
 
+    let preview = &cards
+        .iter()
+        .find(|card| card["metadata"]["creationPreview"]["kind"] == "bot")
+        .unwrap()["metadata"]["creationPreview"];
+    let mut request = json!({"kind":"bot","requestId":uuid::Uuid::new_v4().to_string(),
+        "profile":preview["profile"],"starter":{"language":"en","skillIds":[preview["skills"][0]["id"]]}});
+    let path = group.f.path("/creation-requests");
+    let submit = |body| {
+        group
+            .f
+            .request("POST", &path, Some(body), false, Some(&group.f.owner))
+    };
+    let (status, receipt) = submit(request.clone()).await;
+    assert_eq!(status, 201, "{receipt}");
+    let installed = group.store.list(Table::Skills).await.unwrap();
+    let specialty = installed
+        .iter()
+        .find(|s| s["agentId"] == receipt["agentIds"][0] && s["name"] == "source-research")
+        .unwrap();
+    assert_eq!(specialty["status"], "active");
+    assert!(
+        !specialty["skillPackage"]["files"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(submit(request.clone()).await.0, 200);
+    assert_eq!(
+        group.store.list(Table::Skills).await.unwrap().len(),
+        installed.len()
+    );
+    request["requestId"] = json!(uuid::Uuid::new_v4().to_string());
+    for invalid in [
+        json!(["invented"]),
+        json!(["source-research", "source-research"]),
+        json!(["browser-use"]),
+    ] {
+        request["starter"]["skillIds"] = invalid;
+        assert_eq!(submit(request.clone()).await.0, 400);
+    }
+    assert_eq!(
+        group.store.list(Table::Agents).await.unwrap().len(),
+        agents + 1
+    );
     let cfg = group.f.state.config.clone();
     let wid = group.f.workspace.clone();
     group.f.state.close().await;

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { BotAgent } from '../../shared/types';
 import {
   userId,
   agent,
@@ -17,41 +16,21 @@ import {
   component,
 } from './fixtures/creationFlowFixture';
 
-test('Bot creation uses one durable request, waits for explicit navigation and opens freshly checked entities', async () => {
-  const f = await fixture({
-    transport(call, fallback) {
-      const response = fallback();
-      if (call.method === 'GET')
-        return response.json().then((value) =>
-          json({
-            ...value,
-            conversation: { ...value.conversation, title: 'Latest saved title' },
-            agents: value.agents.map((a: BotAgent) => ({ ...a, role: 'Latest role' })),
-          }),
-        );
-      return response;
-    },
-  });
+test('Bot creation opens the confirmed conversation with its saved profile in a single request', async () => {
+  const f = await fixture();
   try {
     await f.fill();
     await f.submit();
-    await until(f.ui, () => f.ui.copy.includes('已创建'));
-    assert.equal(f.opened.length, 0);
-    assert.equal(writes(f.calls).length, 1);
-    assert.equal(f.calls.length, 1);
-    assert.equal(writes(f.calls)[0].body.kind, 'bot');
-    assert.equal(writes(f.calls)[0].body.profile.name, 'My synthetic Bot');
-    assert.ok(f.calls.every((call) => call.headers.get('X-OpenBot-Expected-User') === userId));
-    assert.doesNotMatch(
-      f.calls.map((call) => call.path).join(' '),
-      /\/agents|\/bootstrap|\/conversations/,
-    );
-    await click(f.ui, '打开会话');
     await until(f.ui, () => f.opened.length === 1);
-    assert.equal(f.opened[0].conversation.title, 'Latest saved title');
-    assert.equal(f.opened[0].agents?.[0].role, 'Latest role');
+    assert.equal(f.calls.length, 1);
+    const [request] = f.calls;
+    assert.equal(request.method, 'POST');
+    assert.equal(request.body.kind, 'bot');
+    assert.equal(request.body.profile.name, 'My synthetic Bot');
+    assert.equal(request.headers.get('X-OpenBot-Expected-User'), userId);
+    assert.equal(f.opened[0].conversation.title, request.body.profile.name);
+    assert.equal(f.opened[0].agents?.[0].role, request.body.profile.role);
     assert.equal(f.memory.values.size, 0);
-    assert.equal(writes(f.calls).length, 1);
   } finally {
     f.ui.dispose();
   }
@@ -199,7 +178,7 @@ test('reopening an unknown request reads only and can explicitly seal it before 
     assert.equal(memory.values.size, 0);
     await next.fill('A separately confirmed new Bot');
     await next.submit();
-    await until(next.ui, () => next.ui.copy.includes('已创建'));
+    await until(next.ui, () => next.opened.length === 1);
     assert.notEqual(writes(next.calls)[0].body.requestId, oldId);
     assert.equal(writes(next.calls).length, 1);
   } finally {
@@ -209,6 +188,9 @@ test('reopening an unknown request reads only and can explicitly seal it before 
 
 test('a created item deleted before navigation becomes missing and never opens or recreates it', async () => {
   const f = await fixture({
+    onCreated() {
+      throw Error('Navigation interrupted');
+    },
     transport(call, fallback) {
       const response = fallback();
       if (call.method === 'GET')
@@ -246,14 +228,13 @@ test('a navigation failure retains the confirmed receipt; retrying navigation re
   try {
     await f.fill();
     await f.submit();
-    await until(f.ui, () => f.ui.copy.includes('已创建'));
-    await click(f.ui, '打开会话');
+    await until(f.ui, () => f.ui.copy.includes('会话暂未打开'));
     assert.match(f.ui.copy, /会话暂未打开/);
     assert.equal(f.memory.values.size, 1);
     await click(f.ui, '打开会话');
     assert.equal(f.opened.length, 1);
     assert.equal(writes(f.calls).length, 1);
-    assert.equal(f.calls.filter((call) => call.method === 'GET').length, 2);
+    assert.equal(f.calls.filter((call) => call.method === 'GET').length, 1);
     assert.equal(f.memory.values.size, 0);
   } finally {
     f.ui.dispose();
@@ -288,7 +269,11 @@ test('late submission results and saved click handlers cannot cross an account c
   } finally {
     f.ui.dispose();
   }
-  const g = await fixture();
+  const g = await fixture({
+    onCreated() {
+      throw Error('Navigation interrupted');
+    },
+  });
   try {
     await g.fill();
     await g.submit();
@@ -318,7 +303,7 @@ test('pending avatar edits still block submission and model settings preserve th
     fields.props.onAvatarChange({ avatarImageId: '55555555-5555-4555-8555-555555555555' });
     await f.ui.flush();
     await f.submit();
-    await until(f.ui, () => f.ui.copy.includes('已创建'));
+    await until(f.ui, () => f.opened.length === 1);
     assert.equal(writes(f.calls)[0].body.profile.name, 'Latest text');
     assert.equal(
       writes(f.calls)[0].body.profile.avatarImageId,

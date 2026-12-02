@@ -56,9 +56,20 @@ void main() {
   test(
     'Bot previews accept only a valid profile without an uploaded image',
     () {
-      expect(botCreationPreview(_draft)?['color'], '#496fab');
+      expect(botCreationPreview(_draft)?.profile['color'], '#496fab');
       for (final value in [
         {..._draft, 'instructions': 'extra envelope key'},
+        {..._draft, 'skillGap': ' '},
+        {..._draft, 'skillGap': 'a' * 361},
+        {..._draft, 'skillGap': 'A missing skill', 'skills': []},
+        {..._draft, 'skills': null},
+        {
+          ..._draft,
+          'skills': [
+            {'id': 'sales-analysis', 'name': 'Sales'},
+            {'id': 'sales-analysis', 'name': 'Sales'},
+          ],
+        },
         {'kind': 'theme', 'profile': _profile},
         for (final invalid in [
           {'name': ' '},
@@ -112,6 +123,17 @@ void main() {
         ..physicalSize = const Size(320, 620);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      final hasSkill = labels.language == 'en';
+      final skillText = hasSkill ? 'Evidence review' : '技能库尚缺同类核查工具';
+      final generated = {
+        ..._draft,
+        if (hasSkill)
+          'skills': [
+            {'id': 'evidence-review', 'name': skillText},
+          ]
+        else
+          'skillGap': skillText,
+      };
       final previews = <Json>[];
       final creates = <Json>[];
       final f = await fixture((request) async {
@@ -127,7 +149,7 @@ void main() {
         switch (request.url.path) {
           case '/api/workspaces/space-a/creation-preview':
             previews.add(body);
-            return jsonResponse(_draft);
+            return jsonResponse(generated);
           case '/api/workspaces/space-a/creation-requests':
             creates.add(body);
             return jsonResponse(receipt(body));
@@ -184,6 +206,7 @@ void main() {
       expect(creates, isEmpty);
       await _tap(tester, find.text(labels.instructions));
       expect(find.text(_profile['instructions']!), findsOneWidget);
+      expect(find.text(skillText), findsOneWidget);
       await _tap(tester, find.text(labels.use));
       expect(find.text(labels.replace), findsOneWidget);
       await tester.tap(find.text(labels.done));
@@ -195,7 +218,14 @@ void main() {
       await _tap(tester, find.text(labels.create));
       await waitFor(tester, () => conversation != null);
       expect(conversation, 'new-chat');
-      expect(creates.single.containsKey('starter'), false);
+      if (hasSkill) {
+        expect(creates.single['starter'], {
+          'language': labels.language,
+          'skillIds': ['evidence-review'],
+        });
+      } else {
+        expect(creates.single.containsKey('starter'), false);
+      }
       expect(creates.single['profile'], {
         ..._profile,
         'color': '#496fab',

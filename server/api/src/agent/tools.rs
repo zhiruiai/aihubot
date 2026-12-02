@@ -371,7 +371,7 @@ async fn execute_authorized(
                 return Err(ApiError::new(403, "共享 Bot 的技能由来源拥有者维护。"));
             }
             let mut skill = super::skill_authoring::propose(&mut tx, agent_id, args).await?;
-            if agent["systemBot"] == "skill-creator" {
+            if crate::workspace::system_bots::is_skill_assistant(&agent["systemBot"]) {
                 let message = super::skill_authoring::review_message(active, &skill);
                 skill["review"] = message["metadata"]["skillProposal"].clone();
                 skill["messageId"] = message["id"].clone();
@@ -401,6 +401,7 @@ pub(super) async fn run_definitions(
     active: &ActiveRun,
     store: &WorkspaceStore,
     profile: &Value,
+    recruiter: bool,
     conversation: &Value,
     input: &Value,
     system: &mut String,
@@ -436,7 +437,12 @@ pub(super) async fn run_definitions(
         definitions
             .as_array_mut()
             .unwrap()
-            .extend(super::creation_proposals::definitions());
+            .extend(super::creation_proposals::definitions(
+                recruiter,
+                crate::workspace::creation_preview::text_language(
+                    input["content"].as_str().unwrap_or_default(),
+                ),
+            ));
         system.push_str("\nWhen the owner asks for a new Bot or avatar theme, offer a reviewable draft using propose_bot or propose_avatar_theme. Match the owner's language. The tool creates a review card only. Wait for the owner to review and confirm before claiming a Bot was created or a theme was saved.");
     }
     system.push_str(&super::run_context::current_research_guidance(

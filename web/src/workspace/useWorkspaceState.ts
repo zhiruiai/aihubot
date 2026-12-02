@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import type { Bootstrap, WorkspaceFile } from '../../../shared/types';
 import { emptyComposer, type ComposerState, type SendAttempt } from '../chatDrafts';
 import { useConversationDetailsState } from '../conversationDetailsState';
-import type { BotProfileDraft } from '../botProfiles';
+import type { ReviewedBotDraft } from '../creationPreview';
 import { type BotTemplateDialogRequest } from '../components/BotTemplateDialog';
 import { type PrimaryBotMode } from '../components/PrimaryBotDialog';
 import { type RosterDialogRequest } from '../components/SidebarRoster';
@@ -69,7 +69,7 @@ export function useWorkspaceState({
     [unreadBelow, setUnreadBelow] = useState(false);
   const [teamPlanToOpen, setTeamPlanToOpen] = useState<string>();
   const [createMode, setCreateMode] = useState<'bot' | 'group' | 'team'>();
-  const [createProfile, setCreateProfile] = useState<BotProfileDraft>();
+  const [createProfile, setCreateProfile] = useState<ReviewedBotDraft>();
   const [skillsAgentId, setSkillsAgentId] = useState<string>();
   const [packagedSkillDraft, setPackagedSkillDraft] = useState<
     PackagedSkillDraft & { scope: string }

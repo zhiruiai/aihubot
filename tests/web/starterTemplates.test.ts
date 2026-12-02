@@ -1,3 +1,4 @@
+import type { Conversation } from '../../shared/types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -218,7 +219,8 @@ test('selecting a starter fills editable profile fields; only the existing confi
     assert.equal(writes(f.calls)[0].body.kind, 'bot');
     assert.equal(writes(f.calls)[0].body.profile.name, 'My reviewed researcher');
     assert.deepEqual(writes(f.calls)[0].body.starter, origin);
-    assert.equal(f.opened.length, 0);
+    await until(f.ui, () => f.opened.length === 1);
+    assert.equal(f.opened[0].conversation.title, 'My reviewed researcher');
     assert.ok(f.calls.every((c) => c.headers.get('X-OpenBot-Expected-User') === userId));
     assert.doesNotMatch(
       f.calls.map((c) => c.path).join(' '),
@@ -329,6 +331,7 @@ test('library separates originals from published templates and hands a fixed pro
 
 test('a library starter uses the existing create receipt and never offers unrelated group or planning modes', async () => {
   const calls: any[] = [];
+  let opened = '';
   const ui = await harness(
     'web/src/components/CreateDialog.tsx',
     'CreateDialogContent',
@@ -341,7 +344,9 @@ test('a library starter uses the existing create receipt and never offers unrela
       userId,
       workspaceId,
       onClose() {},
-      onCreated() {},
+      onCreated(chat: Conversation) {
+        opened = chat.title;
+      },
     },
     {
       window: { location: { pathname: `/w/${workspaceId}/` }, dispatchEvent() {} },
@@ -362,12 +367,11 @@ test('a library starter uses the existing create receipt and never offers unrela
     all(ui.tree, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     await ui.flush();
     await until(ui, () => calls.length === 1);
-    await until(ui, () => ui.copy.includes('已创建'));
+    await until(ui, () => opened === '日程整理员');
     assert.equal(calls.length, 1, ui.copy);
     assert.equal(calls[0].path, `/api/workspaces/${workspaceId}/creation-requests`);
     assert.equal(calls[0].body.kind, 'bot');
     assert.deepEqual(calls[0].body.starter, { id: 'organization', language: 'zh-CN' });
-    assert.match(ui.copy, /已创建/);
   } finally {
     ui.dispose();
   }

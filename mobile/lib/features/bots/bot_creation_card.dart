@@ -11,7 +11,7 @@ import '../collaboration/team_data.dart';
 import 'bot_creation_preview.dart';
 import 'create_screen.dart';
 
-Json? botCreationProposal(Json message) {
+BotCreationPreview? botCreationProposal(Json message) {
   if (!isCreationProposal(message)) return null;
   final metadata = message['metadata'];
   return metadata is Json
@@ -24,12 +24,12 @@ class BotCreationCard extends StatefulWidget {
     super.key,
     required this.scope,
     required this.message,
-    required this.profile,
+    required this.preview,
   });
 
   final WorkspaceController scope;
   final Json message;
-  final Json profile;
+  final BotCreationPreview preview;
 
   @override
   State<BotCreationCard> createState() => _BotCreationCardState();
@@ -52,8 +52,8 @@ class _BotCreationCardState extends State<BotCreationCard> {
     });
     try {
       final actual = await access.creation(expected);
-      final profile = botCreationProposal(actual);
-      if (profile == null) {
+      final draft = botCreationProposal(actual);
+      if (draft == null) {
         throw const ApiException('STALE_PROPOSAL', 'unavailable');
       }
       if (!mounted ||
@@ -65,8 +65,13 @@ class _BotCreationCardState extends State<BotCreationCard> {
       final id = await Navigator.push<String>(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              CreateScreen(scope: scope, kind: 'bot', initialProfile: profile),
+          builder: (_) => CreateScreen(
+            scope: scope,
+            kind: 'bot',
+            initialProfile: draft.profile,
+            initialStarter: draft.starter(scope.session.api.language),
+            initialSkillSummary: draft.skillSummary,
+          ),
         ),
       );
       if (id == null || !mounted || !access.active) return;
@@ -98,7 +103,7 @@ class _BotCreationCardState extends State<BotCreationCard> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.scope, widget.scope.session]),
     builder: (context, _) {
-      final profile = widget.profile;
+      final profile = widget.preview.profile;
       final description = profile['description'] as String;
       return Card(
         child: Padding(
@@ -126,6 +131,8 @@ class _BotCreationCardState extends State<BotCreationCard> {
               ),
               if (description.isNotEmpty)
                 Text(description, maxLines: 4, overflow: TextOverflow.ellipsis),
+              if (widget.preview.skillSummary.isNotEmpty)
+                Text(widget.preview.skillSummary),
               if (failed) const Notice('unavailable'),
               if (pending != null) const LinearProgressIndicator(),
               if (canReview)

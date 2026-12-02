@@ -271,16 +271,25 @@ test(
         true,
       );
       await botDialog.getByLabel('Bot name', { exact: true }).fill('Synthetic created Bot');
+      const avatarEditor = botDialog.locator('.bot-avatar-disclosure');
+      await avatarEditor.locator('summary').click();
+      const colors = avatarEditor.locator('.color-choices button');
+      await colors.nth(1).click();
+      const color = await colors.nth(1).getAttribute('aria-label');
+      await avatarEditor.locator('.shape-choices button').nth(2).click();
+      await avatarEditor.locator('summary').click();
       await botDialog.getByLabel('Work role', { exact: true }).fill('Researcher');
       await botDialog
         .getByLabel('Persistent instructions', { exact: true })
         .fill('Verify the selected sources.');
       const beforeBot = writes.length;
       await botDialog.locator('.modal-footer [type=submit]').click();
-      await botDialog.getByRole('button', { name: 'Open conversation', exact: true }).click();
+
       await page.getByText('Synthetic created Bot', { exact: true }).waitFor();
       assert.equal(writes.length, beforeBot + 1);
       assert.equal(writes.at(-1)!.body.kind, 'bot');
+      assert.equal(writes.at(-1)!.body.profile.avatar, 'leaf');
+      assert.ok(color?.includes(writes.at(-1)!.body.profile.color));
       assert.equal(writes.at(-1)!.body.profile.instructions, 'Verify the selected sources.');
       assert.deepEqual(errors, []);
     } finally {

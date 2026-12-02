@@ -14,9 +14,11 @@ import {
   Monitor,
   MoreHorizontal,
   Paperclip,
+  Pencil,
   Plus,
   Search,
 } from 'lucide-react';
+import { isSharedBot } from '../../../shared/shared-bots';
 import { SIDEBAR_MAX_SECTIONS, sidebarTargetForConversation } from '../../../shared/sidebar-roster';
 import { conversationVisibility } from '../approvalUi';
 import { Avatar, GroupAvatar } from '../components/Avatar';
@@ -113,6 +115,8 @@ export function ChatHeader({
       hasOtherPeople: peopleCount === undefined ? conversation.hasOtherPeople : peopleCount > 1,
     });
   const mixed = kind === 'human-group';
+  const editIdentity =
+    canManage && lead && !isSharedBot(lead) && !conversation?.isGroup && kind === 'bot';
   const title = conversation?.title || uiText('workspace:text_56ca721193c9');
   let subtitle = lead?.role || uiText('workspace:text_da8763838968');
   if (conversation?.isGroup) {
@@ -248,8 +252,10 @@ export function ChatHeader({
                       setMenuOpen(false);
                     }}
                   >
-                    <Info size={15} />
-                    {uiText('workspace:text_304c3ba28dc5')}
+                    {editIdentity ? <Pencil size={15} /> : <Info size={15} />}
+                    {uiText(
+                      editIdentity ? 'workspace:editBotIdentity' : 'workspace:text_304c3ba28dc5',
+                    )}
                   </button>
                   <button
                     disabled={rosterLocked}

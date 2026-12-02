@@ -1,3 +1,5 @@
+import { recommendedStarter } from '../../creationPreview';
+import { currentLanguage } from '../../i18n';
 import { uiText } from '../../i18n';
 import { ChevronRight, Layers3, Loader2, Plus, Sparkles, UserPlus, Users } from 'lucide-react';
 import { useRef } from 'react';
@@ -56,7 +58,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
   const browseShared = props.onBrowseShared && (
     <button
       type="button"
-      className={mode === 'group' ? 'group-create-browse' : 'secondary-button'}
+      className="group-create-browse"
       aria-label={sharedLabel}
       title={sharedLabel}
       disabled={locked}
@@ -80,7 +82,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
         }
         className={`bot-create bot-create-${mode}`}
         wide={mode === 'team'}
-        headerActions={mode === 'group' ? browseShared : undefined}
+        headerActions={browseShared}
         onClose={() => navigate(props.onClose)}
         footer={
           mode !== 'team' &&
@@ -120,8 +122,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
           )
         }
       >
-        {mode !== 'group' && browseShared}
-        {props.canCreateBot && !props.botOnly && (
+        {props.canCreateBot && !props.botOnly && !props.initialMode && (
           <div className="segmented" role="tablist" aria-label={uiText('bots:text_7dc7ed46b007')}>
             {(
               [
@@ -333,6 +334,22 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
           />
         ) : (
           <>
+            {mode === 'bot' && props.canCreateBot && props.workspaceId && props.userId && (
+              <CreationBrief
+                kind="bot"
+                active={view === 'create' && !manualLocked && !avatarEdits.pending}
+                configured={props.modelConfigured}
+                workspaceId={props.workspaceId}
+                userId={props.userId}
+                onUse={(draft) => {
+                  if (draft.kind === 'bot')
+                    model.chooseStarter(
+                      draft.profile,
+                      recommendedStarter(draft, currentLanguage()),
+                    );
+                }}
+              />
+            )}
             <form
               id={formId}
               className={mode === 'group' ? 'dialog-form group-create-form' : 'dialog-form'}
@@ -427,18 +444,6 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 </>
               )}
             </form>
-            {mode === 'bot' && props.canCreateBot && props.workspaceId && props.userId && (
-              <CreationBrief
-                kind="bot"
-                active={view === 'create' && !manualLocked && !avatarEdits.pending}
-                configured={props.modelConfigured}
-                workspaceId={props.workspaceId}
-                userId={props.userId}
-                onUse={(draft) => {
-                  if (draft.kind === 'bot') model.chooseStarter(draft.profile);
-                }}
-              />
-            )}
           </>
         )}
       </Dialog>

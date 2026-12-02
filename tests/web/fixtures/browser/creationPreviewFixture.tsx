@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { BotAgent, Conversation, Message } from '../../../../shared/types';
 import { createAppConnectionScope } from '../../../../web/src/appConnections';
-import type { BotProfileDraft } from '../../../../web/src/botProfiles';
+import { recommendedStarter, type ReviewedBotDraft } from '../../../../web/src/creationPreview';
 import { AppearanceSettings } from '../../../../web/src/components/AppearanceSettings';
 import { CreateDialog } from '../../../../web/src/components/CreateDialog';
 import { initializeLanguage } from '../../../../web/src/i18n';
@@ -62,7 +62,13 @@ const messages = [
   message('bot-draft', {
     kind: 'creation_preview',
     content: profile.name,
-    metadata: { creationPreview: { kind: 'bot', profile } },
+    metadata: {
+      creationPreview: {
+        kind: 'bot',
+        profile,
+        skills: [{ id: 'guided-learning', name: 'Guided learning' }],
+      },
+    },
   }),
   message('theme-draft', {
     kind: 'creation_preview',
@@ -86,7 +92,7 @@ type ChatProps = ComponentProps<typeof ChatMessages>;
 
 function Fixture() {
   const [dialog, setDialog] = useState(scene === 'bot');
-  const [draft, setDraft] = useState<BotProfileDraft>();
+  const [draft, setDraft] = useState<ReviewedBotDraft>();
   const [stage, setStage] = useState(0);
   const [toolActive, setToolActive] = useState(false);
   const [groupHeader, setGroupHeader] = useState(false);
@@ -264,7 +270,8 @@ function Fixture() {
           agents={[agent]}
           canCreateBot={owner}
           initialMode="bot"
-          initialProfile={draft}
+          initialProfile={draft?.profile}
+          initialStarter={draft && recommendedStarter(draft, 'en')}
           onBrowseSystemBots={() => {
             setDialog(false);
             setRecruiterOpened(true);

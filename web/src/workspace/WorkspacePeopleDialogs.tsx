@@ -1,3 +1,5 @@
+import { recommendedStarter } from '../creationPreview';
+import { currentLanguage } from '../i18n';
 import { lazy } from 'react';
 import { uiText } from '../i18n';
 import { emptyComposer, makeSendAttempt } from '../chatDrafts';
@@ -126,7 +128,8 @@ export function WorkspacePeopleDialogs({
           canCreateBot={canManage}
           initialPlanId={teamPlanToOpen}
           initialMode={createMode}
-          initialProfile={createProfile}
+          initialProfile={createProfile?.profile}
+          initialStarter={createProfile && recommendedStarter(createProfile, currentLanguage())}
           onBrowseSystemBots={() => openTemplates({ kind: 'library' })}
           modelConfigured={data.settings.configured}
           modelLabel={data.settings.profileName || data.settings.model}

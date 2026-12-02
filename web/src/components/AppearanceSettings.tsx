@@ -78,6 +78,20 @@ export function AppearanceSettings({
               </select>
             </label>
             <LanguageSettings active={active} compact />
+            <label className="appearance-setting-row">
+              <span>{uiText('settings:interfaceFont')}</span>
+              <select
+                value={appearance.font}
+                disabled={!active}
+                onChange={(event) =>
+                  update({ font: event.target.value as AppearancePreferences['font'] })
+                }
+              >
+                <option value="alibaba">{uiText('settings:fontAlibaba')}</option>
+                <option value="system">{uiText('settings:fontSystem')}</option>
+                <option value="serif">{uiText('settings:fontSerif')}</option>
+              </select>
+            </label>
             <label className="appearance-setting-row appearance-spellcheck">
               <span>{uiText('settings:text_c664a44a8454')}</span>
               <input

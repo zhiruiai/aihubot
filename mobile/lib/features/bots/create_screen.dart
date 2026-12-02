@@ -11,11 +11,12 @@ import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
 import '../../widgets/common.dart';
 import '../bot_library/original_bot_templates.dart';
+import 'bot_creation_preview.dart';
 import 'bot_draft_screen.dart';
 import 'bot_form.dart';
 import '../collaboration/team_plans_screen.dart';
 
-typedef _ProfileChoice = ({Json profile, Json? starter});
+typedef _ProfileChoice = ({Json profile, Json? starter, String skillSummary});
 
 class CreateScreen extends StatefulWidget {
   const CreateScreen({
@@ -24,11 +25,13 @@ class CreateScreen extends StatefulWidget {
     required this.kind,
     this.initialProfile,
     this.initialStarter,
+    this.initialSkillSummary = '',
   });
   final WorkspaceController scope;
   final String kind;
   final Json? initialProfile;
   final Json? initialStarter;
+  final String initialSkillSummary;
   @override
   State<CreateScreen> createState() => _CreateScreenState();
 }
@@ -47,6 +50,7 @@ class _CreateScreenState extends State<CreateScreen> {
   };
   final List<String> selected = [];
   Json? starter;
+  String skillSummary = '';
   int profileRevision = 0;
   bool profileEdited = false;
   bool get editable =>
@@ -61,6 +65,7 @@ class _CreateScreenState extends State<CreateScreen> {
     final initial = widget.initialProfile;
     if (widget.kind == 'bot' && initial != null) {
       profile = Map.of(initial);
+      skillSummary = widget.initialSkillSummary;
       starter = widget.initialStarter == null
           ? null
           : Map.of(widget.initialStarter!);
@@ -126,6 +131,7 @@ class _CreateScreenState extends State<CreateScreen> {
     setState(() {
       profile = next.profile;
       starter = next.starter;
+      skillSummary = next.skillSummary;
       profileEdited = false;
       profileRevision++;
     });
@@ -137,18 +143,26 @@ class _CreateScreenState extends State<CreateScreen> {
     return (
       profile: Map<String, dynamic>.of(template.profile),
       starter: template.starter,
+      skillSummary: '',
     );
   }, 'mobileStarterReplace');
 
   Future<void> _draftBot() => _loadProfile(() async {
-    final next = await Navigator.push<Json>(
+    final scope = widget.scope;
+    final next = await Navigator.push<BotCreationPreview>(
       context,
-      MaterialPageRoute<Json>(
+      MaterialPageRoute<BotCreationPreview>(
         settings: const RouteSettings(name: '/bots/new/draft'),
-        builder: (_) => BotDraftScreen(scope: widget.scope),
+        builder: (_) => BotDraftScreen(scope: scope),
       ),
     );
-    return next == null ? null : (profile: next, starter: null);
+    return next == null
+        ? null
+        : (
+            profile: next.profile,
+            starter: next.starter(scope.session.api.language),
+            skillSummary: next.skillSummary,
+          );
   }, 'mobileBotDraftReplace');
 
   @override
@@ -240,6 +254,7 @@ class _CreateScreenState extends State<CreateScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
+                if (skillSummary.isNotEmpty) Text(skillSummary),
                 BotForm(
                   key: ValueKey(profileRevision),
                   initial: profile,

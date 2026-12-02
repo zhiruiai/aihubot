@@ -14,13 +14,14 @@ const catalog: {
   packs: Record<string, { locales: Record<Language, Pack> }>;
 } = packsSource;
 
-function localPacks(ids: string[] | undefined, language: Language) {
+export function localPacks(ids: string[] | undefined, language: Language) {
   if (!ids) return [];
   return [...new Set([...ids, ...packsSource.foundation])].map((id) => {
     const starter = catalog.packs[id]?.locales[language];
     if (starter) return { id, ...starter };
     const recipe = skillWorkflowTemplates[language].find((item) => item.id === id);
-    if (!recipe) throw new Error(`Missing bundled skill: ${id}`);
+    // A newer server can offer a package before this client's catalog is updated.
+    if (!recipe) return { id, name: id, description: '', instructions: '', checklist: [] };
     return {
       id,
       name: recipe.name,

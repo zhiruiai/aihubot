@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Message } from '../../../shared/types';
-import type { BotProfileDraft } from '../botProfiles';
-import { parseCreationPreview } from '../creationPreview';
+import { parseCreationPreview, type ReviewedBotDraft } from '../creationPreview';
 import { uiText } from '../i18n';
 import { useAvatarAppearance } from '../avatarAppearance';
 import { CreationDraftSummary } from './CreationBrief';
@@ -15,7 +14,7 @@ export function CreationDraftCard({
   message: Message;
   owner: boolean;
   current: () => boolean;
-  onProfile: (profile: BotProfileDraft) => void;
+  onProfile: (draft: ReviewedBotDraft) => void;
 }) {
   const appearance = useAvatarAppearance();
   const [applied, setApplied] = useState(false);
@@ -40,7 +39,7 @@ export function CreationDraftCard({
           className="secondary-button"
           onClick={() => {
             if (!current()) return;
-            if (draft.kind === 'bot') onProfile(draft.profile);
+            if (draft.kind === 'bot') onProfile(draft);
             else {
               appearance.updateAvatar({
                 customAvatarTheme: draft.theme,

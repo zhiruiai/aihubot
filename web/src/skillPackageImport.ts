@@ -152,13 +152,14 @@ export function skillPackageUpload(
 
 export async function readSkillPackage(
   input: readonly FolderFile[],
+  rootFrom: 'directory' | 'manifest' = 'directory',
 ): Promise<ImportedSkillPackage> {
   if (input.length > maximumFiles) throw new SkillPackageError('size');
   const folderName = input[0]?.webkitRelativePath.split('/')[0];
   if (!folderName || !input[0].webkitRelativePath.includes('/'))
     throw new SkillPackageError('folder');
   const root = folderName.normalize('NFKC');
-  if (!validName(root)) throw new SkillPackageError('name');
+  if (rootFrom === 'directory' && !validName(root)) throw new SkillPackageError('name');
   const used = new Set<string>();
   const files = input.map((file) => {
     if (!file.webkitRelativePath.startsWith(`${folderName}/`))
@@ -190,7 +191,7 @@ export async function readSkillPackage(
     throw cause;
   }
   const { name, description, extra } = readFrontmatter(document.frontmatter);
-  if (name !== root) throw new SkillPackageError('name');
+  if (rootFrom === 'directory' && name !== root) throw new SkillPackageError('name');
   const resources = await Promise.all(
     supporting.map(async ({ path, file }) => {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -200,7 +201,7 @@ export async function readSkillPackage(
     }),
   );
   const draft = { name, description, content: document.content };
-  const skillPackage = { root, frontmatter: extra, files: resources };
+  const skillPackage = { root: name, frontmatter: extra, files: resources };
   skillPackageUpload(draft, skillPackage);
   return { ...draft, skillPackage };
 }

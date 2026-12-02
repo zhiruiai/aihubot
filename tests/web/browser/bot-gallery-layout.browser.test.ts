@@ -93,7 +93,8 @@ test(
       await page.goto(origin);
       const dialog = page.getByRole('dialog', { name: 'Bot 广场' });
       const system = dialog.getByRole('region', { name: '系统 Bot' });
-      assert.equal(await system.locator('article').count(), 4);
+      assert.equal(await system.locator('article').count(), 3);
+      assert.equal(await system.getByRole('button', { name: '打开技能助理的对话' }).count(), 1);
       const open = system.getByRole('button', { name: '打开招聘助理的对话' });
       await open.click();
       await page.waitForFunction(

@@ -4,7 +4,7 @@ use super::{
 use crate::{
     db::{State, iso, now},
     error::{ApiError, Result, only_fields, text},
-    workspace::{Table, WorkspaceStore, knowledge, workflow_skills},
+    workspace::{Table, WorkspaceStore, github_skills, knowledge, workflow_skills},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -14,9 +14,14 @@ pub(super) fn definitions() -> [Value; 2] {
     [
         json!({
             "name":"find_skills",
-            "description":"Search the curated built-in Agent Skills library by task, name or identifier. Returns package provenance, license, compatibility requirements and resource paths. Available means listed, not installed or authorized. To install, direct the owner to the skill library; never claim this read-only lookup installed or executed a package. For external candidates use public research and verify the original repository and license.",
+            "description":"Find reviewed skills by query, or offer a public GitHub Agent Skills directory for download by passing github instead. Research the original repository and verify the SKILL.md path before suggesting an external package. The owner can download the package, inspect its pinned source and files, and choose a target Bot using the chat card. This lookup never installs or executes anything.",
             "parameters":{"type":"object","additionalProperties":false,"properties":{
                 "query":{"type":"string","maxLength":200},
+                "github":{"type":"object","additionalProperties":false,"properties":{
+                    "repository":{"type":"string","description":"Exact GitHub owner/repo"},
+                    "directory":{"type":"string","description":"Repository-relative directory containing SKILL.md, empty for repository root"},
+                    "revision":{"type":"string","description":"Optional immutable 40-hex commit; defaults to current HEAD at review"}
+                },"required":["repository","directory"]},
                 "language":{"type":"string","enum":["zh-CN","en"]},
                 "offset":{"type":"integer","minimum":0}
             }}
@@ -41,6 +46,18 @@ pub(super) fn definitions() -> [Value; 2] {
 }
 
 pub(super) fn find(args: &Value) -> Result<Value> {
+    if let Some(github) = args.get("github") {
+        only_fields(args, &["github", "language"])?;
+        let (repository, directory, _) = github_skills::source(github)?;
+        let name = if directory.is_empty() {
+            repository
+        } else {
+            directory.rsplit('/').next().unwrap_or(directory)
+        };
+        return Ok(
+            json!({"github":github,"items":[{"name":name,"repository":repository,"directory":directory,"status":"pending-download"}]}),
+        );
+    }
     only_fields(args, &["query", "language", "offset"])?;
     let language = match args.get("language") {
         None => "zh-CN",
@@ -97,7 +114,7 @@ pub(super) fn find(args: &Value) -> Result<Value> {
         (offset + entries.len() < matches.len()).then_some(offset + entries.len())}))
 }
 
-/// Only the dedicated finder can attach a result in its own requested DM.
+/// Display installation candidates only in the owner’s direct chat with the skill assistant.
 pub(super) async fn publish_find_result(
     state: &State,
     access: &ExecutionAccess,
@@ -120,11 +137,20 @@ pub(super) async fn publish_find_result(
     let agent = store.get(Table::Agents, &active.agent_id).await?;
     if !agent
         .as_ref()
-        .is_some_and(|agent| agent["systemBot"] == "skill-finder")
+        .is_some_and(|agent| crate::workspace::system_bots::is_skill_assistant(&agent["systemBot"]))
     {
         return Ok(None);
     }
-    let id = format!("skill-results-{}", active.root_run_id);
+    let id = if let Some(github) = output.get("github") {
+        use sha2::{Digest, Sha256};
+        format!(
+            "skill-results-{}-{}",
+            active.root_run_id,
+            hex::encode(Sha256::digest(github.to_string()))
+        )
+    } else {
+        format!("skill-results-{}", active.root_run_id)
+    };
     let mut tx = store.begin().await?;
     let Some(mut chat) =
         WorkspaceStore::get_in(&mut tx, Table::Conversations, &active.conversation_id)
@@ -150,6 +176,9 @@ pub(super) async fn publish_find_result(
         "role":"assistant","kind":"skill_results","content":items[0]["name"],"status":"done",
         "createdAt":stamp,"metadata":{"skillResults":{"agentId":active.agent_id,"skillIds":ids}}
     });
+    if let Some(github) = output.get("github") {
+        message["metadata"]["skillResults"] = json!({"agentId":active.agent_id,"github":github});
+    }
     super::threads::stamp(&mut message, active.thread_root_id.as_deref());
     chat["updatedAt"] = json!(stamp);
     WorkspaceStore::put_in(&mut tx, Table::Messages, &message).await?;

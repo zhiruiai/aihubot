@@ -84,7 +84,7 @@ export interface WorkspaceDialogsContext {
     import('react').SetStateAction<'team' | 'group' | 'bot' | undefined>
   >;
   setCreateProfile: import('react').Dispatch<
-    import('react').SetStateAction<import('../botProfiles').BotProfileDraft | undefined>
+    import('react').SetStateAction<import('../creationPreview').ReviewedBotDraft | undefined>
   >;
   selectedComputerAgentId: string | undefined;
   setComputerAgentId: import('react').Dispatch<import('react').SetStateAction<string | undefined>>;

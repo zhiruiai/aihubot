@@ -6,7 +6,7 @@ import { useAvatarEdits } from '../../avatarImages';
 import { botProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
 import { useCreationRequests } from '../../creationRequests';
 import type { CreationReceipt, CreationStarter } from '../../../../shared/creation-requests';
-import { starterBotPacks } from '../../starterSkillPacks';
+import { localPacks, starterBotPacks } from '../../starterSkillPacks';
 import '../BotProfiles.css';
 import { suggestedGroupTitle } from '../GroupRecipients';
 import { Props } from './parts';
@@ -68,7 +68,8 @@ export function useCreateDialogContent(props: Props) {
       ? teamDirty.current
       : mode === 'group'
         ? !!title || !!ids.length
-        : avatarEdits.pending || JSON.stringify(draft) !== JSON.stringify(botProfileDraft());
+        : avatarEdits.pending ||
+          JSON.stringify(draft) !== JSON.stringify(props.initialProfile || botProfileDraft());
   useEffect(() => {
     scope.resume();
     return () => scope.suspend();
@@ -157,13 +158,11 @@ export function useCreateDialogContent(props: Props) {
     setSaving(true);
     setError('');
     try {
-      if (mode === 'group') {
-        const receipt = await creation.createGroup({
-          title: selectedTitle.trim(),
-          agentIds: selectedIds,
-        });
-        await enterCreated(receipt, ticket);
-      } else await creation.createBot(draft, starter);
+      const receipt =
+        mode === 'group'
+          ? await creation.createGroup({ title: selectedTitle.trim(), agentIds: selectedIds })
+          : await creation.createBot(draft, starter);
+      await enterCreated(receipt, ticket);
     } catch (cause) {
       if (!scope.current(ticket)) return;
       setError((cause as Error).message);
@@ -266,7 +265,11 @@ export function useCreateDialogContent(props: Props) {
     create,
     avatarEdits,
     draft,
-    starterPacks: starter ? starterBotPacks(starter.id, starter.language) : [],
+    starterPacks: starter
+      ? 'id' in starter
+        ? starterBotPacks(starter.id, starter.language)
+        : localPacks(starter.skillIds, starter.language)
+      : [],
     canEditManual,
     setDraft,
     manualLocked,

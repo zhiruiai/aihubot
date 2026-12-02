@@ -53,6 +53,9 @@ void main() {
     tester,
   ) async {
     final message = _draft();
+    message['metadata']['creationPreview']['skills'] = [
+      {'id': 'evidence-review', 'name': 'Evidence review'},
+    ];
     final original = teamSnapshot(messages: [message, proposalInput()]);
     final posts = <Json>[];
     final createdAgent = {...profile('new-bot'), 'name': 'Edited reviewer'};
@@ -104,6 +107,7 @@ void main() {
       ),
     );
     expect(find.text('New Bot draft'), findsOneWidget);
+    expect(find.text('Evidence review'), findsOneWidget);
     await tester.tap(find.text('Review and edit'));
     await _advanceUntil(
       tester,
@@ -127,6 +131,10 @@ void main() {
       () => find.byType(ChatScreen).evaluate().isNotEmpty,
     );
     expect(posts, hasLength(1));
+    expect(posts.single['starter'], {
+      'language': f.session.api.language,
+      'skillIds': ['evidence-review'],
+    });
     expect(posts.single['profile']['name'], 'Edited reviewer');
     expect(
       posts.single['profile']['instructions'],

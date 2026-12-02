@@ -15,6 +15,7 @@ pub(crate) mod file_edits;
 pub(crate) mod file_registry;
 pub(crate) mod file_storage;
 mod files;
+pub(crate) mod github_skills;
 pub(crate) mod groups;
 pub(crate) mod human_voice_calls;
 pub(crate) mod knowledge;
@@ -37,7 +38,7 @@ mod snapshot;
 mod starter_bots;
 pub(crate) mod starter_skills;
 mod store;
-mod system_bots;
+pub(crate) mod system_bots;
 mod team_skill_catalog;
 mod team_skill_policy;
 mod team_skill_publication;
@@ -208,6 +209,10 @@ pub fn router() -> axum::Router<crate::db::State> {
         .route(
             "/api/workspaces/{wid}/memories/{id}",
             patch(knowledge::edit_memory).delete(knowledge::delete_memory),
+        )
+        .route(
+            "/api/workspaces/{wid}/skills/github-review",
+            post(github_skills::review),
         )
         .route("/api/workspaces/{wid}/skills", post(knowledge::add_skill))
         .route(

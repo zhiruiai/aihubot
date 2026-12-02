@@ -52,7 +52,7 @@ function storage(raw: string | null = null) {
 }
 function root() {
   return {
-    dataset: {} as { theme?: string; accent?: string },
+    dataset: {} as { theme?: string; accent?: string; font?: string },
     style: { colorScheme: '' },
     spellcheck: false,
   };
@@ -95,6 +95,7 @@ test('device preferences synchronously style html before subscribing, and persis
   try {
     assert.equal(f.target.dataset.theme, 'dark');
     assert.equal(f.target.dataset.accent, 'neutral');
+    assert.equal(f.target.dataset.font, 'alibaba', 'legacy records retain the bundled font');
     assert.equal(f.target.style.colorScheme, 'dark');
     assert.equal(f.themeColor.content, '#141318');
     assert.equal(f.target.spellcheck, false);
@@ -108,6 +109,7 @@ test('device preferences synchronously style html before subscribing, and persis
       version: 1,
       theme: 'light',
       accent: 'neutral',
+      font: 'alibaba',
       spellCheck: true,
       avatarTheme: 'colorful',
     });
@@ -215,11 +217,12 @@ test('real storage events synchronize all preferences, ignore other stores and k
   const a = fixture(),
     b = fixture();
   try {
-    a.store.update({ theme: 'dark', accent: 'neutral', spellCheck: false });
+    a.store.update({ theme: 'dark', accent: 'neutral', font: 'serif', spellCheck: false });
     const serialized = a.saved.writes.at(-1)!;
     storageEvent(b.events, serialized, b.saved);
     assert.equal(b.target.dataset.theme, 'dark');
     assert.equal(b.target.dataset.accent, 'neutral');
+    assert.equal(b.target.dataset.font, 'serif');
     assert.equal(b.target.spellcheck, false);
     assert.equal(b.saved.writes.length, 0);
     const snapshot = b.store.getSnapshot();
@@ -229,6 +232,7 @@ test('real storage events synchronize all preferences, ignore other stores and k
     storageEvent(b.events, null, b.saved, null);
     assert.equal(b.store.getSnapshot().theme, 'system');
     assert.equal(b.store.getSnapshot().accent, 'bot');
+    assert.equal(b.target.dataset.font, 'alibaba');
     assert.equal(b.target.spellcheck, true);
     assert.equal(b.saved.writes.length, 0);
   } finally {
@@ -267,6 +271,7 @@ test('malformed or unsupported stored versions fall back safely, including exter
         count = f.saved.writes.length;
       f.store.update({ theme: { toString: () => 'dark' } } as any);
       f.store.update({ arbitrary: true } as any);
+      f.store.update({ font: 'custom-url' } as any);
       assert.equal(f.store.getSnapshot(), before);
       assert.equal(f.saved.writes.length, count);
     } finally {

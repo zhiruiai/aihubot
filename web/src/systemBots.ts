@@ -1,11 +1,11 @@
 import catalog from '../../shared/system-bots.json';
-import type { SystemBotId } from '../../shared/system-bots';
+import { canonicalSystemBot, type SystemBotId } from '../../shared/system-bots';
 import type { BotAgent } from '../../shared/types';
 import type { ConfirmedBotInstall } from './botTemplates';
 import { currentLanguage } from './i18n';
 import { starterTemplates } from './starterTemplates';
 
-export const systemBotIds = Object.keys(catalog) as SystemBotId[];
+export const systemBotIds = Object.keys(catalog) as (keyof typeof catalog)[];
 
 export function systemBots() {
   const language = currentLanguage();
@@ -32,7 +32,8 @@ export const systemStarterIds = starterTemplates()
   .map(({ id }) => id);
 
 export function systemBotPrompt(id: SystemBotId | undefined) {
-  return id && Object.hasOwn(catalog, id) ? catalog[id].prompts[currentLanguage()] : undefined;
+  const key = id && canonicalSystemBot(id);
+  return key && Object.hasOwn(catalog, key) ? catalog[key].prompts[currentLanguage()] : undefined;
 }
 
 export function systemBotReceipt(value: unknown, id: SystemBotId): ConfirmedBotInstall {
@@ -41,9 +42,12 @@ export function systemBotReceipt(value: unknown, id: SystemBotId): ConfirmedBotI
     | null;
   const agent = result?.agent;
   const conversation = result?.conversation;
+  const role = canonicalSystemBot(id);
   if (
-    result?.systemBot !== id ||
-    agent?.systemBot !== id ||
+    !result?.systemBot ||
+    canonicalSystemBot(result.systemBot) !== role ||
+    !agent?.systemBot ||
+    canonicalSystemBot(agent.systemBot) !== role ||
     typeof agent.id !== 'string' ||
     !agent.id ||
     result.agentId !== agent.id ||
@@ -61,5 +65,5 @@ export function systemBotReceipt(value: unknown, id: SystemBotId): ConfirmedBotI
     conversation.agentIds[0] !== agent.id
   )
     throw Error('Invalid system Bot receipt');
-  return { agent, conversation };
+  return { agent: { ...agent, systemBot: role }, conversation };
 }

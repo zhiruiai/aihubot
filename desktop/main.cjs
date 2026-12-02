@@ -1,7 +1,6 @@
 'use strict';
 const { mkdirSync } = require('node:fs');
 const { join, resolve } = require('node:path');
-const security = require('./security.cjs');
 const { productName } = require('./package.json');
 const {
   readLastOrigin,
@@ -34,7 +33,7 @@ const {
   trustedSetupSender,
   trustedProductSender,
   ConnectionState,
-} = security;
+} = require('./security.cjs');
 /** Electron is injected so policy/lifecycle tests can use pure fake objects without launching UI. */
 function createController(
   electron,
@@ -68,6 +67,7 @@ function createController(
     return {
       ...state,
       windowCaption: visibleCaptionHeight() > 0,
+      interfaceFont: getFont(),
       localAvailable,
       localHostControlAvailable,
       localEgoAvailable,
@@ -101,7 +101,7 @@ function createController(
   let startupAttempted = false;
   let reopenOrigin, reopenLocal;
   const getConnection = () => connection;
-  installManagedAppearance({ ipcMain, getConnection, machine, dataDir });
+  const getFont = installManagedAppearance({ ipcMain, getConnection, machine, dataDir }, publish);
   const getWindow = () => window;
   const { foregroundFrame, consumeClipboardWrite, consumeMicrophone, bindNativeInput } =
     createInputPermissions({ getConnection, getWindow, machine, now });

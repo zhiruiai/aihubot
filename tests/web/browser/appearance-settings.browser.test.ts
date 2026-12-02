@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { basename } from 'node:path';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium, type Browser } from 'playwright-core';
@@ -14,7 +15,7 @@ test(
     const path = `/w/${workspaceId}`;
     const customName = 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW';
     const input = `
-    import './web/src/styles.css'; import './web/src/theme.css';
+    import './desktop/ui/fonts/interface.css'; import './web/src/styles.css'; import './web/src/theme.css';
     import { flushSync } from 'react-dom';
     import { createRoot } from 'react-dom/client';
     import { initializeAppearance } from './web/src/appearance';
@@ -41,6 +42,7 @@ test(
       bundle: true,
       write: false,
       outdir: 'fixture-dist',
+      loader: { '.woff2': 'file' },
       format: 'iife',
       jsx: 'automatic',
       platform: 'browser',
@@ -49,6 +51,11 @@ test(
     });
     const script = bundle.outputFiles.find((item) => item.path.endsWith('.js'))!.text;
     const style = bundle.outputFiles.find((item) => item.path.endsWith('.css'))!.text;
+    const fonts = new Map(
+      bundle.outputFiles
+        .filter((file) => file.path.endsWith('.woff2'))
+        .map((file) => [basename(file.path), file.contents]),
+    );
     const unexpected: string[] = [];
     const errors: string[] = [];
     const fixture = createServer((request, response) => {
@@ -58,6 +65,10 @@ test(
           .end(
             `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><style>${style}</style><div id="fixture"></div><script src="/fixture.js"></script>`,
           );
+      } else if (fonts.has(basename(request.url || ''))) {
+        response
+          .writeHead(200, { 'Content-Type': 'font/woff2' })
+          .end(fonts.get(basename(request.url!)));
       } else if (request.url === '/fixture.js') {
         response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(script);
       } else if (
@@ -102,6 +113,26 @@ test(
       await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
       const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
       const main = dialog.locator('.workspace-settings-main');
+      const font = dialog.getByRole('combobox', { name: 'Interface font', exact: true });
+      assert.equal(await font.inputValue(), 'alibaba');
+      for (const [value, family] of [
+        ['system', 'system-ui'],
+        ['serif', 'Georgia'],
+      ]) {
+        await font.selectOption(value);
+        for (const element of [
+          page.locator('html'),
+          dialog.getByRole('button', { name: 'Done' }),
+          font,
+        ]) {
+          assert.ok(
+            (await element.evaluate((node) => getComputedStyle(node).fontFamily)).includes(family),
+          );
+        }
+      }
+      await page.reload();
+      assert.equal(await font.inputValue(), 'serif');
+      await font.selectOption('alibaba');
       await dialog.getByRole('button', { name: 'Bot appearance', exact: true }).click();
       const themes = dialog.getByRole('group', { name: 'Avatar theme' });
       const cards = themes.locator('.appearance-avatar-option');
@@ -400,6 +431,10 @@ test(
       await navigation.getByRole('button', { name: 'General', exact: true }).click();
       await dialog.getByRole('combobox', { name: 'Language', exact: true }).selectOption('zh-CN');
       const chinese = page.getByRole('dialog', { name: '设置', exact: true });
+      assert.equal(
+        await chinese.getByRole('combobox', { name: '界面字体', exact: true }).inputValue(),
+        'alibaba',
+      );
       await chinese.getByRole('button', { name: 'Bot 形象', exact: true }).click();
       for (const viewport of [
         { width: 1200, height: 820 },

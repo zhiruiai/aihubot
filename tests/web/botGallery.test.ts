@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { systemBotReceipt } from '../../web/src/systemBots';
 import type { ConfirmedBotInstall } from '../../web/src/botTemplates';
 import {
   all,
@@ -146,4 +147,22 @@ test('direct use retries the same stock request across reopening and keeps autho
   assert.deepEqual(submitted[0], submitted[1]);
   assert.match((submitted[0] as { requestId: string }).requestId, /^[a-f0-9-]{36}$/);
   assert.deepEqual(opened, [result]);
+});
+
+test('old and current skill assistant receipts resolve to one identity', () => {
+  for (const role of ['skill-creator', 'skill-finder'] as const) {
+    const receipt = {
+      systemBot: role,
+      agentId: 'a',
+      conversationId: 'c',
+      agent: { id: 'a', name: 'Skill Assistant', role: 'Skills', systemBot: role },
+      conversation: { id: 'c', title: 'Skills', isGroup: false, agentIds: ['a'] },
+    };
+    assert.equal(systemBotReceipt(receipt, 'skill-finder').agent.systemBot, 'skill-finder');
+    assert.equal(systemBotReceipt(receipt, 'skill-creator').conversation.id, 'c');
+    assert.throws(() =>
+      systemBotReceipt({ ...receipt, agent: { ...receipt.agent, systemBot: 'recruiter' } }, role),
+    );
+    assert.throws(() => systemBotReceipt({ ...receipt, systemBot: 'recruiter' }, role));
+  }
 });

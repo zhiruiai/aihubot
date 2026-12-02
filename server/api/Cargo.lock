@@ -1144,6 +1144,7 @@ dependencies = [
  "markdown",
  "rand 0.8.8",
  "reqwest",
+ "ring",
  "scrypt",
  "serde",
  "serde_json",

@@ -70,6 +70,9 @@ test('shipped setup DOM translates all declared labels and attributes while reta
     page = setupDom(fixture.bridge);
   await settle();
   assert.equal(page.document.documentElement.lang, 'en');
+  assert.equal(page.document.documentElement.getAttribute('data-font'), 'alibaba');
+  fixture.publish({ interfaceFont: 'serif' });
+  assert.equal(page.document.documentElement.getAttribute('data-font'), 'serif');
   assert.equal(page.byId('page-title').textContent, 'Connect to your workspace');
   assert.equal(page.byId('workspace-url').attributes.placeholder, 'https://your-workspace.example');
   assert.equal(page.elements.find((item) => item.tag === 'img').attributes.alt, 'aihubot mascot');

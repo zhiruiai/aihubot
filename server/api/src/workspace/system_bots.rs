@@ -17,6 +17,31 @@ use std::sync::LazyLock;
 
 const LEGACY_RECRUITER_BINDING: &str = "builtin-recruiter";
 const RECRUITER: &str = "recruiter";
+const SKILL_ASSISTANT: &str = "skill-finder";
+const LEGACY_SKILL_CREATOR: &str = "skill-creator";
+const LEGACY_SKILL_PROFILES: [(&str, &str); 4] = [
+    (
+        "zh-CN",
+        "1929cd6a72b6e69abe5d48794421e970f5f55f6985ddad15bb935e21aa79cb5b",
+    ),
+    (
+        "en",
+        "75e5984012e823aedb95c5a13d416fcb4e90d5d6e209df7d0be15534e08eadeb",
+    ),
+    (
+        "zh-CN",
+        "1c131353b230e8ff7e6e7678e4b371267deb384bf44c3d87e2519cd68fc145b2",
+    ),
+    (
+        "en",
+        "d3e1cab3c9f54a1a2d1ffcc5f61dfb5253bd62665da695560b50771806dc46b4",
+    ),
+];
+
+pub(crate) fn is_skill_assistant(role: &Value) -> bool {
+    matches!(role.as_str(), Some(SKILL_ASSISTANT | LEGACY_SKILL_CREATOR))
+}
+
 static CATALOG: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../../shared/system-bots.json"))
         .expect("The checked-in system Bot catalog is valid JSON")
@@ -30,7 +55,16 @@ const PROFILE_FIELDS: [&str; 6] = [
     "color",
 ];
 // SHA-256 of the six exact profile fields in each released catalog.
-const LEGACY_PROFILES: [(&str, &str); 4] = [
+const LEGACY_PROFILES: [(&str, &str); 6] = [
+    // Profiles shipped before recruitment included specialist packages.
+    (
+        "zh-CN",
+        "aa16f93db0902c2bdd380cc5ad2650ad3156d4b8f4d981edb8680cc367885fa3",
+    ),
+    (
+        "en",
+        "41cf60653000c760d9f436744bd5f55031478117ee1c50043842890bbbd46366",
+    ),
     // ca41ab8, before the dedicated recruiter entry.
     (
         "zh-CN",
@@ -57,6 +91,11 @@ struct SystemBot<'a> {
 
 impl<'a> SystemBot<'a> {
     fn get(id: &'a str) -> Result<Self> {
+        let id = if id == LEGACY_SKILL_CREATOR {
+            SKILL_ASSISTANT
+        } else {
+            id
+        };
         let template = CATALOG
             .get(id)
             .filter(|entry| entry.is_object())
@@ -149,11 +188,13 @@ async fn find_or_create(
             .await?
             .filter(|agent| {
                 mutations::local(agent).is_ok()
-                    && (agent["systemBot"].is_null() || agent["systemBot"] == role.id)
+                    && (agent["systemBot"].is_null()
+                        || agent["systemBot"] == role.id
+                        || (role.id == SKILL_ASSISTANT && is_skill_assistant(&agent["systemBot"])))
             }),
         None => None,
     };
-    let (agent, previous_locale) = if role.id == RECRUITER {
+    let (agent, mut previous_locale) = if role.id == RECRUITER {
         match_recruiter(conn, role, agent).await?
     } else {
         (agent, None)
@@ -177,6 +218,25 @@ async fn find_or_create(
     };
     let mut changed = false;
     let old_name = agent["name"].clone();
+    if role.id == SKILL_ASSISTANT && binding["skillAssistantVersion"] != 1 {
+        let fields = PROFILE_FIELDS.map(|k| &agent[k]);
+        let digest = hex::encode(Sha256::digest(
+            serde_json::to_vec(&fields).expect("JSON values"),
+        ));
+        previous_locale = LEGACY_SKILL_PROFILES
+            .iter()
+            .find_map(|(locale, hash)| (*hash == digest).then_some(*locale));
+        let existing = WorkspaceStore::list_in(conn, Table::Skills).await?;
+        let mut packs =
+            starter_skills::selected(&role.template["skills"], previous_locale.unwrap_or(locale))?;
+        packs.retain(|pack| {
+            !existing.iter().any(|skill| {
+                skill["agentId"] == agent["id"] && skill["name"] == pack.summary()["id"]
+            })
+        });
+        changed = !packs.is_empty();
+        starter_skills::install(conn, &packs, &agent["id"]).await?;
+    }
     if let Some(locale) = previous_locale {
         let updated = role.profile(locale)?;
         for key in PROFILE_FIELDS {
@@ -282,11 +342,21 @@ async fn open(
     let prior = WorkspaceStore::get_in(&mut tx, Table::Settings, &binding_id)
         .await?
         .unwrap_or_default();
+    let preferred = if role.id == SKILL_ASSISTANT && prior.is_null() {
+        WorkspaceStore::get_in(&mut tx, Table::Settings, "builtin-system-bot:skill-creator")
+            .await?
+            .unwrap_or_default()
+    } else {
+        prior.clone()
+    };
     let (mut agent, mut conversation, changed) =
-        find_or_create(&store, &mut tx, &role, &prior, locale, &grant.user_id).await?;
-    let binding = json!({
+        find_or_create(&store, &mut tx, &role, &preferred, locale, &grant.user_id).await?;
+    let mut binding = json!({
         "id":binding_id,"agentId":agent["id"],"conversationId":conversation["id"]
     });
+    if role.id == SKILL_ASSISTANT {
+        binding["skillAssistantVersion"] = json!(1);
+    }
     if binding != prior {
         WorkspaceStore::put_in(&mut tx, Table::Settings, &binding).await?;
     }
@@ -307,7 +377,7 @@ async fn open(
         store.emit("update", json!({}));
     }
     grant.authorize(state).await?;
-    let agent = public_fields(
+    let mut agent = public_fields(
         agent,
         &[
             "id",
@@ -338,7 +408,9 @@ async fn open(
             "pinned",
         ],
     );
+    // Older clients require the requested role at both positions in the receipt.
+    agent["systemBot"] = json!(id);
     Ok(Json(json!({
-        "systemBot":role.id,"agentId":agent["id"],"conversationId":conversation["id"],"agent":agent,"conversation":conversation
+        "systemBot":id,"agentId":agent["id"],"conversationId":conversation["id"],"agent":agent,"conversation":conversation
     })))
 }

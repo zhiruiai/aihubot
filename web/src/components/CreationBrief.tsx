@@ -187,6 +187,15 @@ export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
         </div>
       </div>
       {draft.profile.description && <p>{draft.profile.description}</p>}
+      {draft.skillGap && <p>{draft.skillGap}</p>}
+      {!!draft.skills?.length && (
+        <div className="starter-skill-tags" aria-label={uiText('workspace:starterSkillsLabel')}>
+          <strong>{uiText('workspace:starterSkillsLabel')}</strong>
+          {draft.skills.map(({ id, name }) => (
+            <span key={id}>{name}</span>
+          ))}
+        </div>
+      )}
     </div>
   ) : (
     <div className="creation-draft-summary">

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readSkillPackage, skillPackageUpload, SkillPackageError } from '../../web/src/skillPackageImport';
+import {
+  readSkillPackage,
+  skillPackageUpload,
+  SkillPackageError,
+} from '../../web/src/skillPackageImport';
 
 function file(webkitRelativePath: string, content: string | Uint8Array) {
   const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
@@ -98,4 +102,46 @@ test('folder import and edited drafts enforce count, byte and text constraints',
     () => skillPackageUpload({ ...draft, description: '' }, draft.skillPackage),
     (cause) => cause instanceof SkillPackageError && cause.problem === 'description',
   );
+});
+
+test('GitHub review uses the manifest name while preserving the upstream directory, revision and bytes', async () => {
+  const { reviewGitHubSkill } = await import('../../web/src/githubSkillPackage');
+  const source = { repository: 'example/skills', directory: 'skills/upstream-directory' };
+  const pinned =
+    'https://github.com/example/skills/tree/' + 'a'.repeat(40) + '/skills/upstream-directory';
+  const body = 'Inspect each row and report missing order IDs.';
+  const encoded = (path: string, data: string) => ({
+    path,
+    size: Buffer.byteLength(data),
+    base64: Buffer.from(data).toString('base64'),
+  });
+  const pkg = {
+    root: 'upstream-directory',
+    source: pinned,
+    license: 'MIT',
+    files: [
+      encoded(
+        'SKILL.md',
+        '---\nname: order-review\ndescription: Review orders\ncompatibility: Requires CSV\n---\n' +
+          body,
+      ),
+      encoded('references/upstream-LICENSE', 'Original copyright and license'),
+    ],
+  };
+  const draft = await reviewGitHubSkill(
+    async <T>(path: string, method?: string, value?: unknown) => {
+      assert.equal(path, '/skills/github-review');
+      assert.equal(method, 'POST');
+      assert.deepEqual(value, source);
+      return pkg as T;
+    },
+    source,
+  );
+  assert.equal(draft.content, body);
+  assert.equal(draft.skillPackage.root, 'order-review');
+  assert.equal(draft.name, 'order-review');
+  assert.equal(draft.skillPackage.frontmatter.license, 'MIT');
+  assert.equal(draft.skillPackage.frontmatter.compatibility, 'Requires CSV');
+  assert.equal(draft.skillPackage.frontmatter.metadata?.['upstream-source'], pinned);
+  assert.deepEqual(draft.skillPackage.files, [pkg.files[1]]);
 });

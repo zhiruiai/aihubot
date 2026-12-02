@@ -49,7 +49,7 @@ Recorded in a local desktop build using sample projects and test accounts. For c
 ## Deliver, inspect, and revise
 
 - **Open the result where the work happened.** Preview and download delivered files. For website deliveries, open an earlier version, compare file changes, and continue with **Revise this version**. [File previews](docs/file-previews.md)
-- **Find the right Bot for the job.** The Bot Gallery includes a Recruiter, Skill Finder, Skill Creator, and Connector Builder. Start a conversation, choose a team template, or bring several Bots into a workgroup. [Bot templates](docs/bot-templates.md)
+- **Find the right Bot for the job.** Tell the Recruiter who the Bot will help and what it should deliver. Review its role and recommended skill packages, then create it and open the chat. The Skill Assistant can find, review and install a package for an existing Bot, including packages from GitHub. [Bot templates](docs/bot-templates.md)
 - **Review tools before granting access.** Inspect a skill package's instructions, scripts, and supporting files before enabling it. Connect apps through MCP and review the tools each connection exposes. [Skills and models](docs/bot-models-and-skills.md) · [App connections](docs/app-connections.md)
 
 ![The website delivery shows a version comparison beside the original conversation](docs/demo/workspace-diff-current.webp)

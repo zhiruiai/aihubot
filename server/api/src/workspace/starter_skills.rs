@@ -4,12 +4,66 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
-use std::{collections::HashSet, sync::LazyLock};
+use std::{
+    collections::{BTreeSet, HashSet},
+    sync::LazyLock,
+};
 
 static CATALOG: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../../shared/starter-skill-packs.json"))
         .expect("The checked-in starter skill catalog is valid JSON")
 });
+
+// Reuse the same package precedence as the starter and team catalogs.
+pub(crate) static SPECIALTIES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(|| {
+    super::workflow_skills::catalog("en")
+        .iter()
+        .filter_map(|recipe| recipe["id"].as_str())
+        .filter(|id| !super::workflow_skills::FOUNDATION.contains(id))
+        .chain(
+            CATALOG["packs"]
+                .as_object()
+                .expect("checked-in packs")
+                .keys()
+                .map(String::as_str),
+        )
+        .collect()
+});
+
+/// Use the same localized titles as the installation review when presenting package choices.
+pub(super) fn specialty_titles(language: &str) -> String {
+    SPECIALTIES
+        .iter()
+        .map(|id| {
+            let pack = resolve(id, language).expect("checked-in specialist package");
+            format!(
+                "{id} ({})",
+                pack.text["name"].as_str().expect("checked-in title")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub(crate) const MAX_SPECIALTIES: usize = 6;
+
+pub(super) fn specialties(ids: &[String], language: &str) -> Result<Vec<Pack>> {
+    let invalid =
+        || ApiError::bad("请选择最多六项不同的内置专业技能。").with_code("INVALID_BOT_SKILLS");
+    if ids.len() > MAX_SPECIALTIES {
+        return Err(invalid());
+    }
+    let mut seen = HashSet::new();
+    ids.iter()
+        .map(|id| {
+            let &key = SPECIALTIES.get(id.as_str()).ok_or_else(invalid)?;
+            if !seen.insert(key) {
+                return Err(invalid());
+            }
+            resolve(key, language)
+        })
+        .collect()
+}
 
 fn unavailable() -> ApiError {
     ApiError::new(500, "内置技能包暂不可用。").with_code("STARTER_SKILL_UNAVAILABLE")
@@ -64,38 +118,42 @@ pub(super) fn selected(entry: &'static Value, language: &str) -> Result<Vec<Pack
                 .as_str()
                 .filter(|id| seen.insert(*id))
                 .ok_or_else(unavailable)?;
-            let pack = &CATALOG["packs"][id];
-            if pack.is_null() {
-                let text = super::workflow_skills::recipe(id, language).ok_or_else(unavailable)?;
-                return Ok(Pack {
-                    id,
-                    text,
-                    artifact_path: "",
-                    artifact_content: "",
-                    chinese: language == "zh-CN",
-                    workflow: true,
-                });
-            }
-            let text = &pack["locales"][language];
-            if !text["name"].is_string()
-                || !text["description"].is_string()
-                || !text["instructions"].is_string()
-                || text["checklist"].as_array().is_none_or(Vec::is_empty)
-            {
-                return Err(unavailable());
-            }
-            Ok(Pack {
-                id,
-                text,
-                artifact_path: pack["artifact"]["path"].as_str().ok_or_else(unavailable)?,
-                artifact_content: pack["artifact"]["content"]
-                    .as_str()
-                    .ok_or_else(unavailable)?,
-                chinese: language == "zh-CN",
-                workflow: false,
-            })
+            resolve(id, language)
         })
         .collect()
+}
+
+fn resolve(id: &'static str, language: &str) -> Result<Pack> {
+    let pack = &CATALOG["packs"][id];
+    if pack.is_null() {
+        let text = super::workflow_skills::recipe(id, language).ok_or_else(unavailable)?;
+        return Ok(Pack {
+            id,
+            text,
+            artifact_path: "",
+            artifact_content: "",
+            chinese: language == "zh-CN",
+            workflow: true,
+        });
+    }
+    let text = &pack["locales"][language];
+    if !text["name"].is_string()
+        || !text["description"].is_string()
+        || !text["instructions"].is_string()
+        || text["checklist"].as_array().is_none_or(Vec::is_empty)
+    {
+        return Err(unavailable());
+    }
+    Ok(Pack {
+        id,
+        text,
+        artifact_path: pack["artifact"]["path"].as_str().ok_or_else(unavailable)?,
+        artifact_content: pack["artifact"]["content"]
+            .as_str()
+            .ok_or_else(unavailable)?,
+        chinese: language == "zh-CN",
+        workflow: false,
+    })
 }
 
 pub(super) fn bot(id: &str, language: &str) -> Result<Vec<Pack>> {

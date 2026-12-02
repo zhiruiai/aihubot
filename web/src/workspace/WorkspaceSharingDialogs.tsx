@@ -217,6 +217,11 @@ export function WorkspaceSharingDialogs({
                 ? {
                     ...previous,
                     agents: previous.agents.map((item) => (item.id === agent.id ? agent : item)),
+                    conversations: previous.conversations.map((chat) =>
+                      !chat.isGroup && chat.agentIds[0] === agent.id
+                        ? { ...chat, title: agent.name }
+                        : chat,
+                    ),
                   }
                 : previous,
             );

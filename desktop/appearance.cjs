@@ -9,6 +9,7 @@ const fields = [
   'version',
   'theme',
   'accent',
+  'font',
   'spellCheck',
   'avatarTheme',
   'customAvatarTheme',
@@ -33,6 +34,7 @@ function validAppearance(raw) {
       value.version !== 1 ||
       !['system', 'light', 'dark'].includes(value.theme) ||
       !['bot', 'neutral'].includes(value.accent) ||
+      (value.font !== undefined && !['alibaba', 'system', 'serif'].includes(value.font)) ||
       typeof value.spellCheck !== 'boolean' ||
       (value.avatarTheme !== undefined && !themeId(value.avatarTheme)) ||
       (value.useCustomAvatarTheme !== undefined && typeof value.useCustomAvatarTheme !== 'boolean')
@@ -173,8 +175,9 @@ function readableSender(event, current, machine) {
     return false;
   }
 }
-function installManagedAppearance({ ipcMain, getConnection, machine, dataDir }) {
+function installManagedAppearance({ ipcMain, getConnection, machine, dataDir }, onFontChange) {
   const preferences = createManagedAppearance(dataDir);
+  const font = () => JSON.parse(preferences.read().value)?.font ?? 'alibaba';
   ipcMain.on('openbot-appearance:read', (event, value) => {
     event.returnValue =
       value === undefined && readableSender(event, getConnection(), machine)
@@ -182,9 +185,14 @@ function installManagedAppearance({ ipcMain, getConnection, machine, dataDir }) 
         : { value: null, available: false };
   });
   ipcMain.on('openbot-appearance:write', (event, value) => {
-    event.returnValue = readableSender(event, getConnection(), machine)
-      ? preferences.write(value)
-      : { available: false };
+    if (!readableSender(event, getConnection(), machine)) {
+      event.returnValue = { available: false };
+      return;
+    }
+    const previous = font();
+    event.returnValue = preferences.write(value);
+    if (font() !== previous) onFontChange();
   });
+  return font;
 }
 module.exports = { createManagedAppearance, installManagedAppearance, validAppearance, fileName };

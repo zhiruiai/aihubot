@@ -5,7 +5,11 @@ const fs = require('node:fs');
 const { join } = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { runInNewContext } = require('node:vm');
-const { createManagedAppearance, validAppearance, fileName } = require('../../desktop/appearance.cjs');
+const {
+  createManagedAppearance,
+  validAppearance,
+  fileName,
+} = require('../../desktop/appearance.cjs');
 const { createController } = require('../../desktop/main.cjs');
 const { localPartition } = require('../../desktop/local-runtime.cjs');
 const { fakeElectron, tempDir } = require('../fixtures/desktop/test-fixture.cjs');
@@ -27,6 +31,7 @@ test('native appearance is bounded UTF-8, validates only non-credential fields a
   assert.equal(validAppearance(max), true);
   assert.equal(validAppearance(raw('classic')), true);
   assert.equal(validAppearance(raw('colorful')), true);
+  assert.equal(validAppearance(JSON.stringify({ ...JSON.parse(value), font: 'system' })), true);
   for (const invalid of [
     max + ' ',
     max + '中',
@@ -34,6 +39,7 @@ test('native appearance is bounded UTF-8, validates only non-credential fields a
     '[]',
     '{}',
     raw('unknown'),
+    JSON.stringify({ ...JSON.parse(value), font: 'custom-url' }),
     JSON.stringify({ ...JSON.parse(value), token: 'synthetic' }),
   ]) {
     assert.equal(validAppearance(invalid), false);
@@ -176,6 +182,10 @@ test('actual main handlers migrate while connecting, survive a changed local por
   assert.equal(f.invoke('read', first.contents).available, true);
   assert.equal(f.invoke('write', first.contents, raw()).available, true);
   assert.equal(f.invoke('read', first.contents).value, raw());
+  assert.equal(f.controller.state().interfaceFont, 'alibaba');
+  const serif = JSON.stringify({ ...JSON.parse(raw()), font: 'serif' });
+  assert.equal(f.invoke('write', first.contents, serif).available, true);
+  assert.equal(f.controller.state().interfaceFont, 'serif');
   const frame = first.contents.mainFrame;
   for (const foreign of [{ ...frame }, { ...frame, url: '' }]) {
     assert.equal(f.invoke('write', first.contents, raw('chicks'), foreign).available, false);
@@ -199,7 +209,7 @@ test('actual main handlers migrate while connecting, survive a changed local por
   const second = await f.connect('http://127.0.0.1:43172');
   assert.equal(f.invoke('read', first.contents).value, null);
   assert.equal(f.invoke('write', first.contents, raw('chicks')).available, false);
-  assert.equal(f.invoke('read', second.contents).value, raw());
+  assert.equal(f.invoke('read', second.contents).value, serif);
   second.contents.loadGate.resolve();
   await second.pending;
   for (const origin of ['https://foreign.example.test', 'http://127.0.0.1:43172']) {
@@ -211,7 +221,7 @@ test('actual main handlers migrate while connecting, survive a changed local por
     await remote.pending;
     assert.equal(f.invoke('read', remote.contents).value, null);
   }
-  assert.equal(createManagedAppearance(f.dir).read().value, raw());
+  assert.equal(createManagedAppearance(f.dir).read().value, serif);
 });
 
 test('Ctrl/Cmd+R reloads the connected local page without restarting tasks; a failed connection still retries', async (t) => {

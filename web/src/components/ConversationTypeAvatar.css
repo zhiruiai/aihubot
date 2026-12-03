@@ -98,14 +98,17 @@
 
 .conversation-member-front .avatar > svg > path {
   fill: none;
-  stroke: currentColor;
+  stroke: var(--avatar-outline-paint, currentColor);
   stroke-width: 6;
   stroke-linejoin: round;
 }
 
 .conversation-member-front .avatar [data-avatar-expression] {
-  fill: currentColor;
   transform: translate(-14%, 12%);
+}
+
+.conversation-member-front .avatar svg:not([data-avatar-eye-color]) [data-avatar-expression] {
+  fill: currentColor;
 }
 
 .conversation-member-front > .avatar {

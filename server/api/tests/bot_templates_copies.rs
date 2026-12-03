@@ -156,6 +156,8 @@ async fn copying_preserves_normalized_avatar_bytes_with_new_asset_id_and_real_de
     sqlx::query("INSERT INTO avatar_assets(id,data,bytes,published) VALUES(?,?,?,1)").bind(&asset).bind(json!({"id":asset,"width":512,"height":512,"mimeType":"image/webp","createdAt":"2026-11-01T00:00:00.000Z"}).to_string()).bind(&bytes).execute(&t.store.pool).await.unwrap();
     let mut bot = t.store.get(Table::Agents, &t.agent).await.unwrap().unwrap();
     bot["avatarImageId"] = json!(asset);
+    bot["avatarMaterial"] = json!("gloss");
+    bot["avatarEyeColor"] = json!("#776622");
     t.store.put(Table::Agents, &bot).await.unwrap();
     let preview = t.source().await;
     let (status,receipt)=t.call("POST","/bot-copies",Some(json!({"requestId":id(),"agentId":t.agent,"expectedSourceRevision":preview["sourceRevision"],"name":"Avatar copy","routineMode":"pause"}))).await;
@@ -167,6 +169,8 @@ async fn copying_preserves_normalized_avatar_bytes_with_new_asset_id_and_real_de
         .unwrap()
         .unwrap();
     assert_ne!(copy["avatarImageId"], asset);
+    assert_eq!(copy["avatarMaterial"], "gloss");
+    assert_eq!(copy["avatarEyeColor"], "#776622");
     let result: Vec<u8> =
         sqlx::query_scalar("SELECT bytes FROM avatar_assets WHERE id=? AND published=1")
             .bind(copy["avatarImageId"].as_str())

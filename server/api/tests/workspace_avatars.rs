@@ -70,3 +70,82 @@ async fn existing_avatar_assets_publish_atomically_with_bot_and_reject_foreign_i
     );
     f.close().await;
 }
+
+#[tokio::test]
+async fn avatar_appearance_is_independent_per_bot_and_per_setting() {
+    let f = Fixture::new().await;
+    let original = f.bootstrap().await["agents"][0].clone();
+    let (status, created) = f
+        .request(
+            "POST",
+            &f.path("/agents"),
+            Some(json!({"name":"Design bot","avatarMaterial":"glass","avatarEyeColor":"#FFAA02"})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    assert_eq!(created["avatarEyeColor"], "#ffaa02");
+    let path = f.path(&format!("/agents/{}", created["id"].as_str().unwrap()));
+    let (status, chats) = f
+        .request(
+            "GET",
+            &f.path("/conversations"),
+            None,
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200, "{chats}");
+    let chat = chats["conversations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|chat| chat["title"] == created["name"])
+        .unwrap();
+    assert_eq!(chat["avatarBot"]["avatarMaterial"], "glass");
+    assert_eq!(chat["avatarBot"]["avatarEyeColor"], "#ffaa02");
+    for patch in [
+        json!({"avatarMaterial":"metal","avatarEyeColor":null}),
+        json!({"avatarMaterial":null,"avatarEyeColor":"#123"}),
+    ] {
+        let (status, _) = f
+            .request("PATCH", &path, Some(patch), false, Some(&f.owner))
+            .await;
+        assert_eq!(status, 400);
+    }
+    let (status, saved) = f
+        .request(
+            "PATCH",
+            &path,
+            Some(json!({"expectedRevision":created["configRevision"],"avatarMaterial":null})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200, "{saved}");
+    assert!(saved["avatarMaterial"].is_null());
+    assert_eq!(saved["avatarEyeColor"], "#ffaa02");
+    assert_ne!(saved["configRevision"], created["configRevision"]);
+    let state = f.bootstrap().await;
+    let bots = state["agents"].as_array().unwrap();
+    let untouched = bots.iter().find(|bot| bot["id"] == original["id"]).unwrap();
+    assert_eq!(untouched["configRevision"], original["configRevision"]);
+    assert!(untouched["avatarEyeColor"].is_null());
+    let edited = bots.iter().find(|bot| bot["id"] == created["id"]).unwrap();
+    assert_eq!(edited["avatarEyeColor"], "#ffaa02");
+    assert!(edited["avatarMaterial"].is_null());
+    let (status, reset) = f
+        .request(
+            "PATCH",
+            &path,
+            Some(json!({"avatarEyeColor":null,"avatarMaterial":"matte"})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200);
+    assert!(reset["avatarEyeColor"].is_null());
+    assert_eq!(reset["avatarMaterial"], "matte");
+    f.close().await;
+}

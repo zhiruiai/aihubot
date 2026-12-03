@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../core/avatar_finish.dart';
 import 'avatar_face_art.dart';
 import 'avatar_face_geometry.dart';
 import 'avatar_face_visibility.dart';
@@ -22,12 +23,17 @@ class AvatarFace extends StatefulWidget {
     this.sustain = false,
     this.blinkWhenIdle = false,
     this.label,
+    this.eyeColor,
+    this.finish,
+    this.baseColor,
   });
   final String asset, theme, shape, state;
   final ColorMapper colorMapper;
   final Widget fallback;
   final bool sustain, blinkWhenIdle;
   final String? label;
+  final Color? eyeColor, baseColor;
+  final Gradient? finish;
   @override
   State<AvatarFace> createState() => AvatarFaceState();
 }
@@ -90,7 +96,9 @@ class AvatarFaceState extends State<AvatarFace>
   void didUpdateWidget(AvatarFace oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset != widget.asset ||
-        oldWidget.colorMapper != widget.colorMapper) {
+        oldWidget.colorMapper != widget.colorMapper ||
+        oldWidget.finish != widget.finish ||
+        oldWidget.baseColor != widget.baseColor) {
       unawaited(_prepare(_bundle!));
     } else if (oldWidget.state != widget.state) {
       _from = _pose;
@@ -121,7 +129,9 @@ class AvatarFaceState extends State<AvatarFace>
       if (!mounted || generation != _generation) return;
       final source = await bundle.loadString(asset);
       if (!mounted || generation != _generation) return;
-      final layers = splitAvatarFace(source);
+      final layers = splitAvatarFace(
+        applyAvatarMaterial(source, widget.finish, widget.baseColor),
+      );
       if (layers == null) return;
       for (final svg in layers) {
         decoded.add(
@@ -285,6 +295,7 @@ class AvatarFaceState extends State<AvatarFace>
                 pose: _pose!,
                 gaze: _gaze,
                 blink: _blink,
+                eyeColor: widget.eyeColor,
               ),
             ),
           ),

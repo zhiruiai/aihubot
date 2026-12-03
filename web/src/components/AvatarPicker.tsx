@@ -12,6 +12,7 @@ import {
   type AvatarEditorState,
 } from '../avatarImages';
 import { Avatar } from './Avatar';
+import { AvatarFinishFields } from './AvatarFinishFields';
 import { avatarColor } from '../avatarThemes';
 import './AvatarPicker.css';
 
@@ -159,11 +160,12 @@ function AvatarPickerContent(props: Props) {
                   className={props.draft.avatar === avatar ? 'chosen' : ''}
                   onClick={() => props.onChange({ avatar, avatarImageId: null })}
                 >
-                  <Avatar agent={{ color: props.draft.color, avatar }} size={29} />
+                  <Avatar agent={{ ...props.draft, avatar, avatarImageId: null }} size={29} />
                 </button>
               ))}
             </div>
           </div>
+          <AvatarFinishFields draft={props.draft} onChange={props.onChange} disabled={locked} />
         </div>
       ) : (
         <>

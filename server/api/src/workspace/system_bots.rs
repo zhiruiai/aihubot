@@ -156,6 +156,9 @@ enum TemplateMatch {
 fn prior_template(agent: &Value, profiles: &[Value; 2]) -> Option<TemplateMatch> {
     if agent.get("sharedBot").is_some()
         || !agent["avatarImageId"].is_null()
+        || super::profiles::AVATAR_DETAILS
+            .iter()
+            .any(|field| !agent[*field].is_null())
         || (!agent["systemBot"].is_null() && agent["systemBot"] != RECRUITER)
     {
         return None;
@@ -387,6 +390,8 @@ async fn open(
             "instructions",
             "avatar",
             "color",
+            "avatarMaterial",
+            "avatarEyeColor",
             "avatarImageId",
             "modelProfileId",
             "modelConfigured",

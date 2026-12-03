@@ -20,12 +20,16 @@ class AvatarPackFace extends StatefulWidget {
     this.repeatIdleBlink = false,
     this.outlineColor,
     this.label,
+    this.eyeColor,
+    this.finish,
   });
   final String theme, state;
   final Color color;
   final Color? outlineColor;
   final bool sustain, blinkWhenIdle, repeatIdleBlink;
   final String? label;
+  final Color? eyeColor;
+  final Gradient? finish;
   @override
   State<AvatarPackFace> createState() => AvatarPackFaceState();
 }
@@ -276,6 +280,8 @@ class AvatarPackFaceState extends State<AvatarPackFace>
                 color: widget.color,
                 outlineColor: widget.outlineColor,
                 blink: _blink,
+                eyeColor: widget.eyeColor,
+                finish: widget.finish,
                 gaze: _gaze,
               ),
             ),

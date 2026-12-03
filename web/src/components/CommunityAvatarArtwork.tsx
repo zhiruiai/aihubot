@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useMemo, useRef } from 'react';
+import type { AvatarFinish } from './AvatarMaterialGradient';
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import type { AvatarShape, AvatarTheme, CommunityAvatarTheme } from '../avatarThemes';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
 import { watchAvatarFace } from './avatarFaceFrames';
@@ -9,9 +10,13 @@ export function CommunityAvatarArtwork({
   displayTheme = theme,
   shape,
   color,
+  children,
+  avatarMaterial,
+  avatarEyeColor,
   size,
   motion = { state: 'idle', sustain: false, animate: false },
-}: {
+}: AvatarFinish & {
+  children?: ReactNode;
   theme: CommunityAvatarTheme;
   displayTheme?: AvatarTheme;
   shape: AvatarShape;
@@ -62,6 +67,8 @@ export function CommunityAvatarArtwork({
       data-avatar-theme={displayTheme}
       data-avatar-source-theme={theme}
       data-avatar-shape={shape}
+      data-avatar-material={avatarMaterial}
+      data-avatar-eye-color={avatarEyeColor}
       data-avatar-pack={avatar.packId}
       aria-hidden="true"
       focusable="false"
@@ -70,9 +77,11 @@ export function CommunityAvatarArtwork({
         className={displayTheme === 'classic' ? 'avatar-classic-body' : undefined}
         d={avatar.shape.body.path}
         fill={color}
+        style={avatarMaterial ? ({ '--avatar-outline-paint': color } as CSSProperties) : undefined}
         fillRule={avatar.shape.body.fillRule as 'evenodd' | 'nonzero'}
       />
       <defs>
+        {children}
         <clipPath id={clipId}>
           <path
             d={avatar.shape.body.path}
@@ -84,7 +93,7 @@ export function CommunityAvatarArtwork({
         clipPath={`url(#${clipId})`}
         ref={group}
         data-avatar-expression={motion.state}
-        fill={avatar.eyeColor}
+        fill={avatarEyeColor ?? avatar.eyeColor}
       >
         {rings.map((ring, index) => (
           <path key={index} data-avatar-eye="" d={ringPath(ring)} />

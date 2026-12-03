@@ -289,3 +289,42 @@ async fn account_header_and_target_workspace_cannot_be_switched_during_join_or_b
     );
     s.close().await;
 }
+
+#[tokio::test]
+async fn shared_bot_appearance_tracks_its_owner_after_joining() {
+    let s = Shared::new().await;
+    let path = s.f.path(&format!("/agents/{}", s.agent));
+    let update = |body| {
+        s.f.request("PATCH", &path, Some(body), false, Some(&s.f.owner))
+    };
+    let (status, _) = update(json!({"avatarMaterial":"glass","avatarEyeColor":"#aaccee"})).await;
+    assert_eq!(status, 200);
+    let (status, catalog) =
+        s.f.request("GET", "/api/shared-bots", None, true, Some(&s.f.member))
+            .await;
+    assert_eq!(status, 200);
+    assert_eq!(catalog[0]["avatarMaterial"], "glass");
+    assert_eq!(catalog[0]["avatarEyeColor"], "#aaccee");
+    let receipt = s.add().await;
+    let (status, _) = update(json!({"avatarMaterial":null,"avatarEyeColor":"#123abc"})).await;
+    assert_eq!(status, 200);
+    let (status, snapshot) =
+        s.f.request(
+            "GET",
+            &format!("/api/workspaces/{}/bootstrap", s.personal),
+            None,
+            true,
+            Some(&s.f.member),
+        )
+        .await;
+    assert_eq!(status, 200);
+    let agent = snapshot["agents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|agent| agent["id"] == receipt["agentId"])
+        .unwrap();
+    assert!(agent["avatarMaterial"].is_null());
+    assert_eq!(agent["avatarEyeColor"], "#123abc");
+    s.close().await;
+}

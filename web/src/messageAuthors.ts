@@ -1,3 +1,4 @@
+import { avatarEyeColor, avatarMaterial } from './avatarThemeCatalog';
 import { uiText } from './i18n';
 import type { BotAgent, Message } from '../../shared/types';
 import { validAvatarImageId } from './avatarImages';
@@ -39,6 +40,8 @@ export function historicalAuthor(message: Message): BotAgent | undefined {
     avatar: shapes.includes(author.avatar as BotAgent['avatar'])
       ? (author.avatar as BotAgent['avatar'])
       : base.avatar,
+    avatarMaterial: avatarMaterial(author.avatarMaterial),
+    avatarEyeColor: avatarEyeColor(author.avatarEyeColor),
     avatarImageId: validAvatarImageId(author.avatarImageId) ? author.avatarImageId : null,
   };
 }

@@ -129,6 +129,7 @@ pub(super) async fn gallery(state: &State, user: Option<&str>, query: &str) -> R
                 continue;
             }
             let mut summary = json!({"token":link,"name":profile["name"],"role":profile["role"],"description":profile["description"],"avatar":profile["avatar"],"color":profile["color"],"audience":publication.value["audience"],"skillCount":publication.value["blueprint"]["skills"].as_array().unwrap().len(),"routineCount":publication.value["blueprint"]["routines"].as_array().unwrap().len(),"publishedAt":publication.value["publishedAt"]});
+            crate::workspace::profiles::copy_avatar_details(profile, &mut summary);
             if let Some(path) = publication.value.get("avatarPath") {
                 summary["avatarPath"] = path.clone();
             }

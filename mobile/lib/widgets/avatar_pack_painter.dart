@@ -10,11 +10,14 @@ class AvatarPackPainter extends CustomPainter {
     required this.blink,
     required this.gaze,
     this.outlineColor,
+    this.eyeColor,
+    this.finish,
   });
   final AvatarPackShape shape;
   final AvatarEyeRings rings;
   final Color color;
-  final Color? outlineColor;
+  final Color? outlineColor, eyeColor;
+  final Gradient? finish;
   final double blink;
   final Offset gaze;
 
@@ -25,7 +28,12 @@ class AvatarPackPainter extends CustomPainter {
       ..save()
       ..translate((size.width - side) / 2, (size.height - side) / 2)
       ..scale(side / 100)
-      ..drawPath(shape.body, Paint()..color = color);
+      ..drawPath(
+        shape.body,
+        Paint()
+          ..color = color
+          ..shader = finish?.createShader(shape.body.getBounds()),
+      );
     final outline = outlineColor;
     if (outline != null) {
       canvas.drawPath(
@@ -37,7 +45,7 @@ class AvatarPackPainter extends CustomPainter {
       );
     }
     canvas.clipPath(shape.body);
-    final paint = Paint()..color = shape.pack.eyeColor;
+    final paint = Paint()..color = eyeColor ?? shape.pack.eyeColor;
     for (final ring in displayEyeRings(rings, gaze, blink)) {
       canvas.drawPath(Path()..addPolygon(ring, true), paint);
     }
@@ -49,6 +57,8 @@ class AvatarPackPainter extends CustomPainter {
       oldDelegate.shape != shape ||
       oldDelegate.rings != rings ||
       oldDelegate.color != color ||
+      oldDelegate.eyeColor != eyeColor ||
+      oldDelegate.finish != finish ||
       oldDelegate.outlineColor != outlineColor ||
       oldDelegate.blink != blink ||
       oldDelegate.gaze != gaze;

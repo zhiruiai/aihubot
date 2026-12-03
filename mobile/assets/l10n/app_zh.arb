@@ -307,5 +307,14 @@
   "mobileChatDecisionStorage": "无法保存审批恢复信息，本次没有提交。",
   "mobileChatActionChanged": "操作或权限已变化，请重新核对当前内容。",
   "mobileChatActionMissing": "原操作已不可用。",
-  "mobileChatRefreshFailed": "无法核对最新操作状态，本次没有重新提交。"
+  "mobileChatRefreshFailed": "无法核对最新操作状态，本次没有重新提交。",
+  "avatarMaterial": "材质",
+  "avatarEyeColor": "眼睛颜色",
+  "avatarInheritTheme": "跟随主题",
+  "avatarMaterialMatte": "哑光",
+  "avatarMaterialGloss": "亮面",
+  "avatarMaterialGlass": "玻璃",
+  "avatarEyeInk": "墨黑",
+  "avatarEyeSnow": "雪白",
+  "avatarEyeAmber": "琥珀"
 }

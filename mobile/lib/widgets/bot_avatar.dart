@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/api.dart';
 import '../core/avatar_assets.dart';
 import '../core/avatar_palette.dart';
+import '../core/avatar_finish.dart';
 import '../core/avatar_preferences.dart';
 import '../core/byte_read.dart';
 import '../core/classic_avatar.g.dart';
@@ -89,6 +90,10 @@ class BotAvatar extends StatelessWidget {
     final path = workspace == null ? null : botAvatarPath(workspace, bot);
     final community = communityAvatarThemes.contains(renderedTheme);
     final animate = path == null && bot['avatarImageId'] == null;
+    final eyeColor = animate ? botEyeColor(bot['avatarEyeColor']) : null;
+    final finish = animate
+        ? avatarMaterialGradient(bot['avatarMaterial'], color)
+        : null;
     final asset = 'assets/avatars/$theme/$shape.svg';
     final mapper = AvatarColorMapper(color, baseColor: base);
     final original = SvgPicture.asset(
@@ -100,6 +105,8 @@ class BotAvatar extends StatelessWidget {
         ? AvatarPackFace(
             theme: renderedTheme,
             color: color,
+            eyeColor: eyeColor,
+            finish: finish,
             outlineColor:
                 classic && Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xff777777)
@@ -113,13 +120,19 @@ class BotAvatar extends StatelessWidget {
           )
         : path == null &&
               bot['avatarImageId'] == null &&
-              (motion != null || blinkWhenIdle)
+              (motion != null ||
+                  blinkWhenIdle ||
+                  eyeColor != null ||
+                  finish != null)
         ? AvatarFace(
             key: ValueKey((asset, mapper)),
             asset: asset,
             theme: theme,
             shape: shape,
             colorMapper: mapper,
+            baseColor: base,
+            eyeColor: eyeColor,
+            finish: finish,
             fallback: original,
             state: motion?.name ?? 'idle',
             sustain: sustainMotion,

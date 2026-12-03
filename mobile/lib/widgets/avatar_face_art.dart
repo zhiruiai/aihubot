@@ -39,6 +39,7 @@ class AvatarFacePainter extends CustomPainter {
     required this.pose,
     required this.gaze,
     required this.blink,
+    this.eyeColor,
   });
   final List<PictureInfo> layers;
   final Map<String, dynamic> theme;
@@ -46,14 +47,16 @@ class AvatarFacePainter extends CustomPainter {
   final AvatarEyePose pose;
   final Offset gaze;
   final double blink;
+  final Color? eyeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = layers.first.size;
     canvas
       ..save()
-      ..scale(size.width / bounds.width, size.height / bounds.height)
-      ..drawPicture(layers[0].picture)
+      ..scale(size.width / bounds.width, size.height / bounds.height);
+    canvas.drawPicture(layers[0].picture);
+    canvas
       ..save()
       ..scale(bounds.width / 64, bounds.height / 64)
       ..translate(32, 31)
@@ -70,7 +73,11 @@ class AvatarFacePainter extends CustomPainter {
         blink: blink,
         translation: pupils == null ? gaze * .36 : Offset.zero,
       );
-      canvas.drawPath(path, Paint()..color = avatarEyeColor(theme['paper']));
+      final paper = avatarEyeColor(theme['paper']);
+      canvas.drawPath(
+        path,
+        Paint()..color = pupils == null ? (eyeColor ?? paper) : paper,
+      );
       if (pupils == null || blink > .68 || pose['pupilOpacity'] <= .001) {
         continue;
       }
@@ -99,9 +106,9 @@ class AvatarFacePainter extends CustomPainter {
             Radius.circular(width / 2),
           ),
           Paint()
-            ..color = avatarEyeColor(
-              theme['ink'],
-            ).withValues(alpha: pose['pupilOpacity']),
+            ..color = (eyeColor ?? avatarEyeColor(theme['ink'])).withValues(
+              alpha: pose['pupilOpacity'],
+            ),
         )
         ..restore();
     }
@@ -115,6 +122,7 @@ class AvatarFacePainter extends CustomPainter {
   bool shouldRepaint(AvatarFacePainter old) =>
       old.pose != pose ||
       old.blink != blink ||
+      old.eyeColor != eyeColor ||
       old.gaze != gaze ||
       old.layers != layers ||
       old.theme != theme ||

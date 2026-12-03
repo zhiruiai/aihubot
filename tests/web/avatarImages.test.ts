@@ -387,6 +387,12 @@ test('actual Avatar and group rendering share safe UUID images and removed autho
     controlled.exports.Avatar({ agent: { ...bot, avatarImageId: secondId } }).props.children.type,
     'img',
   );
+  const former = historicalAuthor({
+    agentId: 'removed',
+    metadata: { author: { ...bot, avatarMaterial: 'glass', avatarEyeColor: '#DAA641' } },
+  } as any);
+  assert.equal(former?.avatarMaterial, 'glass');
+  assert.equal(former?.avatarEyeColor, '#DAA641');
   assert.equal(
     historicalAuthor({ agentId: 'removed', metadata: { author: bot } } as any)?.avatarImageId,
     assetId,

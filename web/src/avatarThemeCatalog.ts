@@ -1,3 +1,4 @@
+import { AVATAR_MATERIALS } from '../../shared/types';
 import catalog from '../../shared/avatar-packs/catalog.json';
 import classic from '../../shared/avatar-classic.json';
 import { AVATAR_ROLE_COLORS, displayAvatarColor } from '../../shared/avatar-palette';
@@ -40,4 +41,10 @@ export function avatarShape(value: unknown): AvatarShape {
 }
 export function avatarColor(value: unknown, shape?: string): string {
   return displayAvatarColor(value, AVATAR_ROLE_COLORS[avatarShape(shape)]);
+}
+export function avatarMaterial(value: unknown) {
+  return AVATAR_MATERIALS.find((material) => material === value);
+}
+export function avatarEyeColor(value: unknown) {
+  return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value : undefined;
 }

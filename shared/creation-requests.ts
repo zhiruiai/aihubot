@@ -1,16 +1,6 @@
-import type { BotAgent, Conversation } from './types.js';
+import type { BotAgent, Conversation, EditableBotProfile } from './types.js';
 
-export type CreationBotProfile = Pick<
-  BotAgent,
-  | 'name'
-  | 'role'
-  | 'description'
-  | 'instructions'
-  | 'avatar'
-  | 'color'
-  | 'avatarImageId'
-  | 'modelProfileId'
->;
+export type CreationBotProfile = EditableBotProfile;
 export type CreationRequest =
   | { kind: 'bot'; requestId: string; profile: CreationBotProfile; starter?: CreationStarter }
   | { kind: 'group'; requestId: string; title: string; agentIds: string[] };

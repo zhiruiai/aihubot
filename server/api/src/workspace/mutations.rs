@@ -165,7 +165,8 @@ pub async fn remove_agent(
             }
         }
     }
-    let author = json!({"id":id,"name":agent["name"],"role":agent["role"],"avatar":agent["avatar"],"color":agent["color"],"avatarImageId":agent["avatarImageId"],"removed":true});
+    let mut author = json!({"id":id,"name":agent["name"],"role":agent["role"],"avatar":agent["avatar"],"color":agent["color"],"avatarImageId":agent["avatarImageId"],"removed":true});
+    profiles::copy_avatar_details(&agent, &mut author);
     for mut message in WorkspaceStore::list_in(&mut tx, Table::Messages).await? {
         if message["agentId"] == id && message["role"] != "user" {
             if !message["metadata"].is_object() {

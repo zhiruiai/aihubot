@@ -45,8 +45,8 @@ class _BotSettingsState extends State<BotSettings> {
         'modelProfileId',
       ])
         key: bot[key],
-      if (bot.containsKey('avatarImageId'))
-        'avatarImageId': bot['avatarImageId'],
+      for (final key in ['avatarImageId', 'avatarMaterial', 'avatarEyeColor'])
+        if (bot.containsKey(key)) key: bot[key],
     };
     revision = bot['configRevision'] as String? ?? '';
     formVersion++;

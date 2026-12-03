@@ -72,7 +72,8 @@ fn validate_with_sources(
         "color",
         "avatar",
     ];
-    only_fields(&input["profile"], &fields)?;
+    let allowed: Vec<_> = fields.into_iter().chain(profiles::AVATAR_DETAILS).collect();
+    only_fields(&input["profile"], &allowed)?;
     if fields.iter().any(|key| input["profile"].get(key).is_none()) {
         return Err(ApiError::bad("Bot 模板资料不完整。"));
     }
@@ -162,6 +163,7 @@ pub async fn capture(conn: &mut SqliteConnection, id: &str) -> Result<Snapshot> 
     ] {
         profile[key] = agent[key].clone();
     }
+    profiles::copy_avatar_details(&agent, &mut profile);
     let mut skills = WorkspaceStore::list_in(conn, Table::Skills)
         .await?
         .into_iter()

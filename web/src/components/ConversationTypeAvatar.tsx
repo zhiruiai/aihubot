@@ -53,7 +53,12 @@ export function ConversationTypeAvatar({
         <span className="conversation-member-front">
           {avatarBot ? (
             <Avatar
-              agent={{ avatar: avatarBot.avatar }}
+              agent={{
+                avatar: avatarBot.avatar,
+                color: avatarBot.color,
+                avatarMaterial: avatarBot.avatarMaterial,
+                avatarEyeColor: avatarBot.avatarEyeColor,
+              }}
               groupMark
               size={32}
               motion={motion}

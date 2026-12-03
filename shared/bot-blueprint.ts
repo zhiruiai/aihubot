@@ -2,7 +2,17 @@ import type { BotAgent } from './types.js';
 
 export interface BotBlueprint {
   version: 1;
-  profile: Pick<BotAgent, 'name' | 'role' | 'description' | 'instructions' | 'color' | 'avatar'>;
+  profile: Pick<
+    BotAgent,
+    | 'name'
+    | 'role'
+    | 'description'
+    | 'instructions'
+    | 'color'
+    | 'avatar'
+    | 'avatarMaterial'
+    | 'avatarEyeColor'
+  >;
   skills: Array<{ name: string; description: string; content: string }>;
   routines: Array<{
     title: string;

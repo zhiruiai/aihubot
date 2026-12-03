@@ -55,6 +55,13 @@ struct JoinedGroup {
     names: String,
 }
 
+#[derive(FromRow)]
+struct ChatPreview {
+    data: String,
+    #[sqlx(flatten)]
+    avatar: crate::workspace::profiles::AvatarPreview,
+}
+
 pub(super) async fn joined(
     Extract(state): Extract<State>,
     headers: HeaderMap,
@@ -100,20 +107,23 @@ pub(super) async fn joined(
             .workspace
             .get(&row.workspace_id, &row.storage_key)
             .await?;
-        let preview = sqlx::query_as::<_, (String, Option<String>, Option<String>)>(
-            "SELECT c.data, json_extract(a.data,'$.avatar'), json_extract(a.data,'$.color')
+        let preview = sqlx::query_as::<_, ChatPreview>(
+            "SELECT c.data, json_extract(a.data,'$.avatar') AS bot_avatar,
+                    json_extract(a.data,'$.color') AS bot_color,
+                    json_extract(a.data,'$.avatarMaterial') AS bot_material,
+                    json_extract(a.data,'$.avatarEyeColor') AS bot_eyes
              FROM conversations c LEFT JOIN agents a ON a.id=json_extract(c.data,'$.agentIds[0]')
              WHERE c.id=? AND json_extract(c.data,'$.isGroup')=1",
         )
         .bind(&row.conversation_id)
         .fetch_optional(&store.pool)
         .await?;
-        if let Some((chat, avatar, color)) = preview {
-            let chat: Value = serde_json::from_str(&chat)
+        if let Some(preview) = preview {
+            let chat: Value = serde_json::from_str(&preview.data)
                 .map_err(|_| ApiError::new(409, "工作空间数据格式无效。"))?;
             let names: Vec<String> = serde_json::from_str(&row.names)
                 .map_err(|_| ApiError::new(409, "成员资料暂不可用。"))?;
-            let bot = avatar.map(|shape| json!({"avatar": shape, "color": color}));
+            let bot = preview.avatar.into_json();
             let title = title_for(&state, &chat, &row.workspace_id, &identity.user.id).await?;
             grant.authorize(&state).await?;
             groups.push(json!({

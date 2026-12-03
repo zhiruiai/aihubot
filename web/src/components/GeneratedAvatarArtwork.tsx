@@ -1,3 +1,4 @@
+import type { AvatarFinish } from './AvatarMaterialGradient';
 import type { GeneratedAvatarTheme } from '../creationPreview';
 import { AvatarArtwork } from './AvatarArtwork';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
@@ -15,7 +16,9 @@ export function GeneratedAvatarArtwork({
   shape,
   size = 38,
   faceMotion,
-}: {
+  avatarMaterial,
+  avatarEyeColor,
+}: AvatarFinish & {
   theme: GeneratedAvatarTheme;
   shape?: string;
   size?: number;
@@ -46,6 +49,8 @@ export function GeneratedAvatarArtwork({
           theme={theme.motif}
           shape={shape}
           size={64}
+          avatarMaterial={avatarMaterial}
+          avatarEyeColor={avatarEyeColor}
           color={color}
           faceMotion={faceMotion}
         />

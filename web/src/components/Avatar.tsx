@@ -193,6 +193,8 @@ export function Avatar({
         <GeneratedAvatarArtwork
           theme={customAvatarTheme}
           shape={shape}
+          avatarMaterial={agent?.avatarMaterial}
+          avatarEyeColor={agent?.avatarEyeColor}
           size={size}
           faceMotion={faceMotion}
         />
@@ -200,6 +202,8 @@ export function Avatar({
         <AvatarArtwork
           theme={avatarTheme}
           shape={shape}
+          avatarMaterial={agent?.avatarMaterial}
+          avatarEyeColor={agent?.avatarEyeColor}
           color={agent?.color}
           size={size}
           faceMotion={faceMotion}

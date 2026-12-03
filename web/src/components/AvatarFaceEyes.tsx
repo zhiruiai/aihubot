@@ -18,10 +18,12 @@ export function AvatarFaceEyes({
   theme,
   shape,
   motion,
+  eyeColor,
 }: {
   theme: OriginalAvatarTheme;
   shape: AvatarShape;
   motion: AvatarFaceMotion;
+  eyeColor?: string;
 }) {
   const id = useId();
   const group = useRef<SVGGElement>(null);
@@ -73,7 +75,12 @@ export function AvatarFaceEyes({
         const eyeId = `${id}-eye-${index}`;
         return (
           <g key={eyeId}>
-            <path id={eyeId} data-avatar-eye="" d={d} fill={spec.paper} />
+            <path
+              id={eyeId}
+              data-avatar-eye=""
+              d={d}
+              fill={pupil ? spec.paper : (eyeColor ?? spec.paper)}
+            />
             {pupil && (
               <>
                 <clipPath id={`${eyeId}-clip`}>
@@ -83,7 +90,7 @@ export function AvatarFaceEyes({
                   data-avatar-pupil=""
                   {...pupil}
                   rx={pupil.width / 2}
-                  fill={spec.ink}
+                  fill={eyeColor ?? spec.ink}
                   clipPath={`url(#${eyeId}-clip)`}
                 />
               </>

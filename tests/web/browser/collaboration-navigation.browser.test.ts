@@ -384,6 +384,8 @@ test('a mixed room uses its first Bot on the home rail, in the header and in det
     instructions: '',
     avatar: 'leaf' as const,
     color: '#247653',
+    avatarMaterial: 'glass' as const,
+    avatarEyeColor: '#C8AB51',
     status: 'idle' as const,
     avatarImageId: '1faaf778-4cc2-4a76-ba02-35e3bb9dcea0',
   };
@@ -392,6 +394,8 @@ test('a mixed room uses its first Bot on the home rail, in the header and in det
     id: 'first-in-workspace',
     avatar: 'orb' as const,
     avatarImageId: null,
+    avatarMaterial: 'matte' as const,
+    avatarEyeColor: '#110055',
   };
   const conversation = {
     id: 'chat-0',
@@ -454,6 +458,18 @@ test('a mixed room uses its first Bot on the home rail, in the header and in det
     const svg = container.locator(mark);
     await svg.waitFor();
     assert.equal(await svg.getAttribute('data-avatar-shape'), 'leaf');
+    assert.equal(await svg.getAttribute('data-avatar-material'), 'glass');
+    assert.equal(
+      await svg
+        .locator('[data-avatar-eye]')
+        .first()
+        .evaluate((p) => getComputedStyle(p).fill),
+      'rgb(200, 171, 81)',
+    );
+    assert.match(
+      await svg.locator(':scope > path').evaluate((p) => getComputedStyle(p).stroke),
+      /url\(/,
+    );
     assert.equal(
       await svg.locator(':scope > path').evaluate((p) => getComputedStyle(p).fill),
       'none',
@@ -464,5 +480,8 @@ test('a mixed room uses its first Bot on the home rail, in the header and in det
   assert.equal(await row.locator(mark).getAttribute('data-avatar-shape'), 'leaf');
   const botRow = (id: string) => page.locator('.roster-conversation').filter({ hasText: id });
   await botRow(first.id).locator('img.avatar-image').waitFor();
-  await botRow(second.id).locator('svg svg[data-avatar-theme="pandas"]').waitFor();
+  const secondAvatar = botRow(second.id).locator('svg svg[data-avatar-theme="pandas"]');
+  await secondAvatar.waitFor();
+  assert.equal(await secondAvatar.getAttribute('data-avatar-material'), 'matte');
+  assert.equal(await secondAvatar.getAttribute('data-avatar-eye-color'), '#110055');
 });

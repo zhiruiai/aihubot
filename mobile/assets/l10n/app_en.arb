@@ -307,5 +307,14 @@
   "mobileChatDecisionStorage": "Recovery information could not be saved. No decision was sent.",
   "mobileChatActionChanged": "The action or permission changed. Review the current details.",
   "mobileChatActionMissing": "The original action is no longer available.",
-  "mobileChatRefreshFailed": "The latest action could not be checked. No decision was resent."
+  "mobileChatRefreshFailed": "The latest action could not be checked. No decision was resent.",
+  "avatarMaterial": "Material",
+  "avatarEyeColor": "Eye color",
+  "avatarInheritTheme": "Use theme",
+  "avatarMaterialMatte": "Matte",
+  "avatarMaterialGloss": "Gloss",
+  "avatarMaterialGlass": "Glass",
+  "avatarEyeInk": "Ink",
+  "avatarEyeSnow": "Snow",
+  "avatarEyeAmber": "Amber"
 }

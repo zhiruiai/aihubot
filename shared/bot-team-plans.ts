@@ -1,4 +1,4 @@
-import type { BotAgent } from './types.js';
+import type { BotAgent, EditableBotProfile } from './types.js';
 import type { SharedBotReference } from './shared-bots.js';
 
 export interface ReusedTeamMember {
@@ -7,17 +7,9 @@ export interface ReusedTeamMember {
   agentId: string;
   assignment: string;
 }
-export interface NewTeamMember {
+export interface NewTeamMember extends EditableBotProfile {
   key: string;
   kind: 'create';
-  name: string;
-  role: string;
-  description: string;
-  instructions: string;
-  color: string;
-  avatar: BotAgent['avatar'];
-  avatarImageId?: string | null;
-  modelProfileId?: string | null;
   assignment: string;
 }
 export interface BotTeamDraft {
@@ -99,7 +91,15 @@ export interface BotTeamCatalogMember {
   state: 'unchanged' | 'changed' | 'added';
   profile: Pick<
     BotAgent,
-    'name' | 'role' | 'description' | 'instructions' | 'avatar' | 'color' | 'avatarImageId'
+    | 'name'
+    | 'role'
+    | 'description'
+    | 'instructions'
+    | 'avatar'
+    | 'color'
+    | 'avatarImageId'
+    | 'avatarMaterial'
+    | 'avatarEyeColor'
   > & {
     /** Public reference metadata for the exact reviewed source avatar, never a source capability. */
     sharedBot?: Pick<

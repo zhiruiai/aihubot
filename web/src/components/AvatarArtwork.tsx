@@ -1,5 +1,9 @@
+import { useId } from 'react';
+import { AvatarMaterialGradient, type AvatarFinish } from './AvatarMaterialGradient';
 import {
   avatarColor,
+  avatarEyeColor,
+  avatarMaterial,
   avatarShape,
   avatarTheme,
   type AvatarShape,
@@ -15,7 +19,12 @@ import { Chick, Elephant } from './AnimalAvatarArtwork';
 import { AvatarFaceEyes } from './AvatarFaceEyes';
 import { avatarEyeTilt, type AvatarFaceMotion } from './avatarFaceMotion';
 
-type ArtworkProps = { shape: AvatarShape; color: string; faceMotion?: AvatarFaceMotion };
+type ArtworkProps = {
+  shape: AvatarShape;
+  color: string;
+  eyeColor?: string;
+  faceMotion?: AvatarFaceMotion;
+};
 
 const ink = '#292733';
 const paper = '#fffdf7';
@@ -31,7 +40,8 @@ function Eyes({
   shape,
   theme,
   faceMotion,
-}: Pick<ArtworkProps, 'shape' | 'faceMotion'> & { theme: OriginalAvatarTheme }) {
+  eyeColor,
+}: Pick<ArtworkProps, 'shape' | 'faceMotion' | 'eyeColor'> & { theme: OriginalAvatarTheme }) {
   const panda = theme === 'pandas';
   return (
     <g className="avatar-eyes" transform={avatarEyeTilt(theme, shape)}>
@@ -42,12 +52,12 @@ function Eyes({
         </g>
       )}
       {faceMotion ? (
-        <AvatarFaceEyes theme={theme} shape={shape} motion={faceMotion} />
+        <AvatarFaceEyes eyeColor={eyeColor} theme={theme} shape={shape} motion={faceMotion} />
       ) : (
         <>
           <rect x="18" y="23" width="10" height="15" rx="5" fill={paper} />
           <rect x="37" y="23" width="10" height="15" rx="5" fill={paper} />
-          <g fill={ink}>
+          <g fill={eyeColor ?? ink}>
             <rect x={shape === 'drop' ? 22 : 23} y="28" width="4" height="7" rx="2" />
             <rect x={shape === 'drop' ? 41 : 42} y="28" width="4" height="7" rx="2" />
           </g>
@@ -66,7 +76,7 @@ function Smile({ shape }: { shape: AvatarShape }) {
     <path d="M30 43Q34 46 38 42" fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" />
   );
 }
-function Companion({ shape, color, faceMotion }: ArtworkProps) {
+function Companion({ shape, color, faceMotion, eyeColor }: ArtworkProps) {
   return (
     <>
       <path d={silhouettes[shape]} fill={color} />
@@ -79,14 +89,14 @@ function Companion({ shape, color, faceMotion }: ArtworkProps) {
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <Eyes shape={shape} theme="companions" faceMotion={faceMotion} />
+      <Eyes eyeColor={eyeColor} shape={shape} theme="companions" faceMotion={faceMotion} />
       <Smile shape={shape} />
       <ellipse cx="16" cy="39" rx="3.5" ry="2" fill={paper} opacity=".23" />
       <ellipse cx="49" cy="39" rx="3.5" ry="2" fill={paper} opacity=".23" />
     </>
   );
 }
-function Panda({ shape, color, faceMotion }: ArtworkProps) {
+function Panda({ shape, color, faceMotion, eyeColor }: ArtworkProps) {
   const ears: Record<AvatarShape, [number, number, number]> = {
     orb: [15, 49, 11],
     drop: [17, 47, 9],
@@ -104,7 +114,7 @@ function Panda({ shape, color, faceMotion }: ArtworkProps) {
       <circle cx={left} cy={top + 5} r="4" fill={color} />
       <circle cx={right} cy={top + 5} r="4" fill={color} />
       <path d="M10 30Q11 13 31 13Q52 12 55 30Q60 48 46 53Q32 59 18 53Q5 49 10 30Z" fill={paper} />
-      <Eyes shape={shape} theme="pandas" faceMotion={faceMotion} />
+      <Eyes eyeColor={eyeColor} shape={shape} theme="pandas" faceMotion={faceMotion} />
       <path d="M29 40Q33 37 37 40Q36 44 33 44Q30 44 29 40Z" fill={ink} />
       <path
         d="M33 44V46M29 46Q33 49 37 46"
@@ -123,7 +133,7 @@ function Panda({ shape, color, faceMotion }: ArtworkProps) {
     </>
   );
 }
-function Dinosaur({ shape, color, faceMotion }: ArtworkProps) {
+function Dinosaur({ shape, color, faceMotion, eyeColor }: ArtworkProps) {
   return (
     <>
       <path d="M13 43Q3 43 3 31Q10 37 19 31" fill={color} />
@@ -146,7 +156,7 @@ function Dinosaur({ shape, color, faceMotion }: ArtworkProps) {
       />
       {shape === 'drop' && <path d="M25 16Q23 4 32 2Q39 7 35 15" fill={color} />}
       {shape === 'leaf' && <path d="M10 33L2 25Q2 43 14 45M54 33L62 25Q63 43 52 45" fill={color} />}
-      <Eyes shape={shape} theme="dinosaurs" faceMotion={faceMotion} />
+      <Eyes eyeColor={eyeColor} shape={shape} theme="dinosaurs" faceMotion={faceMotion} />
       <path d="M19 39Q34 33 50 39Q56 44 50 50Q36 57 21 51Q13 46 19 39Z" fill={paper} />
       <g fill={ink}>
         <circle cx="28" cy="41" r="1.4" />
@@ -170,7 +180,7 @@ function Dinosaur({ shape, color, faceMotion }: ArtworkProps) {
   );
 }
 
-type AvatarArtworkProps = {
+type AvatarArtworkProps = AvatarFinish & {
   theme?: AvatarTheme;
   shape?: string;
   color?: string;
@@ -180,7 +190,7 @@ type AvatarArtworkProps = {
 
 /** The same original artwork renders in the product, chooser and exported assets. */
 export function AvatarArtwork(props: AvatarArtworkProps) {
-  return renderArtwork({ ...props, color: avatarColor(props.color, props.shape) });
+  return <ResolvedAvatarArtwork {...props} color={avatarColor(props.color, props.shape)} />;
 }
 
 /** Offline source export retains the fills used by Flutter's vector color mapper. */
@@ -189,40 +199,46 @@ export function AvatarSourceArtwork(props: AvatarArtworkProps) {
     typeof props.color === 'string' && /^#[a-f\d]{6}$/i.test(props.color)
       ? props.color
       : avatarColor(undefined, props.shape);
-  return renderArtwork({ ...props, color });
+  return <ResolvedAvatarArtwork {...props} color={color} />;
 }
 
-function renderArtwork({
+function ResolvedAvatarArtwork({
   theme = DEFAULT_AVATAR_THEME,
   shape = 'orb',
   color,
   size = 38,
   faceMotion,
+  avatarMaterial: storedMaterial,
+  avatarEyeColor: storedEyeColor,
 }: AvatarArtworkProps & { color: string }) {
-  const selected = avatarTheme(theme),
-    form = avatarShape(shape),
-    fill = color;
-  if (selected === 'classic' || selected === 'colorful')
+  const selected = avatarTheme(theme);
+  const form = avatarShape(shape);
+  const base = selected === 'classic' ? CLASSIC_AVATAR.color : color;
+  const id = useId();
+  const material = avatarMaterial(storedMaterial);
+  const eyeColor = avatarEyeColor(storedEyeColor);
+  const fill = material ? `url(#${id})` : base;
+  const gradient = material && <AvatarMaterialGradient id={id} material={material} color={base} />;
+  if (!isOriginalAvatarTheme(selected)) {
+    const pack =
+      selected === 'classic' || selected === 'colorful'
+        ? (CLASSIC_AVATAR.shapes[form] as CommunityAvatarTheme)
+        : selected;
     return (
       <CommunityAvatarArtwork
-        theme={CLASSIC_AVATAR.shapes[form] as CommunityAvatarTheme}
+        theme={pack}
         displayTheme={selected}
         shape={form}
-        color={selected === 'classic' ? CLASSIC_AVATAR.color : fill}
-        size={size}
-        motion={faceMotion}
-      />
-    );
-  if (!isOriginalAvatarTheme(selected))
-    return (
-      <CommunityAvatarArtwork
-        theme={selected}
-        shape={form}
         color={fill}
+        avatarMaterial={material}
+        avatarEyeColor={eyeColor}
         size={size}
         motion={faceMotion}
-      />
+      >
+        {gradient}
+      </CommunityAvatarArtwork>
     );
+  }
   const Artwork = {
     companions: Companion,
     pandas: Panda,
@@ -237,10 +253,13 @@ function renderArtwork({
       height={size}
       data-avatar-theme={selected}
       data-avatar-shape={form}
+      data-avatar-material={material}
+      data-avatar-eye-color={eyeColor}
       aria-hidden="true"
       focusable="false"
     >
-      <Artwork shape={form} color={fill} faceMotion={faceMotion} />
+      {gradient && <defs>{gradient}</defs>}
+      <Artwork shape={form} color={fill} eyeColor={eyeColor} faceMotion={faceMotion} />
     </svg>
   );
 }

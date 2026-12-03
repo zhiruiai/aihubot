@@ -1,4 +1,4 @@
-import type { BotAgent } from './types.js';
+import type { EditableBotProfile } from './types.js';
 
 export interface PrimaryBotCheckIn {
   enabled: boolean;
@@ -22,17 +22,7 @@ export interface PrimaryCheckInStatus {
   lastMessageId?: string;
   reason?: string;
 }
-export type PrimaryBotSettings = Pick<
-  BotAgent,
-  | 'name'
-  | 'role'
-  | 'description'
-  | 'instructions'
-  | 'color'
-  | 'avatar'
-  | 'avatarImageId'
-  | 'modelProfileId'
->;
+export type PrimaryBotSettings = EditableBotProfile;
 export type UpdatePrimaryBot =
   | { mode: 'select'; expectedRevision: string; agentId: string; checkIn: PrimaryBotCheckIn }
   | {

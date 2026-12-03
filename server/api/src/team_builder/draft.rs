@@ -39,6 +39,8 @@ pub fn profile(agent: &Value) -> Value {
         "instructions",
         "avatar",
         "color",
+        "avatarMaterial",
+        "avatarEyeColor",
         "avatarImageId",
     ] {
         if let Some(v) = agent.get(field) {
@@ -177,6 +179,7 @@ pub async fn validate(
                     "assignment",
                 ];
                 if human {
+                    allowed.extend(profiles::AVATAR_DETAILS);
                     allowed.push("avatarImageId");
                     allowed.push("modelProfileId");
                 }
@@ -195,11 +198,13 @@ pub async fn validate(
                         .ok_or_else(|| ApiError::bad("新增 Bot 资料不完整。"))?
                         .clone();
                 }
-                if let Some(image) = member.get("avatarImageId") {
-                    fields["avatarImageId"] = image.clone();
-                }
-                if let Some(profile) = member.get("modelProfileId") {
-                    fields["modelProfileId"] = profile.clone();
+                for field in ["avatarImageId", "modelProfileId"]
+                    .into_iter()
+                    .chain(profiles::AVATAR_DETAILS)
+                {
+                    if let Some(value) = member.get(field) {
+                        fields[field] = value.clone();
+                    }
                 }
                 let settings = profiles::validate(&fields, false)?;
                 if let Some(image) = settings["avatarImageId"].as_str() {

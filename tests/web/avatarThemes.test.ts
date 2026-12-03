@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { AVATAR_MATERIALS } from '../../shared/types';
 import {
   AVATAR_SHAPES,
   AVATAR_THEMES,
@@ -97,6 +98,47 @@ test('the original SVG families contain six distinct forms and safe Bot colors w
   assert.equal(avatarColor('#A1B2C3'), '#A1B2C3');
 });
 
+test('material and eye color render independently in every vector family, including working faces', async () => {
+  const eye = '#ce6641';
+  for (const theme of [...BUILTIN_AVATAR_THEMES, 'grokbot-leaf', 'open-avatar-sprout'] as const) {
+    const defaults = { theme, color: '#338899', size: 64 };
+    const render = (props: Partial<React.ComponentProps<typeof AvatarArtwork>>) =>
+      renderToStaticMarkup(React.createElement(AvatarArtwork, { ...defaults, ...props }));
+    const raster = (svg: string) => sharp(Buffer.from(svg)).raw().toBuffer();
+    const standard = render({});
+    assert.equal(
+      render({ avatarEyeColor: 'url(https://invalid.test)', avatarMaterial: null }),
+      standard,
+    );
+    const eyes = render({ avatarEyeColor: eye });
+    assert.match(eyes, /fill="#ce6641"/);
+    assert.doesNotMatch(eyes, /Gradient/);
+    const colors = [await raster(eyes)];
+    for (const material of AVATAR_MATERIALS) {
+      const svg = render({ avatarMaterial: material, avatarEyeColor: eye });
+      const id = svg.match(/<(?:linear|radial)Gradient id="([^"]+)"/)?.[1];
+      assert.ok(
+        id && svg.includes(`fill="url(#${id})"`),
+        `${theme}: material is applied to the body`,
+      );
+      const pixels = await raster(svg);
+      assert.ok(
+        colors.every((other) => !pixels.equals(other)),
+        `${theme}: ${material} changes rendered pixels`,
+      );
+      colors.push(pixels);
+      const working = render({
+        avatarMaterial: material,
+        avatarEyeColor: eye,
+        faceMotion: { state: 'working', sustain: true },
+      });
+      assert.match(working, /data-avatar-expression="working"/);
+      assert.ok(working.includes(`fill="${eye}"`), theme);
+    }
+    assert.equal(render({ avatarMaterial: null, avatarEyeColor: null }), standard);
+  }
+});
+
 test('actual appearance chooser changes every Avatar while uploaded images keep precedence', async () => {
   const bundle = await build({
     stdin: {
@@ -156,14 +198,28 @@ test('actual appearance chooser changes every Avatar while uploaded images keep 
     (node) => node.props?.['data-theme-choice'],
   );
   assert.equal(controls.length, BUILTIN_AVATAR_THEMES.length);
-  const one = { id: 'a', avatar: 'orb', color: '#123456' };
-  const two = { id: 'b', avatar: 'leaf', color: '#654321' };
+  const one = {
+    id: 'a',
+    avatar: 'orb',
+    color: '#123456',
+    avatarMaterial: 'glass',
+    avatarEyeColor: '#a1bbcc',
+  };
+  const two = {
+    id: 'b',
+    avatar: 'leaf',
+    color: '#654321',
+    avatarMaterial: 'matte',
+    avatarEyeColor: '#f3a577',
+  };
   for (const theme of ['dinosaurs', 'chicks', 'elephants'] as const) {
     controls.find((node) => node.props['data-theme-choice'] === theme).props.onClick();
     for (const agent of [one, two]) {
       const markup = renderToStaticMarkup(module.exports.Avatar({ agent }));
       assert.match(markup, new RegExp(`data-avatar-theme="${theme}"`));
       assert.match(markup, new RegExp(agent.color));
+      assert.ok(markup.includes(`fill="${agent.avatarEyeColor}"`));
+      assert.ok(markup.includes(`data-avatar-material="${agent.avatarMaterial}"`));
     }
     assert.equal(JSON.parse(values.get(APPEARANCE_STORAGE_KEY)!).avatarTheme, theme);
   }

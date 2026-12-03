@@ -221,6 +221,8 @@ async fn snapshot(
                     "role",
                     "description",
                     "avatar",
+                    "avatarMaterial",
+                    "avatarEyeColor",
                     "color",
                     "status",
                 ],

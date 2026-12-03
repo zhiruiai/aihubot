@@ -2,6 +2,37 @@ use crate::error::{ApiError, Result};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+pub(crate) const AVATAR_DETAILS: [&str; 2] = ["avatarMaterial", "avatarEyeColor"];
+
+pub(crate) fn copy_avatar_details(source: &Value, target: &mut Value) {
+    for field in AVATAR_DETAILS {
+        if let Some(value) = source.get(field) {
+            target[field] = value.clone();
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+pub(super) struct AvatarPreview {
+    bot_avatar: Option<String>,
+    bot_color: Option<String>,
+    bot_material: Option<String>,
+    bot_eyes: Option<String>,
+}
+
+impl AvatarPreview {
+    pub(super) fn into_json(self) -> Option<Value> {
+        let mut preview = json!({"avatar": self.bot_avatar?, "color": self.bot_color});
+        if let Some(value) = self.bot_material {
+            preview["avatarMaterial"] = json!(value);
+        }
+        if let Some(value) = self.bot_eyes {
+            preview["avatarEyeColor"] = json!(value);
+        }
+        Some(preview)
+    }
+}
+
 pub fn project_revision(agent: &mut Value) {
     if agent["configRevision"]
         .as_str()
@@ -29,6 +60,11 @@ pub fn project_revision(agent: &mut Value) {
     if let Some(profile) = agent["modelProfileId"].as_str() {
         fields.push(json!(profile));
     }
+    fields.extend(
+        AVATAR_DETAILS
+            .iter()
+            .filter_map(|key| agent[*key].as_str().map(|value| json!([key, value]))),
+    );
     let digest = hex::encode(Sha256::digest(
         serde_json::to_vec(&fields).unwrap_or_default(),
     ));
@@ -51,6 +87,8 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             "instructions",
             "color",
             "avatar",
+            "avatarMaterial",
+            "avatarEyeColor",
             "avatarImageId",
             "modelProfileId",
         ],
@@ -81,14 +119,25 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             return Err(ApiError::bad("请填写Bot名字。"));
         }
     }
-    if let Some(color) = body.get("color") {
-        let color = color
+    for key in ["color", "avatarEyeColor"] {
+        let Some(value) = body.get(key) else { continue };
+        if key == "avatarEyeColor" && value.is_null() {
+            result[key] = Value::Null;
+            continue;
+        }
+        let color = value
             .as_str()
             .filter(|v| {
                 v.len() == 7 && v.starts_with('#') && v[1..].chars().all(|c| c.is_ascii_hexdigit())
             })
             .ok_or_else(|| ApiError::bad("头像颜色无效。"))?;
-        result["color"] = json!(color.to_lowercase());
+        result[key] = json!(color.to_ascii_lowercase());
+    }
+    if let Some(material) = body.get("avatarMaterial") {
+        if !material.is_null() && !matches!(material.as_str(), Some("matte" | "gloss" | "glass")) {
+            return Err(ApiError::bad("头像材质无效。"));
+        }
+        result["avatarMaterial"] = material.clone();
     }
     if let Some(avatar) = body.get("avatar") {
         let avatar = avatar

@@ -126,6 +126,8 @@ class TeamMemberEditor extends StatelessWidget {
                         'avatar',
                         'color',
                         'avatarImageId',
+                        'avatarMaterial',
+                        'avatarEyeColor',
                         'modelProfileId',
                       ])
                         if (profile.containsKey(key)) key: profile[key],

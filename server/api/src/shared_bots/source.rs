@@ -124,6 +124,8 @@ impl SourceDatabase {
             "description",
             "instructions",
             "avatar",
+            "avatarMaterial",
+            "avatarEyeColor",
             "color",
         ] {
             if let Some(value) = agent.get(key) {

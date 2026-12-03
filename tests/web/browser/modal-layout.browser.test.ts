@@ -275,12 +275,23 @@ test(
         (window as typeof window & { openAvatarFixture: () => void }).openAvatarFixture(),
       );
       const avatar = page.locator('.bot-settings');
+      await avatar.locator('.bot-avatar-disclosure > summary').click();
       const options = avatar.locator('.avatar-picker-options button');
       await options.last().waitFor();
       assert.equal(await options.count(), 12);
       assert.equal(await avatar.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
       await options.last().click();
       assert.equal(await options.last().getAttribute('aria-pressed'), 'true');
+      const material = avatar.getByLabel('材质', { exact: true });
+      const eyes = avatar.getByLabel('眼睛颜色', { exact: true });
+      await material.selectOption('glass');
+      const customEyes = avatar.getByLabel('自选眼睛颜色');
+      await customEyes.fill('#16b590');
+      assert.equal(await eyes.inputValue(), '#16B590');
+      await material.selectOption('');
+      assert.equal(await eyes.inputValue(), '#16B590');
+      await eyes.selectOption('');
+      assert.equal(await avatar.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
       await avatar.locator(':scope > .modal-body').evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       });

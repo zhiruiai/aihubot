@@ -15,8 +15,8 @@ struct ConversationSummary {
     title: String,
     is_group: bool,
     updated_at: String,
-    bot_color: Option<String>,
-    bot_avatar: Option<String>,
+    #[sqlx(flatten)]
+    avatar: super::profiles::AvatarPreview,
 }
 
 pub async fn conversations(
@@ -46,7 +46,9 @@ pub async fn conversations(
          )
          SELECT chats.id,title,is_group,updated_at,
                 json_extract(a.data,'$.color') AS bot_color,
-                json_extract(a.data,'$.avatar') AS bot_avatar
+                json_extract(a.data,'$.avatar') AS bot_avatar,
+                json_extract(a.data,'$.avatarMaterial') AS bot_material,
+                json_extract(a.data,'$.avatarEyeColor') AS bot_eyes
          FROM chats LEFT JOIN agents a ON a.id=chats.first_agent
          WHERE CASE WHEN chats.bot_id IS NULL
              THEN chats.id NOT IN (SELECT target_id FROM sidebar WHERE kind='conversation' AND target_id IS NOT NULL)
@@ -63,9 +65,7 @@ pub async fn conversations(
         .into_iter()
         .map(|chat| {
             let names = room_previews.remove(&chat.id);
-            let bot = chat
-                .bot_avatar
-                .map(|avatar| json!({"avatar": avatar, "color": chat.bot_color}));
+            let bot = chat.avatar.into_json();
             json!({
                 "id": chat.id,
                 "title": chat.title,

@@ -1,18 +1,8 @@
 import { uiText, localizedData } from './i18n';
-import type { BotAgent } from '../../shared/types';
+import { AVATAR_MATERIALS, type BotAgent, type EditableBotProfile } from '../../shared/types';
 import { validAvatarImageId } from './avatarImages';
 import { AVATAR_COLORS } from '../../shared/avatar-palette';
-export type BotProfileDraft = Pick<
-  BotAgent,
-  | 'name'
-  | 'role'
-  | 'description'
-  | 'instructions'
-  | 'color'
-  | 'avatar'
-  | 'avatarImageId'
-  | 'modelProfileId'
->;
+export type BotProfileDraft = EditableBotProfile;
 export const botColors = AVATAR_COLORS;
 export const botShapes: BotAgent['avatar'][] = ['orb', 'drop', 'leaf', 'spark', 'gem', 'arch'];
 export const botShapeNames = localizedData(() => ({
@@ -32,6 +22,8 @@ export function botProfileDraft(agent?: BotAgent): BotProfileDraft {
     color: agent?.color || botColors[0],
     avatar: agent?.avatar || 'orb',
     avatarImageId: agent?.avatarImageId ?? null,
+    ...(agent?.avatarMaterial != null ? { avatarMaterial: agent.avatarMaterial } : {}),
+    ...(agent?.avatarEyeColor != null ? { avatarEyeColor: agent.avatarEyeColor } : {}),
     ...(agent?.modelProfileId !== undefined ? { modelProfileId: agent.modelProfileId } : {}),
   };
 }
@@ -40,7 +32,12 @@ export function botProfileProblem(draft: BotProfileDraft) {
   if (!draft.role.trim() || draft.role.length > 80) return uiText('bots:text_09dcc9123bd0');
   if (draft.description.length > 1000) return uiText('bots:text_71b3bd9c1bcf');
   if (draft.instructions.length > 16000) return uiText('bots:text_aa5a02bce65d');
-  if (!/^#[\da-f]{6}$/i.test(draft.color) || !botShapes.includes(draft.avatar))
+  if (
+    !/^#[\da-f]{6}$/i.test(draft.color) ||
+    !botShapes.includes(draft.avatar) ||
+    (draft.avatarMaterial != null && !AVATAR_MATERIALS.includes(draft.avatarMaterial)) ||
+    (draft.avatarEyeColor != null && !/^#[\da-f]{6}$/i.test(draft.avatarEyeColor))
+  )
     return uiText('bots:text_9bc83528ca7b');
   if (draft.avatarImageId != null && !validAvatarImageId(draft.avatarImageId))
     return uiText('bots:text_31a93dc77b6f');

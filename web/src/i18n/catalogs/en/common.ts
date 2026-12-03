@@ -1,5 +1,15 @@
 import type zh from '../zh-CN/common';
 export default {
+  avatarMaterial: 'Material',
+  avatarEyeColor: 'Eye color',
+  avatarInheritTheme: 'Use theme',
+  avatarMaterialMatte: 'Matte',
+  avatarMaterialGloss: 'Gloss',
+  avatarMaterialGlass: 'Glass',
+  avatarEyeInk: 'Ink',
+  avatarEyeSnow: 'Snow',
+  avatarEyeAmber: 'Amber',
+  avatarEyeCustom: 'Choose custom eye color',
   skillFileImport: 'Import SKILL.md',
   skillFileReading: 'Reading skill…',
   skillFileHelp: 'Choose one SKILL.md file, edit and save a draft, then confirm to enable it.',

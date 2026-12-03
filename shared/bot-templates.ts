@@ -47,13 +47,11 @@ export interface PublishedBotTemplate {
   avatarPath?: string;
   publishedAt: string;
 }
-export interface BotTemplateSummary {
+export interface BotTemplateSummary extends Pick<
+  BotBlueprint['profile'],
+  'name' | 'role' | 'description' | 'avatar' | 'color' | 'avatarMaterial' | 'avatarEyeColor'
+> {
   token: string;
-  name: string;
-  role: string;
-  description: string;
-  avatar: BotBlueprint['profile']['avatar'];
-  color: string;
   avatarPath?: string;
   audience: TemplateAudience;
   skillCount: number;

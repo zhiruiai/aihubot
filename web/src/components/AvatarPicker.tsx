@@ -165,7 +165,12 @@ function AvatarPickerContent(props: Props) {
               ))}
             </div>
           </div>
-          <AvatarFinishFields draft={props.draft} onChange={props.onChange} disabled={locked} />
+          <AvatarFinishFields
+            value={props.draft}
+            disabled={locked}
+            onMaterialChange={(value) => props.onChange({ avatarMaterial: value ?? null })}
+            onEyeColorChange={(value) => props.onChange({ avatarEyeColor: value ?? null })}
+          />
         </div>
       ) : (
         <>

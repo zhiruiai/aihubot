@@ -6,6 +6,8 @@ import type { AppearancePreferences } from '../appearance';
 import { useAvatarAppearance } from '../avatarAppearance';
 import type { AvatarThemePatch } from '../avatarThemeSync';
 import { AvatarThemeSyncPanel } from './AvatarThemeSyncPanel';
+import { AvatarArtwork } from './AvatarArtwork';
+import { AvatarFinishFields } from './AvatarFinishFields';
 import { AvatarThemeChoices } from './AvatarThemeChoices';
 import { CreationBrief } from './CreationBrief';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
@@ -21,6 +23,10 @@ export function AppearanceSettings({
   generation?: { workspaceId: string; userId: string; configured: boolean };
 }) {
   const appearance = useAvatarAppearance();
+  const finish = {
+    avatarMaterial: appearance.avatarMaterial,
+    avatarEyeColor: appearance.avatarEyeColor,
+  };
   const visible = useRef(active),
     mounted = useRef(true);
   visible.current = active;
@@ -122,7 +128,35 @@ export function AppearanceSettings({
               {uiText('settings:text_cd8b6722e7e4')}
             </span>
           )}
+          <div className="appearance-avatar-finish">
+            <AvatarFinishFields
+              value={finish}
+              disabled={!active}
+              renderSample={(avatarMaterial) =>
+                appearance.useCustomAvatarTheme && appearance.customAvatarTheme ? (
+                  <GeneratedAvatarArtwork
+                    theme={appearance.customAvatarTheme}
+                    shape="orb"
+                    avatarMaterial={avatarMaterial}
+                    avatarEyeColor={appearance.avatarEyeColor}
+                    size={36}
+                  />
+                ) : (
+                  <AvatarArtwork
+                    theme={appearance.avatarTheme}
+                    shape="orb"
+                    avatarMaterial={avatarMaterial}
+                    avatarEyeColor={appearance.avatarEyeColor}
+                    size={36}
+                  />
+                )
+              }
+              onMaterialChange={(avatarMaterial) => updateAvatar({ avatarMaterial })}
+              onEyeColorChange={(avatarEyeColor) => updateAvatar({ avatarEyeColor })}
+            />
+          </div>
           <AvatarThemeChoices
+            finish={finish}
             value={appearance.avatarTheme}
             custom={appearance.useCustomAvatarTheme}
             disabled={!active}
@@ -142,6 +176,7 @@ export function AppearanceSettings({
                     <GeneratedAvatarArtwork
                       key={shape}
                       theme={appearance.customAvatarTheme!}
+                      {...finish}
                       shape={shape}
                       size={36}
                     />

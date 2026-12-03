@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'avatar_preferences.dart';
+import 'avatar_finish.dart';
 import 'byte_read.dart';
 
 typedef AvatarThemeSelection = ({
   String family,
   GeneratedAvatarTheme? custom,
+  AvatarFinish finish,
   bool useCustom,
 });
 
@@ -23,6 +25,7 @@ Json _themeData(AvatarThemeSelection value) => {
   'avatarTheme': value.family,
   'customAvatarTheme': value.custom?.toJson(),
   'useCustomAvatarTheme': value.useCustom,
+  ...avatarFinishData(value.finish),
 };
 
 bool _sameTheme(AvatarThemeSelection? left, AvatarThemeSelection? right) {
@@ -39,20 +42,36 @@ _Snapshot _snapshot(Object? value) {
     if (revision is int && revision >= 0 && revision < 9007199254740991) {
       if (data == null) return (revision: revision, theme: null);
       if (data is Json &&
-          data.length == 3 &&
+          data.keys.every(
+            const {
+              'avatarTheme',
+              'customAvatarTheme',
+              'useCustomAvatarTheme',
+              'avatarMaterial',
+              'avatarEyeColor',
+            }.contains,
+          ) &&
           data.containsKey('customAvatarTheme')) {
         final family = data['avatarTheme'];
         final recipe = data['customAvatarTheme'];
         final useCustom = data['useCustomAvatarTheme'];
         final custom = GeneratedAvatarTheme.parse(recipe);
-        if (family is String &&
+        final finish = readAvatarFinish(data);
+        if ((data['avatarMaterial'] == null || finish.material != null) &&
+            (data['avatarEyeColor'] == null || finish.eyeColor != null) &&
+            family is String &&
             avatarThemes.contains(family) &&
             useCustom is bool &&
             (recipe == null || custom != null) &&
             (!useCustom || custom != null)) {
           return (
             revision: revision,
-            theme: (family: family, custom: custom, useCustom: useCustom),
+            theme: (
+              family: family,
+              custom: custom,
+              useCustom: useCustom,
+              finish: finish,
+            ),
           );
         }
       }

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openbot_mobile/core/avatar_finish.dart';
-import 'package:openbot_mobile/features/bots/bot_avatar_finish_fields.dart';
+import 'package:openbot_mobile/features/settings/device_settings.dart';
+import 'package:openbot_mobile/widgets/avatar_appearance.dart';
+import 'support.dart';
+import 'package:openbot_mobile/widgets/avatar_finish_fields.dart';
 import 'package:openbot_mobile/widgets/avatar_pack_face.dart';
 import 'package:openbot_mobile/widgets/bot_avatar.dart';
 
@@ -53,6 +56,93 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'settings previews and persists default materials and custom eyes',
+    (tester) async {
+      final f = await fixture((_) async => jsonResponse({}));
+      await tester.pumpWidget(
+        testApp(
+          AvatarAppearance(
+            session: f.session,
+            child: DeviceSettings(session: f.session),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final materialField = find.byKey(const ValueKey('avatarMaterial'));
+      await tester.ensureVisible(materialField);
+      await tester.tap(materialField);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pearl').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Custom eye color'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'B449DC');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(f.session.avatarSelection.finish, (
+        material: 'pearl',
+        eyeColor: '#b449dc',
+      ));
+      final previews = tester.widgetList<AvatarPackFace>(
+        find.byType(AvatarPackFace),
+      );
+      expect(previews, isNotEmpty);
+      expect(
+        previews.every(
+          (p) =>
+              p.eyeColor == const Color(0xffb449dc) &&
+              p.finish is LinearGradient,
+        ),
+        isTrue,
+      );
+      final reopened = await fixture(
+        (_) async => jsonResponse({}),
+        secrets: f.secrets,
+      );
+      await reopened.session.initialize();
+      expect(
+        reopened.session.avatarSelection.finish,
+        f.session.avatarSelection.finish,
+      );
+
+      await tester.pumpWidget(
+        testApp(
+          AvatarAppearance(
+            session: reopened.session,
+            child: const Row(
+              children: [
+                BotAvatar(
+                  bot: {'avatarMaterial': 'ceramic'},
+                  family: 'colorful',
+                ),
+                BotAvatar(
+                  bot: {'avatarEyeColor': '#ee4411'},
+                  family: 'colorful',
+                ),
+                BotAvatar(bot: {'avatarImageId': 'photo'}, family: 'colorful'),
+              ],
+            ),
+          ),
+        ),
+      );
+      final avatars = tester
+          .widgetList<AvatarPackFace>(find.byType(AvatarPackFace))
+          .toList();
+      expect(avatars[0].finish, isA<RadialGradient>());
+      expect(avatars[0].eyeColor, const Color(0xffb449dc));
+      expect(avatars[1].finish, isA<LinearGradient>());
+      expect(avatars[1].eyeColor, const Color(0xffee4411));
+      expect(avatars[2].finish, isNull);
+      expect(avatars[2].eyeColor, isNull);
+      await tester.pumpWidget(const SizedBox());
+      f.scope.dispose();
+      f.session.dispose();
+      reopened.scope.dispose();
+      reopened.session.dispose();
+    },
+  );
+
   testWidgets('resetting eye color preserves the selected material', (
     tester,
   ) async {
@@ -64,10 +154,13 @@ void main() {
       testApp(
         Scaffold(
           body: StatefulBuilder(
-            builder: (_, update) => BotAvatarFinishFields(
-              draft: draft,
+            builder: (_, update) => AvatarFinishFields(
+              finish: readAvatarFinish(draft),
               enabled: true,
-              onChanged: (key, value) => update(() => draft[key] = value),
+              onChanged: (next) => update(() {
+                draft['avatarMaterial'] = next.material;
+                draft['avatarEyeColor'] = next.eyeColor;
+              }),
             ),
           ),
         ),

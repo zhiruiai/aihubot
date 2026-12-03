@@ -6,6 +6,7 @@ import {
   COMMUNITY_AVATAR_PACKS,
   type AvatarTheme,
 } from '../avatarThemes';
+import type { AvatarThemeFinish } from '../avatarThemeCatalog';
 import { uiText } from '../i18n';
 import { AvatarArtwork } from './AvatarArtwork';
 import { AVATAR_ROLE_COLORS } from '../../../shared/avatar-palette';
@@ -16,11 +17,13 @@ const family = (theme: AvatarTheme) =>
 
 export function AvatarThemeChoices({
   value,
+  finish,
   custom = false,
   disabled = false,
   onChange,
 }: {
   value: AvatarTheme;
+  finish: AvatarThemeFinish;
   custom?: boolean;
   disabled?: boolean;
   onChange: (theme: AvatarTheme) => void;
@@ -102,6 +105,7 @@ export function AvatarThemeChoices({
           >
             <span className="appearance-avatar-preview" aria-hidden="true">
               <AvatarArtwork
+                {...finish}
                 theme={theme}
                 shape="orb"
                 color={AVATAR_ROLE_COLORS.orb}
@@ -115,12 +119,14 @@ export function AvatarThemeChoices({
               {group === 'originals' && (
                 <>
                   <AvatarArtwork
+                    {...finish}
                     theme={theme}
                     shape="leaf"
                     color={AVATAR_ROLE_COLORS.leaf}
                     size={36}
                   />
                   <AvatarArtwork
+                    {...finish}
                     theme={theme}
                     shape="arch"
                     color={AVATAR_ROLE_COLORS.arch}

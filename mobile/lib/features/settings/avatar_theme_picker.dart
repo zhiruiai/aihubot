@@ -4,6 +4,7 @@ import '../../core/avatar_preferences.dart';
 import '../../core/avatar_palette.dart';
 import '../../core/community_avatar_catalog.g.dart';
 import '../../l10n/strings.dart';
+import '../../widgets/bot_avatar.dart';
 import 'avatar_theme_preview.dart';
 
 class AvatarThemePicker extends StatelessWidget {
@@ -14,8 +15,10 @@ class AvatarThemePicker extends StatelessWidget {
     this.generated,
     this.generatedSelected = false,
     this.onSelectGenerated,
+    this.finishFields,
   });
 
+  final Widget? finishFields;
   final String selected;
   final ValueChanged<String>? onChanged;
   final GeneratedAvatarTheme? generated;
@@ -28,12 +31,39 @@ class AvatarThemePicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.tr('avatarTheme'),
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('avatarTheme'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(context.tr('avatarThemeHelp')),
+                ],
+              ),
+            ),
+            if (finishFields != null) ...[
+              const SizedBox(width: 12),
+              ExcludeSemantics(
+                child: BotAvatar(
+                  bot: const {'avatar': 'orb'},
+                  family: selected,
+                  previewTheme: generatedSelected ? generated : null,
+                  useDeviceTheme: false,
+                  size: 48,
+                ),
+              ),
+            ],
+          ],
         ),
-        const SizedBox(height: 4),
-        Text(context.tr('avatarThemeHelp')),
+        if (finishFields case final Widget fields) ...[
+          const SizedBox(height: 12),
+          fields,
+        ],
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {

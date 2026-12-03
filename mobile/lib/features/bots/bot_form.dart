@@ -7,7 +7,8 @@ import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
 import 'avatar_crop_dialog.dart';
 import 'bot_model_picker.dart';
-import 'bot_avatar_finish_fields.dart';
+import '../../widgets/avatar_finish_fields.dart';
+import '../../core/avatar_finish.dart';
 
 class BotForm extends StatefulWidget {
   const BotForm({
@@ -219,10 +220,18 @@ class _BotFormState extends State<BotForm> {
       ),
       if (draft['avatarImageId'] == null) ...[
         const SizedBox(height: 16),
-        BotAvatarFinishFields(
-          draft: draft,
+        AvatarFinishFields(
+          finish: readAvatarFinish(draft),
           enabled: widget.enabled,
-          onChanged: change,
+          onChanged: (next) {
+            final previous = readAvatarFinish(draft);
+            if (next.material != previous.material) {
+              change('avatarMaterial', next.material);
+            }
+            if (next.eyeColor != previous.eyeColor) {
+              change('avatarEyeColor', next.eyeColor);
+            }
+          },
         ),
       ],
     ],

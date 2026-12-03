@@ -39,6 +39,9 @@ test('native appearance is bounded UTF-8, validates only non-credential fields a
     '[]',
     '{}',
     raw('unknown'),
+    JSON.stringify({ ...JSON.parse(value), avatarMaterial: 'sparkling' }),
+    JSON.stringify({ ...JSON.parse(value), avatarEyeColor: ['#aabbcc'] }),
+    JSON.stringify({ ...JSON.parse(value), avatarEyeColor: 'gold' }),
     JSON.stringify({ ...JSON.parse(value), font: 'custom-url' }),
     JSON.stringify({ ...JSON.parse(value), token: 'synthetic' }),
   ]) {
@@ -183,7 +186,12 @@ test('actual main handlers migrate while connecting, survive a changed local por
   assert.equal(f.invoke('write', first.contents, raw()).available, true);
   assert.equal(f.invoke('read', first.contents).value, raw());
   assert.equal(f.controller.state().interfaceFont, 'alibaba');
-  const serif = JSON.stringify({ ...JSON.parse(raw()), font: 'serif' });
+  const serif = JSON.stringify({
+    ...JSON.parse(raw()),
+    font: 'serif',
+    avatarMaterial: 'pearl',
+    avatarEyeColor: '#a34b81',
+  });
   assert.equal(f.invoke('write', first.contents, serif).available, true);
   assert.equal(f.controller.state().interfaceFont, 'serif');
   const frame = first.contents.mainFrame;

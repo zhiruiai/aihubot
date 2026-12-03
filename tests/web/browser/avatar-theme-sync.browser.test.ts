@@ -44,6 +44,8 @@ const fixture = `
       <div id="device-avatar"><Avatar agent={agent} animate={false} /></div>
       {userId && <WorkspaceAvatarThemeProvider workspaceId={workspaceId} userId={userId}>
         <div id="workspace-avatar"><Avatar agent={agent} animate={false} /></div>
+        <div id="bot-eye-override"><Avatar agent={{...agent, avatarEyeColor:'#bb6823'}} /></div>
+        <div id="bot-material-override"><Avatar agent={{...agent, avatarMaterial:'pearl'}} /></div>
         <CreationDraftCard message={message} owner current={() => true} onProfile={() => {}} />
         <AppearanceSettings />
       </WorkspaceAvatarThemeProvider>}
@@ -275,6 +277,68 @@ test(
         payload: { theme: artwork('chicks'), revision: 1 },
       },
     ]);
+    await goto();
+    await panel.getByText('Using this device’s theme.').waitFor();
+    const samples = page.getByRole('group', { name: 'Default material', exact: true });
+    const metal = samples.getByRole('button', { name: 'Metal', exact: true });
+    const eyes = page.getByRole('combobox', { name: 'Default eye color', exact: true });
+    const choices = samples.getByRole('button');
+    assert.equal(await choices.count(), 7);
+    for (const name of ['Ceramic', 'Pearl', 'Theme default', 'Metal']) {
+      const choice = samples.getByRole('button', { name, exact: true });
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+      assert.equal(await samples.getByRole('button', { pressed: true }).count(), 1);
+    }
+    assert.equal(
+      await samples.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+      ),
+      true,
+    );
+    assert.ok(
+      await choices
+        .first()
+        .evaluate(
+          (el) =>
+            el.getBoundingClientRect().top <
+            el.parentElement!.lastElementChild!.getBoundingClientRect().top,
+        ),
+    );
+
+    await eyes.selectOption('#E9AA46');
+    const finish = (surface: string, eye: string) =>
+      `[data-avatar-material="${surface}"][data-avatar-eye-color="${eye}"]`;
+    await page.locator('#workspace-avatar ' + finish('metal', '#e9aa46')).waitFor();
+    await page.locator('#bot-eye-override ' + finish('metal', '#bb6823')).waitFor();
+    await page.locator('#bot-material-override ' + finish('pearl', '#e9aa46')).waitFor();
+    await page.locator('.appearance-avatar-finish ' + finish('metal', '#e9aa46')).waitFor();
+    await page
+      .locator('[data-theme-choice="pandas"] ' + finish('metal', '#e9aa46'))
+      .first()
+      .waitFor();
+    await save.click();
+    await panel.getByText('Theme synced for this workspace.').waitFor();
+    assert.deepEqual(writes.at(-1)?.payload.theme, {
+      ...artwork('pandas'),
+      avatarMaterial: 'metal',
+      avatarEyeColor: '#e9aa46',
+    });
+    await page.reload();
+    await panel.getByText('Theme synced for this workspace.').waitFor();
+    assert.equal(await eyes.inputValue(), '#E9AA46');
+    assert.equal(await metal.getAttribute('aria-pressed'), 'true');
+    await eyes.selectOption('');
+    await save.click();
+    await panel.getByText('Theme synced for this workspace.').waitFor();
+    await page.reload();
+    await panel.getByText('Theme synced for this workspace.').waitFor();
+    assert.equal(await eyes.inputValue(), '');
+    assert.equal(await metal.getAttribute('aria-pressed'), 'true');
+    await page
+      .locator('#workspace-avatar [data-avatar-material="metal"]:not([data-avatar-eye-color])')
+      .waitFor();
+    await page.locator('#device-avatar ' + finish('metal', '#e9aa46')).waitFor();
     assert.deepEqual(errors, []);
   },
 );

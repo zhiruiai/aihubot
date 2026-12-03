@@ -45,6 +45,8 @@ export function Avatar({
 }) {
   const account = useAccount();
   const appearance = useAvatarAppearance();
+  const avatarMaterial = agent?.avatarMaterial ?? appearance.avatarMaterial;
+  const avatarEyeColor = agent?.avatarEyeColor ?? appearance.avatarEyeColor;
   const avatarTheme = groupMark ? 'colorful' : appearance.avatarTheme;
   const customAvatarTheme =
     !groupMark && appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
@@ -193,8 +195,8 @@ export function Avatar({
         <GeneratedAvatarArtwork
           theme={customAvatarTheme}
           shape={shape}
-          avatarMaterial={agent?.avatarMaterial}
-          avatarEyeColor={agent?.avatarEyeColor}
+          avatarMaterial={avatarMaterial}
+          avatarEyeColor={avatarEyeColor}
           size={size}
           faceMotion={faceMotion}
         />
@@ -202,8 +204,8 @@ export function Avatar({
         <AvatarArtwork
           theme={avatarTheme}
           shape={shape}
-          avatarMaterial={agent?.avatarMaterial}
-          avatarEyeColor={agent?.avatarEyeColor}
+          avatarMaterial={avatarMaterial}
+          avatarEyeColor={avatarEyeColor}
           color={agent?.color}
           size={size}
           faceMotion={faceMotion}

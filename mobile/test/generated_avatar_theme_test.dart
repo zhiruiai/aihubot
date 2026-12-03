@@ -77,7 +77,7 @@ void main() {
         OutlinedButton,
         'Design avatar theme with AI',
       );
-      await tester.scrollUntilVisible(entry, 280);
+      await tester.scrollUntilVisible(entry.hitTestable(), 280);
       await tester.tap(entry);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Night sky with a moon');
@@ -124,7 +124,7 @@ void main() {
       testApp(Scaffold(body: AvatarThemeGenerator(scope: f.scope))),
     );
     await tester.enterText(find.byType(TextField), 'Dark halo');
-      await tester.pump();
+    await tester.pump();
     await tester.tap(find.text('Generate preview'));
     for (var i = 0; i < 100 && !requested; i++) {
       await tester.runAsync(

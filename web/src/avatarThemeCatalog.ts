@@ -1,4 +1,4 @@
-import { AVATAR_MATERIALS } from '../../shared/types';
+import { AVATAR_MATERIALS, type AvatarMaterial } from '../../shared/types';
 import catalog from '../../shared/avatar-packs/catalog.json';
 import classic from '../../shared/avatar-classic.json';
 import { AVATAR_ROLE_COLORS, displayAvatarColor } from '../../shared/avatar-palette';
@@ -47,4 +47,22 @@ export function avatarMaterial(value: unknown) {
 }
 export function avatarEyeColor(value: unknown) {
   return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value : undefined;
+}
+
+export type AvatarThemeFinish = { avatarMaterial?: AvatarMaterial; avatarEyeColor?: string };
+
+export function parseAvatarThemeFinish(
+  value: Record<string, unknown>,
+): AvatarThemeFinish | undefined {
+  const material = avatarMaterial(value.avatarMaterial);
+  const eyes = avatarEyeColor(value.avatarEyeColor)?.toLowerCase();
+  if (
+    (value.avatarMaterial !== undefined && !material) ||
+    (value.avatarEyeColor !== undefined && !eyes)
+  )
+    return;
+  return {
+    ...(material && { avatarMaterial: material }),
+    ...(eyes && { avatarEyeColor: eyes }),
+  };
 }

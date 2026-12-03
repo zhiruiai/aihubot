@@ -5,6 +5,7 @@ import '../../core/avatar_preferences.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/common.dart';
+import '../../widgets/avatar_finish_fields.dart';
 import '../auth/server_screen.dart';
 import 'account_settings.dart';
 import 'avatar_theme_generator.dart';
@@ -95,6 +96,12 @@ class DeviceSettings extends StatelessWidget {
           const SizedBox(height: 16),
           AvatarThemePicker(
             selected: session.avatarTheme,
+            finishFields: AvatarFinishFields(
+              defaults: true,
+              finish: session.avatarSelection.finish,
+              enabled: !session.avatarSync.writing,
+              onChanged: (next) => session.preferences(finish: next),
+            ),
             generated: session.customAvatarTheme,
             generatedSelected: session.useCustomAvatarTheme,
             onChanged: session.avatarSync.writing

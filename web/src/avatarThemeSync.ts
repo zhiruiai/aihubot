@@ -1,12 +1,13 @@
+import { parseAvatarThemeFinish, type AvatarThemeFinish } from './avatarThemeCatalog';
 import type { AppearancePreferences } from './appearance';
 import { AVATAR_THEMES, type AvatarTheme } from './avatarThemes';
 import { generatedAvatarTheme, type GeneratedAvatarTheme } from './creationPreview';
 
 export type AvatarThemePatch = Pick<
   AppearancePreferences,
-  'avatarTheme' | 'customAvatarTheme' | 'useCustomAvatarTheme'
+  'avatarTheme' | 'customAvatarTheme' | 'useCustomAvatarTheme' | 'avatarMaterial' | 'avatarEyeColor'
 >;
-export type SyncedAvatarTheme = {
+export type SyncedAvatarTheme = AvatarThemeFinish & {
   avatarTheme: AvatarTheme;
   customAvatarTheme: GeneratedAvatarTheme | null;
   useCustomAvatarTheme: boolean;
@@ -15,6 +16,8 @@ export type AvatarThemeSnapshot = { theme: SyncedAvatarTheme | null; revision: n
 
 export function avatarThemeSelection(value: AvatarThemePatch): SyncedAvatarTheme {
   return {
+    ...(value.avatarMaterial && { avatarMaterial: value.avatarMaterial }),
+    ...(value.avatarEyeColor && { avatarEyeColor: value.avatarEyeColor.toLowerCase() }),
     avatarTheme: value.avatarTheme,
     customAvatarTheme: value.customAvatarTheme ?? null,
     useCustomAvatarTheme: !!value.customAvatarTheme && value.useCustomAvatarTheme === true,
@@ -22,7 +25,12 @@ export function avatarThemeSelection(value: AvatarThemePatch): SyncedAvatarTheme
 }
 
 export function avatarThemeAppearance(value: SyncedAvatarTheme): AvatarThemePatch {
-  return { ...value, customAvatarTheme: value.customAvatarTheme ?? undefined };
+  return {
+    ...value,
+    avatarMaterial: value.avatarMaterial,
+    avatarEyeColor: value.avatarEyeColor,
+    customAvatarTheme: value.customAvatarTheme ?? undefined,
+  };
 }
 
 const object = (value: unknown): Record<string, unknown> | undefined =>
@@ -47,12 +55,15 @@ export function parseAvatarThemeSnapshot(value: unknown): AvatarThemeSnapshot | 
     typeof choice.useCustomAvatarTheme !== 'boolean'
   )
     return;
+  const finish = parseAvatarThemeFinish(choice);
+  if (!finish) return;
   const custom =
     choice.customAvatarTheme === null ? null : generatedAvatarTheme(choice.customAvatarTheme);
   if (custom === undefined || (choice.useCustomAvatarTheme && !custom)) return;
   return {
     revision: state.revision,
     theme: {
+      ...finish,
       avatarTheme: choice.avatarTheme as AvatarTheme,
       customAvatarTheme: custom,
       useCustomAvatarTheme: choice.useCustomAvatarTheme,

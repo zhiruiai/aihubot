@@ -12,6 +12,34 @@ fn recipe() -> Value {
 }
 
 #[tokio::test]
+async fn optional_finishes_round_trip_without_changing_individual_bots() {
+    let f = Fixture::new().await;
+    let path = f.path("/avatar-theme");
+    let original = f.bootstrap().await["agents"].clone();
+    let mut theme = builtin("colorful");
+    theme["avatarMaterial"] = json!("pearl");
+    theme["avatarEyeColor"] = json!("#81ADFE");
+    let (status, saved) = put(&f, &path, false, theme.clone(), 0).await;
+    assert_eq!(status, 200);
+    assert_eq!(saved["theme"]["avatarEyeColor"], "#81adfe");
+    assert_eq!(get(&f, &path, false).await, saved);
+
+    for (field, invalid) in [("avatarMaterial", "chrome"), ("avatarEyeColor", "#xyz")] {
+        let mut input = theme.clone();
+        input[field] = json!(invalid);
+        assert_eq!(put(&f, &path, false, input, 1).await.0, 400);
+    }
+    theme.as_object_mut().unwrap().remove("avatarEyeColor");
+    let saved = put(&f, &path, false, theme.clone(), 1).await;
+    assert_eq!(saved, (200, json!({"theme": theme, "revision": 2})));
+    let legacy = builtin("colorful");
+    let saved = put(&f, &path, false, legacy.clone(), 2).await;
+    assert_eq!(saved, (200, json!({"theme": legacy, "revision": 3})));
+    assert_eq!(f.bootstrap().await["agents"], original);
+    f.close().await;
+}
+
+#[tokio::test]
 async fn community_catalog_themes_round_trip_and_unknown_ids_are_rejected() {
     let f = Fixture::new().await;
     let path = f.path("/avatar-theme");

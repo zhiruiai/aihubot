@@ -2,12 +2,14 @@ import {
   AVATAR_THEMES,
   DEFAULT_AVATAR_THEME,
   avatarTheme,
+  parseAvatarThemeFinish,
+  type AvatarThemeFinish,
   type AvatarTheme,
 } from './avatarThemeCatalog';
 import { generatedAvatarTheme, type GeneratedAvatarTheme } from './generatedAvatarTheme';
 import { managedAppearanceStorage, type AppearanceStorage } from './managedAppearance';
 
-export type AppearancePreferences = {
+export type AppearancePreferences = AvatarThemeFinish & {
   theme: 'system' | 'light' | 'dark';
   accent: 'bot' | 'neutral';
   font: 'alibaba' | 'system' | 'serif';
@@ -57,7 +59,9 @@ function preferences(value: unknown): AppearancePreferences | undefined {
   if (!value || typeof value !== 'object') return;
   const data = value as Record<string, unknown>;
   const custom = generatedAvatarTheme(data.customAvatarTheme);
+  const finish = parseAvatarThemeFinish(data);
   if (
+    !finish ||
     typeof data.theme !== 'string' ||
     !['system', 'light', 'dark'].includes(data.theme) ||
     typeof data.accent !== 'string' ||
@@ -71,6 +75,7 @@ function preferences(value: unknown): AppearancePreferences | undefined {
   )
     return;
   return {
+    ...finish,
     theme: data.theme as AppearancePreferences['theme'],
     accent: data.accent as AppearancePreferences['accent'],
     font: data.font ?? defaults.font,
@@ -104,6 +109,8 @@ function validStored(raw: string): boolean {
           'font',
           'spellCheck',
           'avatarTheme',
+          'avatarMaterial',
+          'avatarEyeColor',
           'customAvatarTheme',
           'useCustomAvatarTheme',
         ].includes(key),
@@ -184,6 +191,8 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
       next.accent === snapshot.accent &&
       next.font === snapshot.font &&
       next.spellCheck === snapshot.spellCheck &&
+      next.avatarMaterial === snapshot.avatarMaterial &&
+      next.avatarEyeColor === snapshot.avatarEyeColor &&
       next.avatarTheme === snapshot.avatarTheme &&
       next.useCustomAvatarTheme === snapshot.useCustomAvatarTheme &&
       JSON.stringify(next.customAvatarTheme) === JSON.stringify(snapshot.customAvatarTheme) &&
@@ -245,6 +254,8 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
               'font',
               'spellCheck',
               'avatarTheme',
+              'avatarMaterial',
+              'avatarEyeColor',
               'customAvatarTheme',
               'useCustomAvatarTheme',
             ].includes(key),

@@ -4,6 +4,17 @@ use sha2::{Digest, Sha256};
 
 pub(crate) const AVATAR_DETAILS: [&str; 2] = ["avatarMaterial", "avatarEyeColor"];
 
+pub(crate) fn valid_avatar_color(value: &str) -> bool {
+    value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+pub(crate) fn valid_avatar_material(material: &str) -> bool {
+    matches!(
+        material,
+        "matte" | "gloss" | "glass" | "metal" | "ceramic" | "pearl"
+    )
+}
+
 pub(crate) fn copy_avatar_details(source: &Value, target: &mut Value) {
     for field in AVATAR_DETAILS {
         if let Some(value) = source.get(field) {
@@ -127,14 +138,12 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
         }
         let color = value
             .as_str()
-            .filter(|v| {
-                v.len() == 7 && v.starts_with('#') && v[1..].chars().all(|c| c.is_ascii_hexdigit())
-            })
+            .filter(|value| valid_avatar_color(value))
             .ok_or_else(|| ApiError::bad("头像颜色无效。"))?;
         result[key] = json!(color.to_ascii_lowercase());
     }
     if let Some(material) = body.get("avatarMaterial") {
-        if !material.is_null() && !matches!(material.as_str(), Some("matte" | "gloss" | "glass")) {
+        if !material.is_null() && !material.as_str().is_some_and(valid_avatar_material) {
             return Err(ApiError::bad("头像材质无效。"));
         }
         result["avatarMaterial"] = material.clone();

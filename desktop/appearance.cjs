@@ -12,9 +12,12 @@ const fields = [
   'font',
   'spellCheck',
   'avatarTheme',
+  'avatarMaterial',
+  'avatarEyeColor',
   'customAvatarTheme',
   'useCustomAvatarTheme',
 ];
+const avatarMaterials = new Set(['matte', 'gloss', 'glass', 'metal', 'ceramic', 'pearl']);
 const themeId = (value) =>
   typeof value === 'string' &&
   (['colorful', 'classic', 'companions', 'pandas', 'dinosaurs', 'chicks', 'elephants'].includes(
@@ -37,6 +40,11 @@ function validAppearance(raw) {
       (value.font !== undefined && !['alibaba', 'system', 'serif'].includes(value.font)) ||
       typeof value.spellCheck !== 'boolean' ||
       (value.avatarTheme !== undefined && !themeId(value.avatarTheme)) ||
+      (value.avatarMaterial !== undefined && !avatarMaterials.has(value.avatarMaterial)) ||
+      (value.avatarEyeColor !== undefined &&
+        !(
+          typeof value.avatarEyeColor === 'string' && /^#[0-9a-f]{6}$/i.test(value.avatarEyeColor)
+        )) ||
       (value.useCustomAvatarTheme !== undefined && typeof value.useCustomAvatarTheme !== 'boolean')
     )
       return false;

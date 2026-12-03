@@ -6,7 +6,7 @@ import type { ChatAppContext, ConnectedApp } from './app-connections.js';
 import type { SystemBotId } from './system-bots.js';
 
 export type AgentStatus = 'idle' | 'working' | 'needs_input';
-export const AVATAR_MATERIALS = ['matte', 'gloss', 'glass'] as const;
+export const AVATAR_MATERIALS = ['matte', 'gloss', 'glass', 'metal', 'ceramic', 'pearl'] as const;
 export type AvatarMaterial = (typeof AVATAR_MATERIALS)[number];
 
 export interface BotAgent {

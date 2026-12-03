@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'avatar_preferences.dart';
+import 'avatar_finish.dart';
 import 'avatar_theme_sync.dart';
 
 class AppSession extends ChangeNotifier {
@@ -23,6 +24,7 @@ class AppSession extends ChangeNotifier {
   String _deviceAvatarTheme = defaultAvatarTheme;
   GeneratedAvatarTheme? _deviceCustomAvatar;
   bool _deviceUseCustomAvatar = false;
+  AvatarFinish _deviceFinish = themeFinish;
   late final AvatarThemeSync avatarSync;
 
   AvatarThemeSelection get avatarSelection =>
@@ -31,6 +33,7 @@ class AppSession extends ChangeNotifier {
         family: _deviceAvatarTheme,
         custom: _deviceCustomAvatar,
         useCustom: _deviceUseCustomAvatar,
+        finish: _deviceFinish,
       );
   String get avatarTheme => avatarSelection.family;
   set avatarTheme(String value) => _deviceAvatarTheme = value;
@@ -65,12 +68,13 @@ class AppSession extends ChangeNotifier {
       final prefs = await api.vault.store.read('openbot.preferences.v1');
       if (prefs != null) {
         final p = jsonDecode(prefs);
-        if (p is Map) {
+        if (p is Json) {
           locale = Locale(p['language'] == 'en' ? 'en' : 'zh');
           theme = ThemeMode.values.firstWhere(
             (v) => v.name == p['theme'],
             orElse: () => ThemeMode.system,
           );
+          _deviceFinish = readAvatarFinish(p);
           avatarTheme = validAvatarTheme(p['avatars']);
           customAvatarTheme = GeneratedAvatarTheme.parse(
             p['customAvatarTheme'],
@@ -186,13 +190,17 @@ class AppSession extends ChangeNotifier {
     Locale? language,
     ThemeMode? mode,
     String? avatars,
+    AvatarFinish? finish,
     GeneratedAvatarTheme? customAvatar,
     bool useCustomAvatar = false,
   }) async {
     if (language != null) locale = language;
     if (mode != null) theme = mode;
     final family = avatarThemes.contains(avatars) ? avatars : null;
-    if (family != null || customAvatar != null || useCustomAvatar) {
+    if (family != null ||
+        customAvatar != null ||
+        useCustomAvatar ||
+        finish != null) {
       final current = avatarSelection;
       final custom = customAvatar ?? current.custom;
       final useCustom =
@@ -205,12 +213,14 @@ class AppSession extends ChangeNotifier {
           family: family ?? current.family,
           custom: custom,
           useCustom: useCustom,
+          finish: finish ?? current.finish,
         ));
         if (language == null && mode == null) return;
       } else {
         _deviceAvatarTheme = family ?? current.family;
         _deviceCustomAvatar = custom;
         _deviceUseCustomAvatar = useCustom;
+        _deviceFinish = finish ?? current.finish;
       }
     }
     api.language = locale.languageCode == 'en' ? 'en' : 'zh-CN';
@@ -218,6 +228,7 @@ class AppSession extends ChangeNotifier {
       'language': locale.languageCode,
       'theme': theme.name,
       'avatars': _deviceAvatarTheme,
+      ...avatarFinishData(_deviceFinish),
       if (_deviceCustomAvatar != null)
         'customAvatarTheme': _deviceCustomAvatar!.toJson(),
       if (_deviceUseCustomAvatar) 'useCustomAvatarTheme': true,

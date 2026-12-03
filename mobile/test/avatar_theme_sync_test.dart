@@ -45,6 +45,51 @@ void _teamMembership(AppSession session) {
 
 void main() {
   test(
+    'synced finishes override device defaults and preserve legacy theme resets',
+    () async {
+      var remote = _response({
+        ..._theme('colorful'),
+        'avatarMaterial': 'metal',
+      }, 1);
+      final f = await fixture((r) async {
+        if (r.method == 'PUT') {
+          final sent = jsonDecode(r.body);
+          expect(sent['theme']['avatarEyeColor'], '#aa22cc');
+          expect(sent['theme']['avatarMaterial'], 'metal');
+          remote = _response(sent['theme'], 2);
+        }
+        return jsonResponse(remote);
+      });
+      await f.session.preferences(
+        finish: (material: 'ceramic', eyeColor: '#111111'),
+      );
+      await f.session.avatarSync.reload();
+      expect(f.session.avatarSelection.finish, (
+        material: 'metal',
+        eyeColor: null,
+      ));
+      await f.session.preferences(
+        finish: (material: 'metal', eyeColor: '#aa22cc'),
+      );
+      await f.session.avatarSync.save(f.session.avatarSelection);
+      expect(f.session.avatarSync.problem, isNull);
+      remote = _response(_theme('pandas'), 3);
+      await f.session.avatarSync.reload();
+      expect(f.session.avatarSelection.finish, (
+        material: null,
+        eyeColor: null,
+      ));
+      f.session.selectWorkspace(null);
+      expect(f.session.avatarSelection.finish, (
+        material: 'ceramic',
+        eyeColor: '#111111',
+      ));
+      f.scope.dispose();
+      f.session.dispose();
+    },
+  );
+
+  test(
     'remote overlay is scoped while device preference stays independent',
     () async {
       final methods = <String>[];

@@ -68,7 +68,8 @@ class BotAvatar extends StatelessWidget {
     final shape = candidate is String && _exportedColors.containsKey(candidate)
         ? candidate
         : 'orb';
-    final appearance = useDeviceTheme ? AvatarAppearance.of(context) : null;
+    final session = AvatarAppearance.of(context);
+    final appearance = useDeviceTheme ? session : null;
     final generated =
         previewTheme ??
         (appearance?.useCustomAvatarTheme == true
@@ -90,9 +91,13 @@ class BotAvatar extends StatelessWidget {
     final path = workspace == null ? null : botAvatarPath(workspace, bot);
     final community = communityAvatarThemes.contains(renderedTheme);
     final animate = path == null && bot['avatarImageId'] == null;
-    final eyeColor = animate ? botEyeColor(bot['avatarEyeColor']) : null;
+    final defaults = (session ?? scope?.session)?.avatarSelection.finish;
+    final profile = readAvatarFinish(bot);
+    final eyeColor = animate
+        ? botEyeColor(profile.eyeColor ?? defaults?.eyeColor)
+        : null;
     final finish = animate
-        ? avatarMaterialGradient(bot['avatarMaterial'], color)
+        ? avatarMaterialGradient(profile.material ?? defaults?.material, color)
         : null;
     final asset = 'assets/avatars/$theme/$shape.svg';
     final mapper = AvatarColorMapper(color, baseColor: base);

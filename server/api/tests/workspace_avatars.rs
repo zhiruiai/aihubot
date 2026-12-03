@@ -106,7 +106,7 @@ async fn avatar_appearance_is_independent_per_bot_and_per_setting() {
     assert_eq!(chat["avatarBot"]["avatarMaterial"], "glass");
     assert_eq!(chat["avatarBot"]["avatarEyeColor"], "#ffaa02");
     for patch in [
-        json!({"avatarMaterial":"metal","avatarEyeColor":null}),
+        json!({"avatarMaterial":"mirror","avatarEyeColor":null}),
         json!({"avatarMaterial":null,"avatarEyeColor":"#123"}),
     ] {
         let (status, _) = f
@@ -114,11 +114,27 @@ async fn avatar_appearance_is_independent_per_bot_and_per_setting() {
             .await;
         assert_eq!(status, 400);
     }
+    let mut revision = created["configRevision"].clone();
+    for material in ["metal", "ceramic", "pearl"] {
+        let (status, saved) = f
+            .request(
+                "PATCH",
+                &path,
+                Some(json!({"expectedRevision":revision,"avatarMaterial":material})),
+                false,
+                Some(&f.owner),
+            )
+            .await;
+        assert_eq!(status, 200, "{saved}");
+        assert_eq!(saved["avatarMaterial"], material);
+        assert_eq!(saved["avatarEyeColor"], "#ffaa02");
+        revision = saved["configRevision"].clone();
+    }
     let (status, saved) = f
         .request(
             "PATCH",
             &path,
-            Some(json!({"expectedRevision":created["configRevision"],"avatarMaterial":null})),
+            Some(json!({"expectedRevision":revision,"avatarMaterial":null})),
             false,
             Some(&f.owner),
         )

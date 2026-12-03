@@ -3,7 +3,8 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { createAppConnectionScope } from '../appConnections';
 import { currentLanguage, uiText } from '../i18n';
 import { parseCreationPreview, type CreationPreview } from '../creationPreview';
-import { AvatarArtwork } from './AvatarArtwork';
+import { Avatar } from './Avatar';
+import { useAvatarAppearance } from '../avatarAppearance';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
 import './CreationBrief.css';
 
@@ -177,10 +178,11 @@ function ScopedBrief({ kind, active, configured, workspaceId, userId, onUse }: P
 }
 
 export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
+  const { avatarMaterial, avatarEyeColor } = useAvatarAppearance();
   return draft.kind === 'bot' ? (
     <div className="creation-draft-summary">
       <div className="creation-draft-identity">
-        <AvatarArtwork shape={draft.profile.avatar} color={draft.profile.color} size={38} />
+        <Avatar agent={draft.profile} size={38} />
         <div>
           <strong>{draft.profile.name}</strong>
           <p>{draft.profile.role}</p>
@@ -202,7 +204,14 @@ export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
       <div className="creation-draft-identity">
         <div className="creation-theme-samples">
           {(['orb', 'leaf', 'gem'] as const).map((shape) => (
-            <GeneratedAvatarArtwork key={shape} shape={shape} theme={draft.theme} size={38} />
+            <GeneratedAvatarArtwork
+              key={shape}
+              shape={shape}
+              theme={draft.theme}
+              avatarMaterial={avatarMaterial}
+              avatarEyeColor={avatarEyeColor}
+              size={38}
+            />
           ))}
         </div>
         <strong>{draft.theme.name}</strong>

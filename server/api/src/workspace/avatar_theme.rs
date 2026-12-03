@@ -2,6 +2,7 @@ use super::{
     access,
     avatar_catalog::has_theme,
     creation_preview::{self, Kind},
+    profiles::{valid_avatar_color, valid_avatar_material},
 };
 use crate::{
     db::State,
@@ -23,9 +24,18 @@ fn normalize(theme: &Value) -> Result<Value> {
     if theme.is_null() {
         return Ok(Value::Null);
     }
-    let fields = ["avatarTheme", "customAvatarTheme", "useCustomAvatarTheme"];
-    only_fields(theme, &fields).map_err(|_| invalid())?;
-    if !fields.iter().all(|field| theme.get(field).is_some()) {
+    only_fields(
+        theme,
+        &[
+            "avatarTheme",
+            "customAvatarTheme",
+            "useCustomAvatarTheme",
+            "avatarMaterial",
+            "avatarEyeColor",
+        ],
+    )
+    .map_err(|_| invalid())?;
+    if theme.get("customAvatarTheme").is_none() {
         return Err(invalid());
     }
     let builtin = theme["avatarTheme"]
@@ -45,7 +55,23 @@ fn normalize(theme: &Value) -> Result<Value> {
             .map_err(|_| invalid())?["theme"]
             .clone()
     };
-    Ok(json!({"avatarTheme":builtin,"customAvatarTheme":custom,"useCustomAvatarTheme":enabled}))
+    let mut choice =
+        json!({"avatarTheme":builtin,"customAvatarTheme":custom,"useCustomAvatarTheme":enabled});
+    if !theme["avatarMaterial"].is_null() {
+        let material = theme["avatarMaterial"]
+            .as_str()
+            .filter(|v| valid_avatar_material(v))
+            .ok_or_else(invalid)?;
+        choice["avatarMaterial"] = json!(material);
+    }
+    if !theme["avatarEyeColor"].is_null() {
+        let eyes = theme["avatarEyeColor"]
+            .as_str()
+            .filter(|v| valid_avatar_color(v))
+            .ok_or_else(invalid)?;
+        choice["avatarEyeColor"] = json!(eyes.to_ascii_lowercase());
+    }
+    Ok(choice)
 }
 async fn read(conn: &mut SqliteConnection, user: &str, workspace: &str) -> Result<Value> {
     let row = sqlx::query("SELECT theme_json,revision FROM account_workspace_avatar_themes WHERE user_id=? AND workspace_id=?")

@@ -69,6 +69,10 @@
 
 在 Bot 的回复里可以展开它实际查阅的工程技能，看到版本和方法文件。成员用工作区工具修改源码后，负责人会收到文件路径和版本哈希。QA 可以按这份交接核对源码，在已授权的电脑上运行回归，把失败用例退回给开发。 [软件团队的分工与交接](docs/software-product-team.md)
 
+在本机实测中，两个 Bot 围绕这段发布检查做了三轮。第二轮支持逐条到达的检查结果后，审查 Bot 发现旧流水线传入 `None` 会报错。用户确认「没有检查结果就阻止发布」，开发 Bot 修复，审查 Bot 重新运行了全部 7 项回归测试。
+
+<img src="docs/demo/engineering-review.webp" width="570" alt="桌面开发群第二轮审查，包含边界测试、兼容性发现和实际查阅的两份 Superpowers 方法文件">
+
 ## 快速开始
 
 **连接已有工作空间。** 在浏览器或桌面连接客户端中打开管理员提供的服务地址。发布页提供 Apple 芯片 Mac 和 Windows x64 连接客户端，以及用于自托管的 Linux x64 服务包。Windows 版请完整解压后启动。 [下载版本](https://github.com/zhiruiai/aihubot/releases) · [安装与连接](docs/desktop-client.md)

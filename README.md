@@ -69,6 +69,10 @@ Give the **Coding Assistant** an existing project and a reproducible problem. Fo
 
 The chat reply can show the engineering skill version and the method files the Bot actually opened. When a group member edits registered workspace files, its handoff gives the lead their paths and hashes. QA can reopen that version, run the regression on the authorized computer and send failures back before delivery. [Software team workflow and limits](docs/software-product-team.md)
 
+In one local desktop run, the same two Bots took this check through three revisions. The reviewer caught a compatibility change: an older pipeline sent `None` when checks were unavailable. After the owner confirmed that behavior should still block a release, the developer fixed it and the reviewer reran all seven regression tests.
+
+<img src="docs/demo/engineering-review.webp" width="570" alt="Second review in the desktop development group showing test results, the compatibility finding, and the two Superpowers method files actually read">
+
 ## Quick start
 
 **Connect to an existing workspace.** Use your administrator's service URL in a browser or the desktop connector. The release page provides desktop connectors for Apple silicon macOS and Windows x64, and a Linux x64 service package. Extract the Windows ZIP before launching it. [Download](https://github.com/zhiruiai/aihubot/releases) · [Install and connect](docs/desktop-client.md)

@@ -6,7 +6,8 @@ import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../chat/file_preview_data.dart';
 import 'file_export_controller.dart';
-import 'file_export_platform.dart';
+import 'file_export_platform.dart'
+    if (dart.library.js_interop) 'file_export_web.dart';
 
 class FileExportButton extends StatefulWidget {
   const FileExportButton({
@@ -39,7 +40,7 @@ class _FileExportButtonState extends State<FileExportButton> {
       widget.scope,
       widget.conversationId,
       widget.file,
-      widget.destination ?? NativeFileExport(),
+      widget.destination ?? defaultFileExportDestination(),
     );
   }
 

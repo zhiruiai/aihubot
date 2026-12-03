@@ -1,5 +1,7 @@
+import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import type { Message } from '../../../shared/types';
@@ -18,6 +20,7 @@ const bot = {
   avatar: 'orb',
 };
 const source = 'https://example.com/source';
+const filmUrl = 'https://cdn.example.org/tour.mp4';
 const research: WebResearch = {
   version: 1,
   provider: 'Exa',
@@ -29,6 +32,13 @@ const research: WebResearch = {
   sources: [
     { title: 'Read source', url: source, kind: 'page' },
     { title: 'A'.repeat(240), url: 'https://example.org/related', kind: 'search' },
+    {
+      title: 'Photo study',
+      url: 'https://example.org/photo-study',
+      imageUrl: 'https://cdn.example.org/cover.jpg',
+      kind: 'search',
+    },
+    { title: 'Studio tour', kind: 'search', url: filmUrl },
     { title: 'Blocked local address', url: 'http://127.0.0.1/secret', kind: 'page' },
   ],
 };
@@ -119,11 +129,17 @@ test(
       serviceWorkers: 'block',
     });
     const external: { url: string; referer?: string }[] = [];
+    const movie = await readFile('docs/showcase-work/editorial/film.mp4');
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
       if (url.origin !== origin) {
         external.push({ url: url.href, referer: request.headers().referer });
+        if (url.href === filmUrl)
+          return route.fulfill({
+            headers: { 'Content-Type': 'video/mp4', 'Access-Control-Allow-Origin': '*' },
+            body: movie,
+          });
         return route.fulfill({ contentType: 'text/html', body: 'Verified external destination' });
       }
       if (url.pathname === path)
@@ -153,6 +169,7 @@ test(
       return route.fulfill({ status: 404, json: {} });
     });
     const page = await context.newPage();
+    await workspaceEventStream(page, workspace, 'owner', { epoch: 'fixture', revision: 0 });
     page.setDefaultTimeout(8000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -179,17 +196,35 @@ test(
     await main.getByText('Search provider rate limited', { exact: true }).waitFor();
     assert.equal(await link.getAttribute('href'), source);
     assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
-    assert.equal(await main.getByRole('link').count(), 2);
+    await main.getByRole('button', { name: 'Load image · Photo study' }).waitFor();
+    assert.equal(await main.getByRole('link').count(), 4);
     assert.ok(await main.evaluate((el) => el.scrollWidth <= el.clientWidth));
     assert.ok(
       await main
         .locator('summary')
         .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize) >= 12),
     );
-    assert.deepEqual(external, []);
+    assert.equal(external.length, 0);
+    const play = main.getByRole('button', { name: 'Play video · Studio tour' });
+    await play.click();
+    const player = await main.locator('video').elementHandle();
+    assert.ok(player);
+    await page.waitForFunction(
+      (el) => el instanceof HTMLVideoElement && el.currentTime > 0 && !el.paused,
+      player,
+    );
+    await summary.click();
+    await main.locator('video').waitFor({ state: 'detached' });
+    assert.ok(await player.evaluate((el) => el instanceof HTMLVideoElement && el.paused));
+    await summary.click();
+    await play.waitFor();
     const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()]);
     await popup.waitForLoadState();
-    assert.deepEqual(external, [{ url: source, referer: undefined }]);
+    assert.ok(external.some((request) => request.url === filmUrl));
+    assert.deepEqual(
+      external.filter((request) => request.url !== filmUrl),
+      [{ url: source, referer: undefined }],
+    );
     assert.equal(await popup.evaluate(() => window.opener === null), true);
     await popup.close();
 
@@ -207,6 +242,6 @@ test(
     await main.getByText('来源', { exact: true }).waitFor();
     await main.getByText('桌面客户端请右键此链接，选择在浏览器中打开并确认。').waitFor();
     assert.deepEqual(errors, []);
-    assert.equal(external.length, 1);
+    assert.equal(external.filter((request) => request.url !== filmUrl).length, 1);
   },
 );

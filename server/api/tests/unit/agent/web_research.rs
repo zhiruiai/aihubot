@@ -75,3 +75,26 @@ fn titles_use_client_utf16_limits_and_urls_keep_the_public_result_policy() {
         "https://example.com/fallback"
     );
 }
+
+#[test]
+fn page_upgrade_and_repeat_search_keep_the_first_public_image_only() {
+    let mut summary = empty();
+    let url = "https://example.org/lesson";
+    let image = "https://cdn.example.org/image?id=lesson";
+    source(
+        &mut summary,
+        &json!({"url":url,"imageUrl":"http://127.0.0.1/private"}),
+        "page",
+    );
+    assert!(summary["sources"][0].get("imageUrl").is_none());
+    source(&mut summary, &json!({"url":url,"imageUrl":image}), "search");
+    source(
+        &mut summary,
+        &json!({"url":url,"imageUrl":"https://cdn.example.org/new.png"}),
+        "search",
+    );
+    source(&mut summary, &json!({"url":url}), "page");
+    assert_eq!(summary["sources"].as_array().unwrap().len(), 1);
+    assert_eq!(summary["sources"][0]["imageUrl"], image);
+    assert_eq!(summary["sources"][0]["kind"], "page");
+}

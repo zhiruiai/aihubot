@@ -1,27 +1,27 @@
 import { memo } from 'react';
 import { currentLanguage, uiText } from '../i18n';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { currentWorkspaceId, workspaceApiUrl } from '../workspace-scope';
 
-type MarkdownProps = { text: string; passive?: boolean };
+type MarkdownProps = {
+  text: string;
+  passive?: boolean;
+  components?: Components;
+  rehypePlugins?: Options['rehypePlugins'];
+};
 
 /** Shared renderer for messages and skill review. Raw HTML stays disabled. */
-export function Markdown({ text, passive = false }: MarkdownProps) {
+export function Markdown(props: MarkdownProps) {
   // Preserve rendered history while the composer or latest reply changes. Scope and
   // language changes must still re-render relative links and accessible labels.
-  return (
-    <MarkdownContent
-      text={text}
-      passive={passive}
-      locale={currentLanguage()}
-      workspace={currentWorkspaceId()}
-    />
-  );
+  return <MarkdownContent {...props} locale={currentLanguage()} workspace={currentWorkspaceId()} />;
 }
 const MarkdownContent = memo(function MarkdownContent({
   text,
   passive,
+  components,
+  rehypePlugins,
 }: MarkdownProps & {
   locale: ReturnType<typeof currentLanguage>;
   workspace?: string;
@@ -29,6 +29,7 @@ const MarkdownContent = memo(function MarkdownContent({
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      rehypePlugins={rehypePlugins}
       skipHtml={passive}
       urlTransform={passive ? () => undefined : undefined}
       components={{
@@ -52,6 +53,7 @@ const MarkdownContent = memo(function MarkdownContent({
           ) : (
             <img {...props} src={src ? workspaceApiUrl(src) : undefined} alt={alt || ''} />
           ),
+        ...(!passive && components),
         table: ({ children }) => (
           <div
             className="markdown-table-scroll"

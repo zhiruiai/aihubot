@@ -9,9 +9,11 @@ class ChatMarkdown extends StatelessWidget {
     required this.text,
     required this.canOpenLink,
     this.openLink,
+    this.previewedImages = const {},
   });
 
   final String text;
+  final Set<Uri> previewedImages;
   final bool Function() canOpenLink;
   final Future<bool> Function(Uri)? openLink;
 
@@ -34,8 +36,9 @@ class ChatMarkdown extends StatelessWidget {
           isCurrent: canOpenLink,
           launcher: openLink,
         ),
-        // Attachments use the authorized file viewer. Markdown never loads images.
-        imageBuilder: (_, _, alt) => Text(alt ?? '', style: body),
+        imageBuilder: (uri, _, alt) => previewedImages.contains(uri)
+            ? const SizedBox.shrink()
+            : Text(alt ?? '', style: body),
         styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
           p: body,
           a: TextStyle(

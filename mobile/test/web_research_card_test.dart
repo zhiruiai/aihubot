@@ -64,6 +64,40 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 
 void main() {
   test(
+    'keeps article sources when their optional image is absent, duplicated or unavailable',
+    () {
+      final record = _message();
+      (record['metadata']['webResearch'] as Json)['sources'] = [
+        {
+          'title': 'Lesson',
+          'url': _page,
+          'kind': 'page',
+          'imageUrl': 'https://cdn.example.org/figure?id=1',
+        },
+        {
+          'title': 'Related',
+          'url': _search,
+          'kind': 'search',
+          'imageUrl': 'https://cdn.example.org/figure?id=1',
+        },
+        {
+          'title': 'Private',
+          'url': 'https://docs.example.org/other',
+          'kind': 'search',
+          'imageUrl': 'http://localhost/private.png',
+        },
+      ];
+      final sources = WebResearch.fromMessage(record)!.sources;
+      expect(sources.first.uri.toString(), _page);
+      expect(
+        sources.first.preview?.uri.toString(),
+        'https://cdn.example.org/figure?id=1',
+      );
+      expect(sources.skip(1).map((s) => s.preview), [null, null]);
+    },
+  );
+
+  test(
     'bounded contract keeps cached searches separate and validates public links',
     () {
       final parsed = WebResearch.fromMessage(_message())!;

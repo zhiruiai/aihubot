@@ -101,6 +101,7 @@ test('remote preload exposes bounded task methods in a main HTTP frame, without 
             assert.ok(
               [
                 'openbotAuthorization',
+                'openbotChatMedia',
                 'openbotFiles',
                 'openbotNotifications',
                 'openbotVersion',
@@ -120,10 +121,16 @@ test('remote preload exposes bounded task methods in a main HTTP frame, without 
   const remote = evaluate('https:', true);
   assert.deepEqual(Object.keys(remote.exposed).sort(), [
     'openbotAuthorization',
+    'openbotChatMedia',
     'openbotFiles',
     'openbotNotifications',
     'openbotVersion',
   ]);
+  assert.equal(
+    remote.exposed.openbotChatMedia.source('https://cdn.example.com/a.png', 'image'),
+    'aihubot-media://public/image?url=https%3A%2F%2Fcdn.example.com%2Fa.png',
+  );
+  assert.deepEqual(remote.calls, []);
   assert.deepEqual(Object.keys(remote.exposed.openbotAuthorization), ['open']);
   assert.deepEqual(Object.keys(remote.exposed.openbotFiles), [
     'downloadSharedFile',

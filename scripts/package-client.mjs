@@ -33,6 +33,7 @@ const entryFiles = [
   'remote-preload.cjs',
   'security.cjs',
   'session-policy.cjs',
+  'chat-media.cjs',
   'input-permissions.cjs',
   'authorization.cjs',
   'local-authorization.cjs',

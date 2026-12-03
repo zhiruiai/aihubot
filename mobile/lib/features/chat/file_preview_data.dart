@@ -1,23 +1,29 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 import '../../core/api.dart';
 import '../../core/byte_read.dart';
+import '../../core/chat_media_type.dart';
 import '../../core/workspace_controller.dart';
 
 bool isWorkspaceScopedFile(Json file) =>
     file['conversationId'] == null || file['conversationId'] == '';
 
 class ChatFile {
-  const ChatFile(this.id, this.name, this.size);
+  const ChatFile(this.id, this.name, this.size, [this.contentType]);
+  final String? contentType;
   final String id, name;
   final int size;
   String get extension => name.split('.').last.toLowerCase();
-  bool get image => ['png', 'jpg', 'jpeg', 'webp'].contains(extension);
+  String? get mediaMime => chatMediaMime(name, contentType);
+  bool get image => chatMediaKind(mediaMime) == ChatMediaKind.image;
+  bool get video => chatMediaKind(mediaMime) == ChatMediaKind.video;
   bool get html => ['html', 'htm'].contains(extension);
   bool get markdown => ['md', 'markdown'].contains(extension);
   bool get supported =>
       image ||
+      video ||
       html ||
       markdown ||
       ['txt', 'csv', 'json', 'log', 'xml'].contains(extension);
@@ -44,7 +50,14 @@ class ChatFile {
       return null;
     }
     final basename = name.split(RegExp(r'[/\\]')).last;
-    return basename.trim().isEmpty ? null : ChatFile(id, basename, size);
+    return basename.trim().isEmpty
+        ? null
+        : ChatFile(
+            id,
+            basename,
+            size,
+            file['type'] is String ? file['type'] as String : null,
+          );
   }
 }
 
@@ -56,7 +69,7 @@ String previewText(FileBytes data, ChatFile file) {
         'application/xml',
         'application/octet-stream',
       ].contains(data.mimeType);
-  if (!allowed || file.image || !file.supported) {
+  if (!allowed || file.image || file.video || !file.supported) {
     throw const ApiException('FILE_FORMAT', 'mobileChatFileUnsupported');
   }
   try {
@@ -68,7 +81,11 @@ String previewText(FileBytes data, ChatFile file) {
   }
 }
 
-Future<ui.Image> previewImage(FileBytes data, void Function() check) async {
+Future<ui.Image> previewImage(
+  FileBytes data,
+  void Function() check, {
+  int target = 2048,
+}) async {
   final b = data.bytes;
   bool prefix(List<int> signature) =>
       b.length >= signature.length &&
@@ -79,6 +96,8 @@ Future<ui.Image> previewImage(FileBytes data, void Function() check) async {
   final valid = switch (data.mimeType) {
     'image/png' => prefix([137, 80, 78, 71, 13, 10, 26, 10]),
     'image/jpeg' => prefix([255, 216, 255]),
+    'image/gif' =>
+      prefix(ascii.encode('GIF87a')) || prefix(ascii.encode('GIF89a')),
     'image/webp' =>
       prefix([82, 73, 70, 70]) &&
           b.length >= 12 &&
@@ -103,22 +122,19 @@ Future<ui.Image> previewImage(FileBytes data, void Function() check) async {
       throw const ApiException('IMAGE_TOO_LARGE', 'mobileChatImageTooLarge');
     }
     final scale =
-        2048 /
+        target /
         (descriptor.width > descriptor.height
             ? descriptor.width
             : descriptor.height);
     codec = await descriptor.instantiateCodec(
       targetWidth: scale < 1
-          ? (descriptor.width * scale).round().clamp(1, 2048)
+          ? (descriptor.width * scale).round().clamp(1, target)
           : descriptor.width,
       targetHeight: scale < 1
-          ? (descriptor.height * scale).round().clamp(1, 2048)
+          ? (descriptor.height * scale).round().clamp(1, target)
           : descriptor.height,
     );
     check();
-    if (codec.frameCount != 1) {
-      throw const ApiException('ANIMATED_IMAGE', 'mobileChatFileUnsupported');
-    }
     image = (await codec.getNextFrame()).image;
     check();
     final result = image;
@@ -130,4 +146,30 @@ Future<ui.Image> previewImage(FileBytes data, void Function() check) async {
     descriptor?.dispose();
     buffer.dispose();
   }
+}
+
+FileBytes validatedMedia(FileBytes data, ChatFile file) {
+  final mime = chatMediaMime(file.name, data.mimeType);
+  if (mime == null ||
+      mime != file.mediaMime ||
+      data.bytes.length != file.size) {
+    throw const ApiException('FILE_FORMAT', 'mobileChatFileUnsupported');
+  }
+  final bytes = data.bytes;
+  bool starts(int offset, List<int> signature) =>
+      bytes.length >= offset + signature.length &&
+      signature.indexed.every((entry) => bytes[offset + entry.$1] == entry.$2);
+  final valid = switch (mime) {
+    'video/mp4' =>
+      bytes.length >= 16 &&
+          starts(4, ascii.encode('ftyp')) &&
+          ByteData.sublistView(bytes).getUint32(0) >= 16,
+    'video/webm' => starts(0, const [0x1a, 0x45, 0xdf, 0xa3]),
+    'video/ogg' => starts(0, const [79, 103, 103, 83, 0]),
+    _ => file.image,
+  };
+  if (!valid) {
+    throw const ApiException('FILE_FORMAT', 'mobileChatFileUnsupported');
+  }
+  return FileBytes(bytes, mime);
 }

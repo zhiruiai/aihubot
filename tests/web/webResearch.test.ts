@@ -102,3 +102,23 @@ test('sources omit unsafe navigation and deduplicate normalized URLs in favor of
     { title: 'HTTP article', url: 'http://example.org/doc', kind: 'search' },
   ]);
 });
+
+test('provider image addresses remain bound to the source page through a page-read update', () => {
+  const page = research.sources[0];
+  const imageUrl = 'https://cdn.example.com/cover?id=teacher';
+  const sources = [
+    { ...page, kind: 'search', imageUrl },
+    page,
+    { ...page, url: 'https://example.org/another', imageUrl: 'https://intranet/secret.png' },
+    { ...page, url: 'https://example.org/video', imageUrl: 'https://example.org/movie.mp4' },
+  ];
+  const result = parseWebResearchMessage({
+    ...message,
+    metadata: { webResearch: { ...research, sources } },
+  });
+  assert.deepEqual(result?.sources, [
+    { ...page, imageUrl },
+    { ...page, url: 'https://example.org/another' },
+    { ...page, url: 'https://example.org/video' },
+  ]);
+});

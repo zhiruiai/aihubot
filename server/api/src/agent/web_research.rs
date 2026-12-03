@@ -43,8 +43,12 @@ fn source(summary: &mut Value, value: &Value, kind: &str) {
     let Some(url) = value["url"].as_str().and_then(web_search::public_url) else {
         return;
     };
+    let image = value["imageUrl"].as_str().and_then(web_search::image_url);
     let sources = summary["sources"].as_array_mut().unwrap();
     if let Some(existing) = sources.iter_mut().find(|source| source["url"] == url) {
+        if let Some(image) = image.filter(|_| existing["imageUrl"].is_null()) {
+            existing["imageUrl"] = json!(image);
+        }
         if kind == "page" {
             existing["kind"] = json!("page");
         }
@@ -64,7 +68,11 @@ fn source(summary: &mut Value, value: &Value, kind: &str) {
     } else {
         title.to_owned()
     };
-    sources.push(json!({"title":title,"url":url,"kind":kind}));
+    let mut entry = json!({"title":title,"url":url,"kind":kind});
+    if let Some(image) = image {
+        entry["imageUrl"] = json!(image);
+    }
+    sources.push(entry);
 }
 
 fn merge(summary: &mut Value, name: &str, result: &Result<Value>) {

@@ -7,6 +7,7 @@ use std::sync::{
 };
 use tokio::sync::Semaphore;
 
+pub const IMAGE: &str = "https://cdn.example.org/photo?id=1";
 pub const SOURCE: &str = "https://example.com/public-research";
 pub struct Provider {
     pub origin: String,
@@ -50,7 +51,7 @@ impl Provider {
                 } else if args["query"] == "empty result" {
                     json!({"structuredContent":{"results":[]}})
                 } else {
-                    json!({"structuredContent":{"results":[{"title":"Verified public source","url":SOURCE,"text":"PRIVATE_SNIPPET_NOT_FOR_RECEIPT"}]}})
+                    json!({"structuredContent":{"results":[{"title":"Verified public source","url":SOURCE,"image":IMAGE,"text":"PRIVATE_SNIPPET_NOT_FOR_RECEIPT"}]}})
                 };
                 Json(json!({"jsonrpc":"2.0","id":1,"result":result})).into_response()
             }

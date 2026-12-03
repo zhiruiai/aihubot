@@ -375,6 +375,9 @@ pub(crate) fn project_message(message: &Value) -> Value {
     );
     let meta = &message["metadata"];
     if message["kind"] == "file" {
+        if let Some(mime) = meta["mimeType"].as_str() {
+            value["metadata"]["mimeType"] = json!(mime);
+        }
         if message["role"] == "user" && meta["voiceRecording"].is_object() {
             value["metadata"]["voiceRecording"] = fields(&meta["voiceRecording"], &["durationMs"]);
         }

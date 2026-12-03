@@ -1,6 +1,7 @@
 'use strict';
 const { readFileSync, writeFileSync, renameSync, statSync } = require('node:fs');
 const { readFile } = require('node:fs/promises');
+const { scheme: mediaScheme, createMediaHandler } = require('./chat-media.cjs');
 const { join } = require('node:path');
 const {
   normalizeServerOrigin,
@@ -28,6 +29,15 @@ function saveLastOrigin(dataDir, origin) {
     { mode: 0o600 },
   );
   renameSync(file + '.tmp', file);
+}
+function registerClientSchemes(protocol) {
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: mediaScheme,
+      privileges: { standard: true, secure: true, stream: true, corsEnabled: true },
+    },
+    { scheme: 'openbot-app', privileges: { standard: true, secure: true } },
+  ]);
 }
 function createSetupSession(session) {
   const setup = session.fromPartition('openbot-setup');
@@ -114,6 +124,10 @@ function createProductSessions({
           return current?.partition === partition ? current.origin : undefined;
         }
       : origin;
+    ses.protocol.handle(
+      mediaScheme,
+      createMediaHandler(() => (typeof boundOrigin === 'function' ? boundOrigin() : boundOrigin)),
+    );
     installSessionPolicy(ses, boundOrigin, consumeClipboardWrite, consumeMicrophone);
     ses.on('will-download', (event, item, contents, frame) => {
       const current = getConnection();
@@ -150,6 +164,7 @@ function downloadAllowed(item, contents, frame, connection) {
 }
 
 module.exports = {
+  registerClientSchemes,
   createSetupSession,
   readLastOrigin,
   saveLastOrigin,

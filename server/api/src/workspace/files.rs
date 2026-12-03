@@ -222,7 +222,7 @@ async fn upload_with_access(
             "id":message_id,"conversationId":cid,"role":"user","kind":"file",
             "userId":grant.user_id,"content":display_name,"createdAt":file["createdAt"],
             "metadata":{
-                "fileId":id,"name":display_name,"size":bytes.len(),"sha256":sha256,
+                "fileId":id,"name":display_name,"size":bytes.len(),"sha256":sha256,"mimeType":file_type,
                 "author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"}
             }
         });

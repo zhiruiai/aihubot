@@ -1,3 +1,4 @@
+import { fixtureDerivedHooks } from './reactDerivedHooks';
 import { expandPureViews } from './expandPureViews';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -103,6 +104,20 @@ export async function harness(
     effects: Array<() => void> = [];
   const hooks = {
     ...React,
+    ...fixtureDerivedHooks(slots, () => cursor++),
+    useSyncExternalStore<T>(subscribe: (notify: () => void) => () => void, snapshot: () => T) {
+      const index = cursor++;
+      if (slots[index]?.subscribe !== subscribe) {
+        slots[index]?.cleanup?.();
+        slots[index] = {
+          subscribe,
+          cleanup: subscribe(() => {
+            dirty = true;
+          }),
+        };
+      }
+      return snapshot();
+    },
     useState(initialValue: any) {
       const index = cursor++;
       if (!(index in slots))

@@ -6,6 +6,7 @@ import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import 'chat_link_launcher.dart';
 import 'web_research_data.dart';
+import 'message_media_card.dart';
 
 class WebResearchCard extends StatelessWidget {
   const WebResearchCard({
@@ -88,7 +89,7 @@ class WebResearchCard extends StatelessWidget {
                 context.tr('chatResearchSources'),
                 style: theme.textTheme.titleSmall,
               ),
-              for (final source in research.sources)
+              for (final source in research.sources) ...[
                 Semantics(
                   link: true,
                   child: ListTile(
@@ -115,6 +116,14 @@ class WebResearchCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (source.preview case final media?
+                    when media.uri.origin != scope.session.api.server?.origin)
+                  MessageMediaCard(
+                    key: ValueKey((scope, message['id'], media.uri)),
+                    media: media,
+                    isCurrent: () => _isCurrent(source),
+                  ),
+              ],
             ],
           ],
         ),

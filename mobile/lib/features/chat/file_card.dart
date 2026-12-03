@@ -8,12 +8,14 @@ import '../files/file_export_button.dart';
 import '../files/file_export_controller.dart';
 import 'file_preview_data.dart';
 import 'file_preview_screen.dart';
+import 'workspace_image_thumbnail.dart';
 
 class ChatFileCard extends StatelessWidget {
   const ChatFileCard({
     super.key,
     required this.scope,
     required this.message,
+    this.inlinePreview = false,
     this.exportDestination,
   }) : _fileId = null,
        _libraryConversation = null;
@@ -24,11 +26,13 @@ class ChatFileCard extends StatelessWidget {
     required String fileId,
     required String conversationId,
     this.exportDestination,
-  }) : _fileId = fileId,
+  }) : inlinePreview = false,
+       _fileId = fileId,
        _libraryConversation = conversationId,
        message = const {};
 
   final WorkspaceController scope;
+  final bool inlinePreview;
   final Json message;
   final FileExportDestination? exportDestination;
   final String? _fileId, _libraryConversation;
@@ -69,47 +73,75 @@ class ChatFileCard extends StatelessWidget {
     final current = _current();
     if (current == null) return const Notice('mobileChatFileUnavailable');
     final (:file, :conversationId) = current;
+    bool stillCurrent() {
+      final latest = _current();
+      return latest != null &&
+          latest.conversationId == conversationId &&
+          latest.file.id == file.id &&
+          latest.file.name == file.name &&
+          latest.file.size == file.size &&
+          latest.file.mediaMime == file.mediaMime;
+    }
+
+    void open() {
+      if (!stillCurrent()) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => FilePreviewScreen(
+            scope: scope,
+            file: file,
+            conversationId: conversationId,
+            exportDestination: exportDestination,
+          ),
+        ),
+      );
+    }
+
     return Card(
-      child: ListTile(
-        leading: Icon(
-          file.image ? Icons.image_outlined : Icons.description_outlined,
-        ),
-        title: Text(file.name, style: const TextStyle(fontSize: 14)),
-        subtitle: Text(
-          '${(file.size / 1024).toStringAsFixed(1)} KB · ${context.tr(file.supported ? 'mobileChatViewFile' : 'mobileFilesDownloadOnly')}',
-          style: const TextStyle(fontSize: 12),
-        ),
-        trailing: conversationId != null || _fileId != null
-            ? FileExportButton(
-                scope: scope,
-                conversationId: conversationId,
-                file: file,
-                destination: exportDestination,
-              )
-            : null,
-        onTap: !file.supported
-            ? null
-            : () {
-                final latest = _current();
-                if (latest == null ||
-                    latest.conversationId != conversationId ||
-                    latest.file.id != file.id ||
-                    latest.file.name != file.name ||
-                    latest.file.size != file.size) {
-                  return;
-                }
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => FilePreviewScreen(
-                      scope: scope,
-                      file: file,
-                      conversationId: conversationId,
-                      exportDestination: exportDestination,
-                    ),
-                  ),
-                );
-              },
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (inlinePreview && file.image && file.size <= fileExportLimit)
+            WorkspaceImageThumbnail(
+              key: ValueKey((
+                scope,
+                conversationId,
+                file.id,
+                file.name,
+                file.size,
+                file.mediaMime,
+              )),
+              scope: scope,
+              file: file,
+              isCurrent: stillCurrent,
+              onOpen: open,
+            ),
+          ListTile(
+            leading: Icon(
+              file.image
+                  ? Icons.image_outlined
+                  : file.video
+                  ? Icons.play_circle_outline
+                  : Icons.description_outlined,
+            ),
+            title: Text(file.name, style: const TextStyle(fontSize: 14)),
+            subtitle: Text(
+              '${(file.size / 1024).toStringAsFixed(1)} KB · ${context.tr(file.supported ? 'mobileChatViewFile' : 'mobileFilesDownloadOnly')}',
+              style: const TextStyle(fontSize: 12),
+            ),
+            trailing: conversationId != null || _fileId != null
+                ? FileExportButton(
+                    scope: scope,
+                    conversationId: conversationId,
+                    file: file,
+                    destination: exportDestination,
+                  )
+                : null,
+            onTap: file.supported ? open : null,
+          ),
+        ],
       ),
     );
   }

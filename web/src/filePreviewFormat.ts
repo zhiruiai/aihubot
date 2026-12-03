@@ -1,3 +1,5 @@
+import { imageMimeTypes as images, videoMimeTypes as video } from '../../shared/chat-media';
+
 export type OfficePreviewFormat = 'docx' | 'xlsx' | 'pptx';
 export type FilePreviewKind =
   | 'html'
@@ -11,13 +13,6 @@ export type FilePreviewKind =
   | 'office'
   | 'unsupported';
 
-const images = new Map([
-  ['png', 'image/png'],
-  ['jpg', 'image/jpeg'],
-  ['jpeg', 'image/jpeg'],
-  ['webp', 'image/webp'],
-  ['gif', 'image/gif'],
-]);
 const audio = new Map([
   ['mp3', 'audio/mpeg'],
   ['wav', 'audio/wav'],
@@ -26,11 +21,6 @@ const audio = new Map([
   ['oga', 'audio/ogg'],
   ['opus', 'audio/ogg'],
   ['flac', 'audio/flac'],
-]);
-const video = new Map([
-  ['mp4', 'video/mp4'],
-  ['webm', 'video/webm'],
-  ['ogv', 'video/ogg'],
 ]);
 const office = new Map<OfficePreviewFormat, string>([
   ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],

@@ -90,6 +90,22 @@ fn structured_results_preserve_text_and_only_provider_publication_dates() {
 }
 
 #[test]
+fn search_preserves_provider_image_urls_alongside_the_source_page() {
+    let media = "https://cdn.example.org/image?id=123%2B456#detail";
+    let rows = json!({"results":[
+        {"url":"https://example.org/article","image":media},
+        {"url":"https://example.org/reference","favicon":"https://cdn.example.org/favicon.png"},
+        {"url":"https://example.org/private","image":"https://photos.internal/one.png"},
+        {"url":"https://example.org/credentials","image":"https://user:secret@example.org/one.png"},
+        {"url":"https://example.org/insecure","image":"http://example.org/one.png"}
+    ]});
+    let items = results(&rows, 5).unwrap();
+    assert_eq!(items[0].url, "https://example.org/article");
+    assert_eq!(items[0].image_url.as_deref(), Some(media));
+    assert!(items[1..].iter().all(|item| item.image_url.is_none()));
+}
+
+#[test]
 fn public_results_with_missing_titles_still_preserve_sources_and_excerpts() {
     let rows = json!({"results":[
         {"title":"  ", "url":"https://react.dev/reference/react/useEffect#intro", "text":"Read the official guide."},

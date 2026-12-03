@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { ArrowUpRight, ChevronRight, Globe2 } from 'lucide-react';
 import type { WebResearch, WebResearchIssue } from '../../../shared/web-research';
+import { classifyChatMediaUrl, MAX_CHAT_MEDIA_LINKS } from '../../../shared/chat-media';
+import { RemoteChatMedia } from './ChatMedia';
 import { formatNumber, uiText, type UiTextKey } from '../i18n';
 import './WebResearchCard.css';
 
@@ -15,6 +18,7 @@ const issueText: Record<WebResearchIssue, UiTextKey> = {
 };
 
 export function WebResearchCard({ research }: { research: WebResearch }) {
+  const [expanded, setExpanded] = useState(false);
   const counts = [
     ['workspace:webResearchSearches', research.searches],
     ['workspace:webResearchCached', research.cachedSearches],
@@ -22,10 +26,14 @@ export function WebResearchCard({ research }: { research: WebResearch }) {
     ['workspace:webResearchPages', research.pagesRead],
   ] as const;
   const [firstIssue] = research.issues;
+  const previewed = new Set<string>();
   const desktop =
     typeof document !== 'undefined' && document.documentElement.dataset.openbotDesktop === 'true';
   return (
-    <details className="web-research-card">
+    <details
+      className="web-research-card"
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
       <summary className="web-research-summary">
         <Globe2 size={16} aria-hidden="true" />
         <span className="web-research-summary-content">
@@ -65,29 +73,43 @@ export function WebResearchCard({ research }: { research: WebResearch }) {
               </p>
             )}
             <ul className="web-research-sources">
-              {research.sources.map(({ title, url, kind }) => (
-                <li key={url}>
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    referrerPolicy="no-referrer"
-                  >
-                    <span className="web-research-source-copy">
-                      <span className="web-research-source-title">{title}</span>
-                      <span className="web-research-source-meta">
-                        {new URL(url).hostname} ·{' '}
-                        {uiText(
-                          kind === 'page'
-                            ? 'workspace:webResearchSourceRead'
-                            : 'workspace:webResearchSourceSearch',
-                        )}
+              {research.sources.map(({ title, url, kind, imageUrl }) => {
+                const direct = classifyChatMediaUrl(url, { label: title });
+                const media =
+                  direct ??
+                  (imageUrl && classifyChatMediaUrl(imageUrl, { image: true, label: title }));
+                if (media && previewed.size < MAX_CHAT_MEDIA_LINKS && !previewed.has(media.url)) {
+                  previewed.add(media.url);
+                  return (
+                    <li key={url}>
+                      {expanded && <RemoteChatMedia key={media.url} media={media} source={url} />}
+                    </li>
+                  );
+                }
+                return (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
+                    >
+                      <span className="web-research-source-copy">
+                        <span className="web-research-source-title">{title}</span>
+                        <span className="web-research-source-meta">
+                          {new URL(url).hostname} ·{' '}
+                          {uiText(
+                            kind === 'page'
+                              ? 'workspace:webResearchSourceRead'
+                              : 'workspace:webResearchSourceSearch',
+                          )}
+                        </span>
                       </span>
-                    </span>
-                    <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </>
         ) : (

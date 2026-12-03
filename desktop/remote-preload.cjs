@@ -2,6 +2,13 @@
 const { contextBridge, ipcRenderer } = require('electron');
 // Only the current remote main frame receives this narrowly scoped capability.
 if (process.isMainFrame && /^https?:$/.test(globalThis.location.protocol)) {
+  contextBridge.exposeInMainWorld(
+    'openbotChatMedia',
+    Object.freeze({
+      source: (url, kind) =>
+        `aihubot-media://public/${kind === 'video' ? 'video' : 'image'}?url=${encodeURIComponent(url)}`,
+    }),
+  );
   // This is only a routing hint. Main validates the current managed view and frame again.
   if (process.argv?.includes('--openbot-managed-appearance')) {
     contextBridge.exposeInMainWorld(

@@ -91,6 +91,10 @@ export async function harness(
     effects: Array<() => void> = [];
   const hooks = {
     ...React,
+    useId() {
+      const index = cursor++;
+      return (slots[index] ??= { id: `memory-field-${index}` }).id;
+    },
     useState(initialValue: any) {
       const index = cursor++;
       if (!(index in slots))
@@ -166,7 +170,13 @@ export async function harness(
     field(label: string) {
       const parent = all(tree, (node) => node.type === 'label' && text(node).startsWith(label))[0];
       assert.ok(parent, `Missing field ${label}`);
-      const result = all(parent, (node) => ['input', 'select', 'textarea'].includes(node.type))[0];
+      const target = parent.props.htmlFor;
+      const result = all(
+        target ? tree : parent,
+        (node) =>
+          ['input', 'select', 'textarea'].includes(node.type) &&
+          (!target || node.props.id === target),
+      )[0];
       assert.ok(result);
       return result;
     },

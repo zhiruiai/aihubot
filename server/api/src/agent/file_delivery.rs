@@ -88,7 +88,7 @@ pub(crate) async fn deliver(
     let mut message = json!({"id":message_id,"conversationId":context.active.conversation_id,
         "agentId":context.active.agent_id,"role":"assistant","kind":"file","status":"done",
         "content":public_name,"createdAt":file["createdAt"],
-        "metadata":{"fileId":id,"name":public_name,"size":bytes.len(),"sha256":expected,
+        "metadata":{"fileId":id,"name":public_name,"size":bytes.len(),"sha256":expected,"mimeType":file["type"],
             "runId":context.active.run_id,"inputMessageId":context.input["id"],
             "fileDelivery":{"sourceFileId":source["id"],"toolCallId":context.call_id}}});
     super::threads::stamp(&mut message, context.active.thread_root_id.as_deref());

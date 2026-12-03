@@ -20,6 +20,8 @@ pub(crate) struct SearchResult {
     pub snippet: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub published_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_url: Option<String>,
 }
 
 pub(crate) async fn search(query: &str, limit: usize) -> Result<Vec<SearchResult>> {
@@ -89,28 +91,35 @@ fn clean_text(raw: &str, max: usize) -> String {
         .collect()
 }
 
-pub(super) fn public_url(raw: &str) -> Option<String> {
-    if raw.len() > MAX_URL || raw.chars().any(|ch| ch.is_control() || ch.is_whitespace()) {
-        return None;
-    }
-    let mut url = Url::parse(raw).ok()?;
-    let Host::Domain(host) = url.host()? else {
-        return None;
-    };
-    let host = host.trim_end_matches('.');
-    if !matches!(url.scheme(), "http" | "https")
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || !host.contains('.')
-        || [".localhost", ".local", ".internal", ".test", ".invalid"]
-            .iter()
-            .any(|suffix| host.ends_with(suffix))
+fn parse_public_url(raw: &str) -> Option<Url> {
+    if raw.len() > MAX_URL
+        || raw
+            .chars()
+            .any(|ch| ch.is_control() || ch.is_whitespace() || ch == '\\')
     {
         return None;
     }
+    let url = Url::parse(raw).ok()?;
+    let Host::Domain(host) = url.host()? else {
+        return None;
+    };
+    (matches!(url.scheme(), "http" | "https")
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.as_str().len() <= MAX_URL
+        && super::web_fetch::public_domain(host.trim_end_matches('.')))
+    .then_some(url)
+}
+
+pub(super) fn public_url(raw: &str) -> Option<String> {
+    let mut url = parse_public_url(raw)?;
     url.set_fragment(None);
-    let url = url.to_string();
-    (url.len() <= MAX_URL).then_some(url)
+    Some(url.to_string())
+}
+
+pub(super) fn image_url(raw: &str) -> Option<String> {
+    let url = parse_public_url(raw)?;
+    (url.scheme() == "https" && url.port().is_none()).then(|| url.to_string())
 }
 
 fn publication_date(raw: &str) -> Option<String> {
@@ -158,6 +167,7 @@ fn results(payload: &Value, limit: usize) -> Result<Vec<SearchResult>> {
                 title,
                 url,
                 snippet,
+                image_url: row["image"].as_str().and_then(image_url),
                 published_at: row["publishedDate"].as_str().and_then(publication_date),
             })
         })

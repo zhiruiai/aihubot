@@ -13,3 +13,38 @@ Uri? safeHttpUri(String? value) {
   }
   return uri;
 }
+
+final _publicHostLabel = RegExp(r'^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$');
+final _publicTopLevel = RegExp(r'^(?:[a-z]+|xn--[a-z0-9-]+)$');
+
+bool isPublicMediaUri(Uri uri) {
+  if (uri.scheme != 'https' || uri.hasPort) return false;
+  final host = uri.host.replaceFirst(RegExp(r'\.+$'), '').toLowerCase();
+  final labels = host.split('.');
+  if (host.length > 253 ||
+      labels.length < 2 ||
+      !_publicTopLevel.hasMatch(labels.last) ||
+      labels.any(
+        (label) =>
+            !_publicHostLabel.hasMatch(label) ||
+            label == 'localhost' ||
+            label == 'localdomain',
+      ) ||
+      const {
+        'local',
+        'internal',
+        'test',
+        'invalid',
+        'onion',
+        'lan',
+        'home',
+        'arpa',
+        'intranet',
+        'corp',
+        'example',
+        'alt',
+      }.contains(labels.last)) {
+    return false;
+  }
+  return true;
+}

@@ -1,3 +1,5 @@
+import { classifyChatMediaUrl } from './chat-media';
+import { publicWebUrl } from './public-web-url';
 import type { Message } from './types';
 
 const researchIssues = [
@@ -17,6 +19,7 @@ export interface WebResearchSource {
   title: string;
   url: string;
   kind: 'search' | 'page';
+  imageUrl?: string;
 }
 
 export interface WebResearch {
@@ -36,30 +39,8 @@ const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 9999;
 
 function publicSourceUrl(value: unknown): string | undefined {
-  if (
-    typeof value !== 'string' ||
-    value.length > 2048 ||
-    !/^https?:\/\//i.test(value) ||
-    /[\s\p{Cc}\\]/u.test(value)
-  )
-    return;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return;
-  }
-  const host = url.hostname.replace(/\.$/, '');
-  const labels = host.split('.');
-  if (
-    url.username ||
-    url.password ||
-    labels.length < 2 ||
-    !/[a-z]/.test(labels.at(-1) || '') ||
-    labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
-    /\.(?:localhost|local|internal|test|invalid|onion|lan|home|arpa)$/.test(host)
-  )
-    return;
+  const url = publicWebUrl(value);
+  if (!url) return;
   url.hash = '';
   return url.href.length <= 2048 ? url.href : undefined;
 }
@@ -75,7 +56,13 @@ function parseSource(value: unknown): WebResearchSource | undefined {
   )
     return;
   const url = publicSourceUrl(value.url);
-  if (url) return { title: value.title, url, kind: value.kind };
+  if (!url) return;
+  const source: WebResearchSource = { title: value.title, url, kind: value.kind };
+  if (typeof value.imageUrl === 'string') {
+    const media = classifyChatMediaUrl(value.imageUrl, { image: true });
+    if (media?.kind === 'image') source.imageUrl = media.url;
+  }
+  return source;
 }
 
 export function parseWebResearchMessage(message: Message): WebResearch | undefined {
@@ -102,8 +89,14 @@ export function parseWebResearchMessage(message: Message): WebResearch | undefin
     const source = parseSource(row);
     if (!source) continue;
     const previous = publicSources.get(source.url);
-    if (!previous || (previous.kind === 'search' && source.kind === 'page'))
-      publicSources.set(source.url, source);
+    if (!previous) publicSources.set(source.url, source);
+    else {
+      if (!previous.imageUrl && source.imageUrl) previous.imageUrl = source.imageUrl;
+      if (previous.kind === 'search' && source.kind === 'page') {
+        previous.kind = source.kind;
+        previous.title = source.title;
+      }
+    }
   }
   return {
     version,

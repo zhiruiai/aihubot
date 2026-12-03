@@ -85,6 +85,8 @@ class DeviceFileExportSystem implements FileExportSystem {
   }
 }
 
+FileExportDestination defaultFileExportDestination() => NativeFileExport();
+
 class NativeFileExport implements FileExportDestination {
   NativeFileExport({FileExportSystem? system})
     : system = system ?? DeviceFileExportSystem();

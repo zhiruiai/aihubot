@@ -9,7 +9,7 @@ use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
 };
-use web_research_support::{Provider, SOURCE, cards, last_tool};
+use web_research_support::{IMAGE, Provider, SOURCE, cards, last_tool};
 
 #[tokio::test]
 async fn actual_pi_persists_compact_evidence_without_turn_history_or_unread_side_effects() {
@@ -60,7 +60,7 @@ async fn actual_pi_persists_compact_evidence_without_turn_history_or_unread_side
         json!({"version":1,"provider":"Exa",
         "searches":2,"cachedSearches":1,"emptySearches":1,"pagesRead":1,
         "issues":["fetch_empty","upstream_rate_limit"],
-        "sources":[{"title":"Verified public source","url":SOURCE,"kind":"page"}]})
+        "sources":[{"title":"Verified public source","url":SOURCE,"imageUrl":IMAGE,"kind":"page"}]})
     );
     assert!(!card.to_string().contains("PRIVATE_"));
     assert_eq!(provider.requests.load(Ordering::SeqCst), 5);

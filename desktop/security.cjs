@@ -1,5 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
+const { matchesResource } = require('./chat-media.cjs');
 const { version } = require('./package.json');
 
 const DEFAULT_ORIGIN = 'http://127.0.0.1:3001';
@@ -182,7 +183,7 @@ function trustedSetupSender(event, contents) {
   }
 }
 function allowedResource(value, origin, resourceType = '') {
-  if (sameOrigin(value, origin)) return true;
+  if (sameOrigin(value, origin) || matchesResource(value, resourceType)) return true;
   try {
     const url = new URL(value);
     if (url.protocol === 'blob:')

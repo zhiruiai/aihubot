@@ -1,0 +1,219 @@
+.chat-media {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  width: min(20rem, 100%);
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  line-height: 1.35;
+  text-align: start;
+}
+.chat-media-remote {
+  margin-block: 3px;
+}
+.chat-media-file {
+  display: flex;
+  width: min(24rem, 100%);
+}
+.chat-media-prompt,
+.chat-media-image {
+  display: flex;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+.chat-media-prompt {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.chat-media-prompt:hover,
+.chat-media-source:hover {
+  background: var(--surface-hover);
+}
+.chat-media-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+}
+.chat-media-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.chat-media-copy strong,
+.chat-media-source span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-media-copy strong {
+  font-size: 13px;
+}
+.chat-media-copy small,
+.chat-media-source,
+.chat-media-notice,
+.chat-media-loading {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.chat-media-notice,
+.chat-media-loading {
+  display: block;
+  padding: 14px;
+}
+.chat-media-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+}
+.chat-media-copy-link {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  width: 32px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+}
+.chat-media-copy-link:hover {
+  background: var(--surface-hover);
+}
+.chat-media-address {
+  margin: 0 8px 6px;
+  width: calc(100% - 16px);
+  min-width: 0;
+}
+.chat-media .chat-media-source {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.chat-media-image {
+  position: relative;
+  justify-content: center;
+  background: var(--surface-subtle);
+  cursor: zoom-in;
+}
+.chat-media-image img,
+.chat-media-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(42vh, 340px);
+  object-fit: contain;
+}
+.chat-media-video {
+  background: #14171a;
+}
+.chat-media-expand {
+  position: absolute;
+  inset-inline-end: 7px;
+  inset-block-start: 7px;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #14171ab3;
+  color: white;
+}
+.chat-media-image:is(:hover, :focus-visible) .chat-media-expand {
+  opacity: 1;
+}
+@media (hover: none) {
+  .chat-media-image .chat-media-expand {
+    opacity: 1;
+  }
+}
+.chat-media :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.chat-image-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: fit-content;
+  max-width: min(92vw, 1200px);
+}
+.chat-image-dialog > img {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  max-height: 76dvh;
+  min-height: 0;
+  object-fit: contain;
+}
+.chat-image-dialog .modal-header {
+  min-width: 0;
+  gap: 12px;
+}
+.chat-image-dialog h2 {
+  overflow-wrap: anywhere;
+}
+
+.message-content:has(> .message-bubble > .chat-media-delivery:only-child) {
+  width: 24rem;
+}
+.message-row .message-content > .message-bubble:has(> .chat-media-delivery:only-child) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.chat-media-delivery {
+  width: min(24rem, 100%);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.chat-media-delivery .chat-media-file,
+.chat-media-delivery .file-card {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.chat-media-delivery .file-card {
+  border-top: 1px solid var(--border);
+}
+.chat-media-delivery .file-card-open {
+  padding: 6px 10px;
+}
+.chat-media-delivery .file-icon {
+  display: none;
+}
+.chat-media-delivery .file-copy {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+}
+.chat-media-delivery .file-copy small {
+  font-size: 12px;
+}
+.chat-media-file-image {
+  min-height: 50px;
+}

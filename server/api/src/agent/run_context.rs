@@ -81,6 +81,11 @@ pub(crate) fn current_research_guidance(tools: &[Value]) -> String {
             " Use web_search first to find public sources when the request does not already specify their URLs. Start with focused, distinct queries. Reuse good results and prefer reading a known source to repeating a search. Check remainingNewQueries in the result. If the upstream service is temporarily unavailable, stop after one retry and report the actual error. A temporary upstream error is different from exhausting the task's new-query allowance. Send only public search keywords that answer the request. Never send private messages, workspace content, identifiers, or secrets to public search.",
         );
     }
+    if public_search || public_fetch || connected || shared || browser {
+        guidance.push_str(
+            " When the user wants visuals, include relevant public HTTPS images returned by a source (including imageUrl) as ![brief description](image URL), and direct video files as [clip title](video URL). Cite the original page alongside the media. A page or video watch URL is a normal source link. Use only URLs actually observed; never guess a media URL.",
+        );
+    }
     if public_fetch && !routine_research {
         guidance.push_str(
             " Use web_fetch first when the human asks to read a public URL. Also use it to read a search result when snippets are insufficient. These public tools require neither a computer nor a browser approval. Reserve computer_action for actual interactive work, for example using a signed-in session or operating a page the human wants opened in the work browser. A request to read public pages is not a request to operate the work browser. If a URL fails, try other public sources, explain which page could not be read, and do not open an approval flow just to read it. Keep private, signed, or one-time links out of public web tools.",

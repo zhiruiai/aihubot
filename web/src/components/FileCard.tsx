@@ -7,12 +7,16 @@ import { currentWorkspaceId } from '../workspace-scope';
 import type { DeliveryComparisonFile } from '../deliveryComparison';
 import { previewFilePath, type FilePreviewIdentity } from '../filePreview';
 import { FilePreviewDialog } from './FilePreviewDialog';
+import { chatMediaFileKind } from '../../../shared/chat-media';
+import { FileChatMedia } from './FileChatMedia';
 
 type FileCardProps = {
   name: string;
   size: number;
   href?: string;
   actions?: ReactNode;
+  inlineMedia?: boolean;
+  mimeType?: string;
   comparisons?: readonly DeliveryComparisonFile[];
 };
 
@@ -37,6 +41,8 @@ export function FileCardContent({
   identity,
   actions,
   comparisons,
+  inlineMedia,
+  mimeType,
 }: FileCardProps & { identity: FilePreviewIdentity }) {
   const latest = useRef({ name, href, identity, epoch: 0 });
   const previous = latest.current;
@@ -96,42 +102,53 @@ export function FileCardContent({
   );
   const path = href && previewFilePath(href, identity);
   if (!path) return <div className="file-card">{body}</div>;
+  const media = inlineMedia && chatMediaFileKind(name, mimeType);
+  const controls = (
+    <div className="file-card file-card-preview">
+      <button
+        type="button"
+        className="file-card-open"
+        aria-label={`${uiText('workspace:filePreviewOpen')} ${name}`}
+        onClick={() => {
+          if (valid({ name, href, identity, epoch }))
+            setOpened({
+              name,
+              href: path,
+              epoch,
+              identity,
+              currentIdentity: () => ({
+                ...latest.current.identity,
+                pathname: window.location.pathname,
+              }),
+            });
+        }}
+      >
+        {body}
+      </button>
+      <a
+        className="file-card-download"
+        href={path}
+        download
+        aria-label={`${uiText('workspace:filePreviewDownload')} ${name}`}
+        onClick={(event) => {
+          if (!valid({ name, href, identity, epoch })) event.preventDefault();
+        }}
+      >
+        <Download size={16} />
+      </a>
+      {actions}
+    </div>
+  );
   return (
     <>
-      <div className="file-card file-card-preview">
-        <button
-          type="button"
-          className="file-card-open"
-          aria-label={`${uiText('workspace:filePreviewOpen')} ${name}`}
-          onClick={() => {
-            if (valid({ name, href, identity, epoch }))
-              setOpened({
-                name,
-                href: path,
-                epoch,
-                identity,
-                currentIdentity: () => ({
-                  ...latest.current.identity,
-                  pathname: window.location.pathname,
-                }),
-              });
-          }}
-        >
-          {body}
-        </button>
-        <a
-          className="file-card-download"
-          href={path}
-          download
-          aria-label={`${uiText('workspace:filePreviewDownload')} ${name}`}
-          onClick={(event) => {
-            if (!valid({ name, href, identity, epoch })) event.preventDefault();
-          }}
-        >
-          <Download size={16} />
-        </a>
-        {actions}
-      </div>
+      {media ? (
+        <div className="chat-media-delivery">
+          <FileChatMedia key={epoch} kind={media} name={name} href={path} identity={identity} />
+          {controls}
+        </div>
+      ) : (
+        controls
+      )}
       {opened && valid(opened) && (
         <FilePreviewDialog
           {...opened}

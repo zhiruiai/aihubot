@@ -291,6 +291,27 @@ test('close aborts; reload wins over an older response; image URLs are revoked o
   assert.deepEqual(image.revoked, ['blob:synthetic-1', 'blob:synthetic-2']);
 });
 
+test('image previews accept the full upload size and reject one byte beyond it', async () => {
+  const png = new Uint8Array(BINARY_PREVIEW_LIMIT);
+  png.set(
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/Yo7qh0AAAAASUVORK5CYII=',
+      'base64',
+    ),
+  );
+  const boundary = fixture(async () => response(png, 'image/png'), 'handout.png');
+  await boundary.preview.load();
+  assert.deepEqual(boundary.blobTypes, ['image/png']);
+  boundary.preview.close();
+  const excess = fixture(
+    async () => response(null, 'image/png', { 'Content-Length': String(BINARY_PREVIEW_LIMIT + 1) }),
+    'large.png',
+  );
+  await excess.preview.load();
+  assert.deepEqual(excess.states.at(-1), { status: 'error', code: 'large' });
+  excess.preview.close();
+});
+
 test('image type spoofing is rejected; unsupported files do not fetch', async () => {
   const image = fixture(async () => response('<svg onload="unsafe()"/>', 'image/png'), 'image.png');
   await image.preview.load();

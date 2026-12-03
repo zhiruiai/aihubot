@@ -7,11 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../widgets/common.dart';
-import 'file_export_controller.dart';
-import 'file_export_platform.dart';
 import 'website_preview_content.dart';
-
-FileExportDestination websiteArchiveDestination() => NativeFileExport();
 
 Widget platformWebsitePreview(
   BuildContext context,

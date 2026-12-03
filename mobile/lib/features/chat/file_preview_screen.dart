@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/byte_read.dart';
+import '../../core/chat_media_type.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/common.dart';
@@ -12,6 +13,7 @@ import '../files/file_export_button.dart';
 import '../files/file_export_controller.dart';
 import 'chat_markdown.dart';
 import 'file_preview_data.dart';
+import 'media_surface.dart';
 
 class FilePreviewScreen extends StatefulWidget {
   const FilePreviewScreen({
@@ -33,6 +35,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
   ByteReadCancellation? cancellation;
   String? content, error;
   ui.Image? image;
+  FileBytes? video;
   bool busy = false;
   int generation = 0;
   String? exportConversationId;
@@ -48,19 +51,36 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
             ? registered['conversationId'] as String
             : null);
     widget.scope.addListener(_scopeChanged);
+    widget.scope.session.addListener(_scopeChanged);
     unawaited(load());
   }
 
   bool get valid =>
       mounted &&
       widget.scope.active &&
-      widget.scope.find('files', widget.file.id) != null;
+      _sameFile(widget.scope.find('files', widget.file.id));
+  bool _sameFile(Json? record) {
+    if ((exportConversationId != null &&
+            widget.scope.find('conversations', exportConversationId!) ==
+                null) ||
+        record == null ||
+        (!isWorkspaceScopedFile(record) &&
+            record['conversationId'] != exportConversationId)) {
+      return false;
+    }
+    final file = ChatFile.fromWorkspace(record);
+    return file?.name == widget.file.name &&
+        file?.size == widget.file.size &&
+        file?.mediaMime == widget.file.mediaMime;
+  }
+
   void _scopeChanged() {
     if (!valid) {
       cancellation?.cancel();
       generation++;
       final old = image;
       image = null;
+      video = null;
       old?.dispose();
       if (mounted) {
         setState(() {
@@ -80,6 +100,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     final old = image;
     image = null;
     old?.dispose();
+    video = null;
     setState(() {
       busy = true;
       error = null;
@@ -98,10 +119,16 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
           'mobileChatFileUnsupported',
         );
       }
-      if (widget.file.size > 2 * 1024 * 1024) {
-        throw const ApiException('FILE_TOO_LARGE', 'mobileChatFileTooLarge');
+      final media = widget.file.image || widget.file.video;
+      if (widget.file.size > (media ? fileExportLimit : 2 * 1024 * 1024)) {
+        throw ApiException(
+          'FILE_TOO_LARGE',
+          media ? 'mobileFilesLimit' : 'mobileChatFileTooLarge',
+        );
       }
-      final data = await widget.scope.session.api.readWorkspaceFile(
+      final api = widget.scope.session.api;
+      final read = media ? api.downloadWorkspaceFile : api.readWorkspaceFile;
+      final data = await read(
         widget.scope.workspaceId,
         widget.file.id,
         expectedUser: widget.scope.userId,
@@ -109,8 +136,13 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
         cancellation: cancel,
       );
       check();
-      if (widget.file.image) {
-        final next = await previewImage(data, check);
+      if (widget.file.video) {
+        video = validatedMedia(data, widget.file);
+      } else if (widget.file.image) {
+        final next = await previewImage(
+          validatedMedia(data, widget.file),
+          check,
+        );
         try {
           check();
         } catch (_) {
@@ -136,6 +168,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     generation++;
     cancellation?.cancel();
     widget.scope.removeListener(_scopeChanged);
+    widget.scope.session.removeListener(_scopeChanged);
     image?.dispose();
     super.dispose();
   }
@@ -167,6 +200,8 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
             padding: const EdgeInsets.all(20),
             child: Notice(error!, action: 'retry', onAction: load),
           )
+        : video != null
+        ? ChatMediaSurface(kind: ChatMediaKind.video, data: video)
         : image != null
         ? InteractiveViewer(
             minScale: .5,

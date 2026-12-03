@@ -1,4 +1,7 @@
 {
+  "mobileMediaPlay": "播放视频",
+  "mobileMediaView": "查看图片",
+  "mobileMediaUnavailable": "当前设备无法预览此媒体，可打开来源或保存原文件。",
   "@@locale": "zh",
   "mobileInboundTitle": "分享给 aihubot",
   "mobileInboundHelp": "核对分享内容并选择会话。文件会先留在此设备，只有在草稿中上传时才会传到工作空间。",

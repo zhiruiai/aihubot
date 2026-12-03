@@ -32,7 +32,7 @@ pub(crate) fn validate_url(raw: &str) -> Result<String> {
     }
     Ok(normalized)
 }
-fn public_domain(host: &str) -> bool {
+pub(in crate::agent) fn public_domain(host: &str) -> bool {
     let labels: Vec<_> = host.split('.').collect();
     let special = [
         "localhost",

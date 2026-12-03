@@ -5,7 +5,7 @@ import { activeAvatarMessageIds } from '../../avatarActivity';
 import { chatTimeline, currentThreadRun } from '../../chatTimeline';
 import { FileCardContent } from '../../components/FileCard';
 import { ForwardDeliveryButton } from '../../components/ForwardDeliveryButton';
-import { Markdown } from '../../components/Markdown';
+import { ChatMarkdown } from '../../components/ChatMarkdown';
 import { QuotedMessage } from '../../components/MessageExtras';
 import { VoiceMemoCard } from '../../components/VoiceMemoCard';
 import { WebsiteProjectCard } from '../../components/WebsiteProjectCard';
@@ -251,6 +251,12 @@ export function SharedGroupTimeline({
                           </p>
                         )}
                         <FileCardContent
+                          inlineMedia
+                          mimeType={
+                            typeof message.metadata?.mimeType === 'string'
+                              ? message.metadata.mimeType
+                              : undefined
+                          }
                           name={filename}
                           size={Number(message.metadata?.size || 0)}
                           href={download(fileId)}
@@ -275,7 +281,7 @@ export function SharedGroupTimeline({
                         className={`message-bubble${message.status === 'error' ? ' message-error' : ''}`}
                         aria-busy={message.status === 'running'}
                       >
-                        <Markdown
+                        <ChatMarkdown
                           text={
                             text || (message.status === 'running' ? uiText('common:loading') : ' ')
                           }

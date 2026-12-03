@@ -1,4 +1,11 @@
 export default {
+  chatMediaLoad: 'Load image',
+  chatMediaPlay: 'Play video',
+  chatMediaRetry: 'Preview unavailable · Retry',
+  chatMediaExpand: 'Enlarge {{name}}',
+  chatMediaCopySource: 'Copy source link',
+  chatMediaSource: 'Open source',
+
   deliveryCompare: 'Compare versions',
   deliveryCompareAgainst: 'Compare with',
   deliveryCompareTextOnly: 'Compares text in paragraphs and tables.',

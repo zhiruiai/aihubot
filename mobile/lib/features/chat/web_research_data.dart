@@ -1,8 +1,14 @@
 import '../../core/api.dart';
 import '../../core/chat_draft.dart';
+import '../../core/chat_media_type.dart';
 import '../../core/safe_http_uri.dart';
 
-typedef WebResearchSource = ({String title, Uri uri, bool page});
+typedef WebResearchSource = ({
+  String title,
+  Uri uri,
+  bool page,
+  MessageMedia? preview,
+});
 
 const _issues = {
   'search_task_limit',
@@ -90,9 +96,15 @@ class WebResearch {
       return null;
     }
     final seen = <Uri>{};
+    final previews = <Uri>{};
     final validSources = <WebResearchSource>[];
     for (final source in sources) {
-      if (source is! Json || source.length != 3) return null;
+      if (source is! Json ||
+          source.keys.any(
+            (key) => !const {'title', 'url', 'kind', 'imageUrl'}.contains(key),
+          )) {
+        return null;
+      }
       final title = source['title'], kind = source['kind'];
       final uri = _sourceUri(source['url']);
       if (title is! String ||
@@ -105,7 +117,24 @@ class WebResearch {
           !seen.add(uri)) {
         return null;
       }
-      validSources.add((title: title, uri: uri, page: kind == 'page'));
+      final image = _sourceUri(source['imageUrl']);
+      final hasImage =
+          image != null &&
+          chatMediaLinkKind(image, image: true) == ChatMediaKind.image;
+      final mediaUri = hasImage ? image : uri;
+      final mediaKind = hasImage ? ChatMediaKind.image : chatMediaLinkKind(uri);
+      final preview =
+          mediaKind != null &&
+              previews.length < maxChatMediaLinks &&
+              previews.add(mediaUri)
+          ? (uri: mediaUri, label: '', kind: mediaKind)
+          : null;
+      validSources.add((
+        title: title,
+        uri: uri,
+        page: kind == 'page',
+        preview: preview,
+      ));
     }
     return WebResearch._(
       searches: searches,

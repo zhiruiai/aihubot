@@ -8,6 +8,7 @@ fn result() -> Vec<SearchResult> {
         url: "https://example.com/".into(),
         snippet: "Public result".into(),
         published_at: None,
+        image_url: None,
     }]
 }
 

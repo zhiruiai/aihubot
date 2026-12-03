@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api.dart';
 import '../../core/chat_draft.dart';
+import '../../core/message_links.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
@@ -25,6 +26,7 @@ import 'chat_message_controls.dart';
 import 'chat_question_card.dart';
 import 'chat_question_data.dart';
 import 'file_card.dart';
+import 'message_media_card.dart';
 import 'web_research_card.dart';
 import 'web_research_data.dart';
 
@@ -148,7 +150,7 @@ class ChatMessage extends StatelessWidget {
     if (message['kind'] == 'file') {
       final memo = VoiceMemo.fromMessage(scope, message);
       if (memo != null) return VoiceMemoCard(memo, controller: memoController);
-      return ChatFileCard(scope: scope, message: message);
+      return ChatFileCard(scope: scope, message: message, inlinePreview: true);
     }
     final own = message['role'] == 'user' && message['userId'] == scope.userId;
     final author = message['metadata']?['author'];
@@ -189,6 +191,9 @@ class ChatMessage extends StatelessWidget {
       if (explicitBot is String && mentions == null) '@$explicitBot',
       if (appName is String) '${context.tr('chatApp')} · $appName',
     ].join('  ·  ');
+    final mediaItems = messageMedia(message)
+        .where((item) => item.uri.origin != scope.session.api.server?.origin)
+        .toList();
     final interactable =
         message['id'] is String &&
         (message['role'] == 'user' || message['role'] == 'assistant') &&
@@ -263,7 +268,14 @@ class ChatMessage extends StatelessWidget {
                   ChatMarkdown(
                     text: message['content'] as String? ?? '',
                     canOpenLink: () => scope.active,
+                    previewedImages: {for (final item in mediaItems) item.uri},
                   ),
+                  for (final media in mediaItems)
+                    MessageMediaCard(
+                      key: ValueKey((scope, message['id'], media.uri)),
+                      media: media,
+                      isCurrent: () => scope.active,
+                    ),
                   const SizedBox(height: 6),
                   Text(
                     [

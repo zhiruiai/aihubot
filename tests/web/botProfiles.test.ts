@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { AVATAR_COLORS } from '../../shared/avatar-palette';
 import { readFile } from 'node:fs/promises';
 import {
   compile,
@@ -107,7 +108,14 @@ test('shared Bot profile fields expose all six original shapes, colors and indep
   const html = render(BotProfileFields, { draft: agent, onChange() {} });
   for (const name of ['圆团', '水滴', '叶子', '火花', '宝石', '拱形'])
     assert.match(html, new RegExp(`头像形状 ${name}`));
-  assert.equal((html.match(/头像颜色 /g) || []).length, 6);
+  assert.equal((html.match(/type="color"/g) || []).length, 2);
+  for (const target of ['身体颜色', '眼睛颜色']) {
+    assert.ok(html.includes(`aria-label="自选${target}"`));
+    assert.ok(html.includes(`aria-label="${target} HEX"`));
+  }
+  for (const preset of [...AVATAR_COLORS, '墨黑', '雪白', '琥珀']) {
+    assert.ok(html.includes(`aria-label="${preset}" aria-pressed="false"`), preset);
+  }
   assert.match(html, /简介/);
   assert.match(html, /长期指令/);
   assert.match(html, /maxLength="16000"/);

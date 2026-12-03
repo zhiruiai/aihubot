@@ -171,7 +171,11 @@ export function createFilePreview(options: {
           throw new FilePreviewError('type');
         }
         const limit =
-          kind === 'pdf' || kind === 'office' || kind === 'audio' || kind === 'video'
+          kind === 'pdf' ||
+          kind === 'office' ||
+          kind === 'audio' ||
+          kind === 'video' ||
+          kind === 'image'
             ? BINARY_PREVIEW_LIMIT
             : FILE_PREVIEW_LIMIT;
         const bytes = await readBoundedBody(response, limit, check);

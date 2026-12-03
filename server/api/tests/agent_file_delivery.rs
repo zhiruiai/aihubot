@@ -153,6 +153,65 @@ async fn word_practice_sheet_is_editable_and_delivered_with_exact_bytes() {
 }
 
 #[tokio::test]
+async fn generated_image_is_delivered_as_scoped_media_with_the_original_bytes() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    let group = Group::new().await;
+    let name = "lesson-diagram.png";
+    let image = STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0tcAAAAASUVORK5CYII=").unwrap();
+    let digest = hex::encode(Sha256::digest(&image));
+    let directory = group.store.directory.join("workspace");
+    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::write(directory.join(name), &image).unwrap();
+    group
+        .store
+        .put(
+            Table::Files,
+            &json!({"id":"media-output","name":name,"type":"image/png"}),
+        )
+        .await
+        .unwrap();
+    let step = Arc::new(AtomicUsize::new(0));
+    let model = Model::new(Arc::new(move |_| {
+        let response = match step.fetch_add(1, Ordering::SeqCst) {
+            0 => call(
+                "workspace_deliver",
+                json!({"path":name,"expectedSha256":digest}),
+            ),
+            1 => finish("Attached the diagram."),
+            _ => panic!("Unexpected media request"),
+        };
+        Box::pin(async move { response })
+    }))
+    .await;
+    group.configure(&model).await;
+    group
+        .send("Attach the generated diagram.", "followUp", false)
+        .await;
+    let messages = group.done().await;
+    let card = messages
+        .iter()
+        .find(|message| message["role"] == "assistant" && message["kind"] == "file")
+        .unwrap();
+    assert_eq!(card["metadata"]["name"], name);
+    assert_eq!(card["metadata"]["mimeType"], "image/png");
+    let id = card["metadata"]["fileId"].as_str().unwrap();
+    let (status, headers, downloaded) = workspace_media_support::raw(
+        &group.f,
+        "GET",
+        &group.f.path(&format!("/files/{id}/download")),
+        "application/json",
+        Body::empty(),
+        false,
+        Some(&group.f.owner),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(headers["content-type"], "image/png");
+    assert_eq!(&downloaded[..], &image[..]);
+    group.close().await;
+}
+
+#[tokio::test]
 async fn final_file_delivery_is_a_real_card_and_keeps_its_bytes_after_source_edit() {
     let mut group = Group::new().await;
     node(&mut group);

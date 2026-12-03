@@ -1,4 +1,11 @@
 export default {
+  chatMediaLoad: '查看图片',
+  chatMediaPlay: '播放视频',
+  chatMediaRetry: '预览失败 · 重试',
+  chatMediaExpand: '放大查看{{name}}',
+  chatMediaCopySource: '复制来源链接',
+  chatMediaSource: '打开来源',
+
   deliveryCompare: '对比版本',
   deliveryCompareAgainst: '对照版本',
   deliveryCompareTextOnly: '对比正文和表格中的文字。',

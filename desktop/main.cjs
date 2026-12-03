@@ -3,6 +3,7 @@ const { mkdirSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { productName } = require('./package.json');
 const {
+  registerClientSchemes,
   readLastOrigin,
   saveLastOrigin,
   createSetupSession,
@@ -463,9 +464,7 @@ async function boot(electron = require('electron')) {
   app.setPath('sessionData', join(dataDir, 'sessions'));
   app.setName(productName);
   app.enableSandbox();
-  protocol.registerSchemesAsPrivileged([
-    { scheme: 'openbot-app', privileges: { standard: true, secure: true } },
-  ]);
+  registerClientSchemes(protocol);
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;

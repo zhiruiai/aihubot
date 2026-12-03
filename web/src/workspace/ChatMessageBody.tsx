@@ -14,7 +14,7 @@ import { CreationDraftCard } from '../components/CreationDraftCard';
 import { ForwardDeliveryButton } from '../components/ForwardDeliveryButton';
 import { FileCard } from '../components/FileCard';
 import { priorDeliveryFiles } from '../deliveryComparison';
-import { Markdown } from '../components/Markdown';
+import { ChatMarkdown } from '../components/ChatMarkdown';
 import { MessageAppContext } from '../components/MessageExtras';
 import { WebsiteProjectCard } from '../components/WebsiteProjectCard';
 import { VoiceMemoCard } from '../components/VoiceMemoCard';
@@ -278,8 +278,10 @@ export function ChatMessageBody({
           {!!m.metadata?.sharedDelivery && (
             <p className="field-help">{uiText('collaboration:forwarded')}</p>
           )}
-          <Markdown text={m.content} />
+          {m.content !== fieldName && <ChatMarkdown text={m.content} />}
           <FileCard
+            inlineMedia
+            mimeType={typeof m.metadata?.mimeType === 'string' ? m.metadata.mimeType : undefined}
             name={fieldName}
             size={Number(m.metadata?.size || 0)}
             comparisons={priorDeliveryFiles(m, data.messages, (id) =>
@@ -306,8 +308,8 @@ export function ChatMessageBody({
               ) : undefined
             }
             href={
-              m.metadata?.fileId
-                ? workspaceApiUrl(`/api/files/${m.metadata.fileId}/download`)
+              forwardableFile
+                ? workspaceApiUrl(`/api/files/${encodeURIComponent(forwardableFile)}/download`)
                 : undefined
             }
           />
@@ -320,7 +322,7 @@ export function ChatMessageBody({
           {submittedOptions ? (
             <p>{uiText('workspace:questionAnswerSelection', { options: submittedOptions })}</p>
           ) : (
-            <Markdown text={chatMessageText(m) || ' '} />
+            <ChatMarkdown text={chatMessageText(m) || ' '} />
           )}
           <MessageAppContext message={m} />
           {streaming && <span className="typing-cursor" aria-hidden="true" />}

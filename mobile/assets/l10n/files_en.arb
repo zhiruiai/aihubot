@@ -1,4 +1,7 @@
 {
+  "mobileMediaPlay": "Play video",
+  "mobileMediaView": "View image",
+  "mobileMediaUnavailable": "Preview unavailable. Open the source or save the original file.",
   "@@locale": "en",
   "mobileInboundTitle": "Shared with aihubot",
   "mobileInboundHelp": "Review what you shared and choose a chat. Files stay on this device until you upload them from the draft.",

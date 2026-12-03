@@ -9,6 +9,8 @@ import '../../widgets/common.dart';
 import 'file_export_controller.dart';
 import 'website_preview_content.dart';
 import 'website_preview_platform.dart';
+import 'file_export_platform.dart'
+    if (dart.library.js_interop) 'file_export_web.dart';
 import 'website_project_client.dart';
 import 'website_project_data.dart';
 import 'website_project_source.dart';
@@ -44,7 +46,7 @@ class WebsiteProjectScreen extends StatefulWidget {
 class _WebsiteProjectScreenState extends State<WebsiteProjectScreen> {
   WebsiteProjectClient get client => widget.client;
   late final destination =
-      widget.exportDestination ?? websiteArchiveDestination();
+      widget.exportDestination ?? defaultFileExportDestination();
   ByteReadCancellation? _reading, _exporting;
   WebsitePreviewContent? content;
   String? readError, exportFeedback;

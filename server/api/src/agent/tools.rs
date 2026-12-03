@@ -159,6 +159,28 @@ pub(crate) async fn authorize_membership(store: &WorkspaceStore, active: &Active
     }
     Ok(())
 }
+// Bind a delivery to the request actually acknowledged by the running model.
+pub(super) fn input_for<'a>(
+    name: &str,
+    original: &'a Value,
+    delivered: Option<&'a Value>,
+) -> &'a Value {
+    let Some(latest) = delivered else {
+        return original;
+    };
+    if matches!(
+        name,
+        super::website_delivery::READ_TOOL | super::lunar_lesson::TOOL
+    ) || super::media_generation::kind(name).is_some()
+        || (super::lunar_lesson::alternative_delivery(name)
+            && super::lunar_lesson::requested(latest))
+    {
+        latest
+    } else {
+        original
+    }
+}
+
 pub(crate) async fn execute(
     state: &State,
     access: &ExecutionAccess,
@@ -182,6 +204,14 @@ pub(crate) async fn execute(
     access.authorize(state).await?;
     active.family.authorize(state).await?;
     authorize_membership(store, active).await?;
+    if super::lunar_lesson::alternative_delivery(name)
+        && super::lunar_lesson::requested(context.input)
+    {
+        return Err(ApiError::new(
+            409,
+            "本次月相教学的图和短片须一起通过复查后交付。",
+        ));
+    }
     if name == "delegate" {
         return super::delegation::delegate(state, access, store, context, args).await;
     }
@@ -297,6 +327,9 @@ async fn execute_authorized(
     }
     if name.starts_with("routine_") {
         return super::routine_tools::execute(state, access, store, context, name, args).await;
+    }
+    if name == super::lunar_lesson::TOOL {
+        return super::lunar_recovery::perform(state, access, store, context, args).await;
     }
     if let Some(kind) = super::media_generation::kind(name) {
         return super::media_generation::execute(state, access, store, context, kind, args).await;
@@ -448,7 +481,7 @@ pub(super) async fn run_definitions(
             ));
         system.push_str("\nWhen the owner asks for a new Bot or avatar theme, offer a reviewable draft using propose_bot or propose_avatar_theme. Match the owner's language. The tool creates a review card only. Wait for the owner to review and confirm before claiming a Bot was created or a theme was saved.");
     }
-    super::media_generation::offer(store, grant, active, &mut definitions, system).await?;
+    super::media_generation::offer(store, grant, active, input, &mut definitions, system).await?;
     system.push_str(&super::run_context::current_research_guidance(
         definitions.as_array().unwrap(),
     ));

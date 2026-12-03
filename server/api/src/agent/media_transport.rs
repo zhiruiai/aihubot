@@ -25,6 +25,8 @@ pub(super) fn invalid() -> ApiError {
 pub(super) fn transport_error(error: reqwest::Error) -> ApiError {
     if error.is_timeout() {
         ApiError::new(504, "媒体生成服务响应超时。").with_code("MEDIA_TIMEOUT")
+    } else if error.is_connect() {
+        ApiError::new(502, "无法建立媒体服务连接。").with_code("MEDIA_CONNECT_FAILED")
     } else {
         ApiError::new(502, "无法连接媒体生成服务。").with_code("MEDIA_CONNECTION_FAILED")
     }
@@ -38,7 +40,7 @@ pub(super) fn client() -> reqwest::ClientBuilder {
         .timeout(Duration::from_secs(240))
 }
 
-pub(super) async fn response(request: RequestBuilder) -> Result<Response> {
+async fn response(request: RequestBuilder) -> Result<Response> {
     let response = request.send().await.map_err(transport_error)?;
     let status = response.status();
     if !status.is_success() {
@@ -49,12 +51,20 @@ pub(super) async fn response(request: RequestBuilder) -> Result<Response> {
                 status.as_u16()
             ),
         )
-        .with_code("MEDIA_PROVIDER_ERROR"));
+        .with_code(if matches!(status.as_u16(), 401 | 403) {
+            "MEDIA_PROVIDER_AUTH"
+        } else if status.as_u16() == 429 {
+            "MEDIA_QUOTA_LIMIT"
+        } else if status.as_u16() == 503 {
+            "MEDIA_PROVIDER_UNAVAILABLE"
+        } else {
+            "MEDIA_PROVIDER_ERROR"
+        }));
     }
     Ok(response)
 }
 
-pub(super) async fn read(mut response: Response, limit: usize) -> Result<Vec<u8>> {
+async fn read(mut response: Response, limit: usize) -> Result<Vec<u8>> {
     let too_large = || ApiError::new(413, "生成的媒体文件过大。请缩短视频或降低分辨率。");
     if response.content_length().is_some_and(|n| n > limit as u64) {
         return Err(too_large());
@@ -69,8 +79,47 @@ pub(super) async fn read(mut response: Response, limit: usize) -> Result<Vec<u8>
     Ok(bytes)
 }
 
-pub(super) async fn json_response(request: RequestBuilder, limit: usize) -> Result<Value> {
-    serde_json::from_slice(&read(response(request).await?, limit).await?).map_err(|_| invalid())
+// Retry reads of an existing job in place. For a submission only retry an
+// explicit service-unavailable response or failure to establish a connection.
+// A dropped response can mean a paid job already exists at the provider.
+pub(super) async fn fetch(
+    request: RequestBuilder,
+    limit: usize,
+    submission: bool,
+    authorize: &Authority,
+) -> Result<Vec<u8>> {
+    async fn once(request: RequestBuilder, limit: usize) -> Result<Vec<u8>> {
+        read(response(request).await?, limit).await
+    }
+    let retry = request.try_clone();
+    let error = match once(request, limit).await {
+        Ok(bytes) => return Ok(bytes),
+        Err(err) => err,
+    };
+    let transient = match error.code {
+        "MEDIA_PROVIDER_UNAVAILABLE" | "MEDIA_CONNECT_FAILED" => true,
+        "MEDIA_TIMEOUT" | "MEDIA_CONNECTION_FAILED" => !submission,
+        _ => false,
+    };
+    if !transient {
+        return Err(error);
+    }
+    let Some(retry) = retry else {
+        return Err(error);
+    };
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    authorize().await?;
+    once(retry, limit).await
+}
+
+pub(super) async fn json_response(
+    request: RequestBuilder,
+    limit: usize,
+    submission: bool,
+    authorize: &Authority,
+) -> Result<Value> {
+    serde_json::from_slice(&fetch(request, limit, submission, authorize).await?)
+        .map_err(|_| invalid())
 }
 
 struct Provider<'a> {
@@ -91,7 +140,7 @@ impl Provider<'_> {
         }
     }
 
-    async fn image(&self, prompt: &str, id: &str) -> Result<Vec<u8>> {
+    async fn image(&self, prompt: &str, id: &str, authorize: &Authority) -> Result<Vec<u8>> {
         let mut body = json!({"model":self.model,"prompt":prompt,"n":1});
         if self.xai || self.model.starts_with("dall-e") {
             body["response_format"] = json!("b64_json");
@@ -101,6 +150,8 @@ impl Provider<'_> {
                 .header("Idempotency-Key", id)
                 .json(&body),
             FILE_LIMIT.div_ceil(3) * 4 + JOB_LIMIT,
+            true,
+            authorize,
         )
         .await?;
         let data = &result["data"][0];
@@ -110,7 +161,7 @@ impl Provider<'_> {
             }
             return STANDARD.decode(encoded).map_err(|_| invalid());
         }
-        self.download_asset(data["url"].as_str().ok_or_else(invalid)?)
+        self.download_asset(data["url"].as_str().ok_or_else(invalid)?, authorize)
             .await
     }
 
@@ -131,6 +182,8 @@ impl Provider<'_> {
                 .header("Idempotency-Key", id)
                 .json(&body),
             JOB_LIMIT,
+            true,
+            authorize,
         )
         .await?;
         let id = job[if self.xai { "request_id" } else { "id" }]
@@ -149,12 +202,17 @@ impl Provider<'_> {
                 Some("completed" | "done") => {
                     if self.xai {
                         return self
-                            .download_asset(job["video"]["url"].as_str().ok_or_else(invalid)?)
+                            .download_asset(
+                                job["video"]["url"].as_str().ok_or_else(invalid)?,
+                                authorize,
+                            )
                             .await;
                     }
-                    return read(
-                        response(self.request(Method::GET, &format!("{path}/content"))).await?,
+                    return fetch(
+                        self.request(Method::GET, &format!("{path}/content")),
                         FILE_LIMIT,
+                        false,
+                        authorize,
                     )
                     .await;
                 }
@@ -167,13 +225,19 @@ impl Provider<'_> {
             }
             tokio::time::sleep(Duration::from_secs(3)).await;
             authorize().await?;
-            job = json_response(self.request(Method::GET, &path), JOB_LIMIT).await?;
+            job = json_response(
+                self.request(Method::GET, &path),
+                JOB_LIMIT,
+                false,
+                authorize,
+            )
+            .await?;
         }
     }
 
     // Asset URLs are provider output. Never forward provider credentials. Pin public CDN
     // resolutions to the checked addresses and do not follow redirects to other destinations.
-    async fn download_asset(&self, raw: &str) -> Result<Vec<u8>> {
+    async fn download_asset(&self, raw: &str, authorize: &Authority) -> Result<Vec<u8>> {
         if raw.len() > 8192 {
             return Err(invalid());
         }
@@ -208,7 +272,7 @@ impl Provider<'_> {
                 .build()
                 .map_err(transport_error)?
         };
-        read(response(http.get(url)).await?, FILE_LIMIT).await
+        fetch(http.get(url), FILE_LIMIT, false, authorize).await
     }
 }
 
@@ -246,7 +310,7 @@ async fn generate_bytes(
         xai,
     };
     match kind {
-        Kind::Image => provider.image(prompt, id).await,
+        Kind::Image => provider.image(prompt, id, authorize).await,
         Kind::Video => provider.video(prompt, id, authorize).await,
     }
 }
@@ -274,7 +338,7 @@ pub(super) async fn generate(
     }
 }
 
-fn validate(kind: Kind, bytes: Vec<u8>) -> Result<Media> {
+pub(super) fn validate(kind: Kind, bytes: Vec<u8>) -> Result<Media> {
     if bytes.is_empty() || bytes.len() > FILE_LIMIT {
         return Err(invalid());
     }

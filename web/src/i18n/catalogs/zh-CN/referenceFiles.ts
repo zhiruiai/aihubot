@@ -1,4 +1,13 @@
 export default {
+  lunarScientificDiagram: '天文模型示意图',
+  lunarScientificAnimation: '天文模型动画',
+  lunarRetryPending: '月相课件尚未交付',
+  lunarRetryAction: '继续生成课件',
+  lunarRetryStarting: '正在恢复…',
+  lunarRetryFailed: '课件恢复失败。',
+  lunarReviewPassed: '已核对月相',
+  lunarReviewRepaired: '月相已修正并复核',
+  lunarReviewFrames: '已抽查 {{count}} 帧',
   chatMediaLoad: '查看图片',
   chatMediaPlay: '播放视频',
   chatMediaRetry: '预览失败 · 重试',

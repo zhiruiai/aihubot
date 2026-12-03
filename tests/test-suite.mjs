@@ -9,7 +9,7 @@ const mode = process.argv[2];
 const roots = {
   web: ['tests/web'],
   runtime: ['tests/workers', 'tests/scripts', 'tests/shared'],
-  browser: ['tests/web/browser', 'tests/workers/computer-runtime'],
+  browser: ['tests/web/browser', 'tests/workers/computer-runtime', 'tests/workers/lunar-review'],
 };
 if (!Object.hasOwn(roots, mode)) throw Error('Usage: test-suite.mjs web|runtime|browser');
 

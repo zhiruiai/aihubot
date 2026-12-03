@@ -37,7 +37,7 @@ pub(super) fn kind(tool: &str) -> Option<Kind> {
     }
 }
 
-fn allowed(access: &ExecutionAccess, active: &ActiveRun) -> bool {
+pub(super) fn allowed(access: &ExecutionAccess, active: &ActiveRun) -> bool {
     matches!(active.kind, "user" | "delegated")
         && !access.background()
         && access
@@ -49,6 +49,7 @@ pub(super) async fn offer(
     store: &WorkspaceStore,
     access: &ExecutionAccess,
     active: &ActiveRun,
+    input: &Value,
     tools: &mut Value,
     system: &mut String,
 ) -> Result<()> {
@@ -56,6 +57,21 @@ pub(super) async fn offer(
         return Ok(());
     }
     let (image, video) = model::media_enabled(store).await?;
+    if super::lunar_lesson::requested(input) {
+        tools.as_array_mut().unwrap().retain(|tool| {
+            !super::lunar_lesson::alternative_delivery(tool["name"].as_str().unwrap_or_default())
+        });
+        if image && video {
+            tools
+                .as_array_mut()
+                .unwrap()
+                .push(super::lunar_lesson::definition());
+            system.push_str("\nFor this lunar phase teaching request, call workspace_generate_lunar_lesson. It generates and checks both assets, corrects them if needed, then attaches the reviewed pair. Describe only measured results from its receipt. Do not publish drafts through another tool.");
+        } else {
+            system.push_str("\nThis lunar lesson needs both image and video models configured in Model settings before the reviewed pair can be generated. Tell the user which prerequisite is missing instead of publishing draft files.");
+        }
+        return Ok(());
+    }
     for (enabled, name, description) in [
         (
             image,
@@ -94,6 +110,12 @@ pub(super) async fn execute(
 ) -> Result<Value> {
     if !allowed(access, context.active) {
         return Err(ApiError::new(403, "此任务未授予媒体生成工具。"));
+    }
+    if super::lunar_lesson::requested(context.input) {
+        return Err(ApiError::new(
+            409,
+            "请用 workspace_generate_lunar_lesson 完成图和短片的审订与交付。",
+        ));
     }
     only_fields(args, &["title", "prompt"])?;
     let title = args["title"]

@@ -281,6 +281,7 @@ export function ChatMessageBody({
           {m.content !== fieldName && <ChatMarkdown text={m.content} />}
           <FileCard
             inlineMedia
+            mediaReview={m.role === 'assistant' ? m.metadata?.mediaReview : undefined}
             mimeType={typeof m.metadata?.mimeType === 'string' ? m.metadata.mimeType : undefined}
             name={fieldName}
             size={Number(m.metadata?.size || 0)}

@@ -1,4 +1,13 @@
 export default {
+  lunarScientificDiagram: 'Scientific diagram',
+  lunarScientificAnimation: 'Scientific animation',
+  lunarRetryPending: 'Lunar lesson awaiting delivery',
+  lunarRetryAction: 'Resume this lesson',
+  lunarRetryStarting: 'Resuming…',
+  lunarRetryFailed: 'Could not resume this lesson.',
+  lunarReviewPassed: 'Lunar phase checked',
+  lunarReviewRepaired: 'Lunar phase corrected and rechecked',
+  lunarReviewFrames: '{{count}} frames checked',
   chatMediaLoad: 'Load image',
   chatMediaPlay: 'Play video',
   chatMediaRetry: 'Preview unavailable · Retry',
@@ -9,8 +18,10 @@ export default {
   deliveryCompare: 'Compare versions',
   deliveryCompareAgainst: 'Compare with',
   deliveryCompareTextOnly: 'Compares text in paragraphs and tables.',
-  deliveryComparePartial: 'Only part of the content is shown. Download the files for a complete review.',
-  deliveryCompareLimited: 'This comparison is too large to display. Download both files to review the full contents.',
+  deliveryComparePartial:
+    'Only part of the content is shown. Download the files for a complete review.',
+  deliveryCompareLimited:
+    'This comparison is too large to display. Download both files to review the full contents.',
   deliveryCompareNoChanges: 'No text changes in the compared content.',
   filePreviewOpen: 'Preview',
   filePreviewSubtitle: 'File preview',

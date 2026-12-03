@@ -1,3 +1,4 @@
+import { PendingLunarLesson } from '../../components/PendingLunarLesson';
 import { Info, Phone, PhoneMissed, PhoneOff, Reply } from 'lucide-react';
 import { Fragment, useEffect, useRef } from 'react';
 import type { Message } from '../../../../shared/types';
@@ -252,6 +253,9 @@ export function SharedGroupTimeline({
                         )}
                         <FileCardContent
                           inlineMedia
+                          mediaReview={
+                            message.role === 'assistant' ? message.metadata?.mediaReview : undefined
+                          }
                           mimeType={
                             typeof message.metadata?.mimeType === 'string'
                               ? message.metadata.mimeType
@@ -326,6 +330,13 @@ export function SharedGroupTimeline({
           activity={run?.activity}
         />
       )}
+      <PendingLunarLesson
+        workspaceId={group.workspaceId}
+        conversationId={group.conversationId}
+        userId={userId}
+        working={working}
+        messages={messages}
+      />
       <div className="scroll-padding" />
     </div>
   );

@@ -346,7 +346,13 @@ function createLocalRuntime({
       child = spawn(bundle.server, ['--config', config], {
         cwd: bundle.root,
         detached: true,
-        env: { ...runtimeEnvironment(Boolean(host)), ...browserEnvironment() },
+        env: {
+          ...runtimeEnvironment(Boolean(host)),
+          ...browserEnvironment(),
+          ...(process.versions.electron && !process.defaultApp
+            ? { OPENBOT_MEDIA_DESKTOP: process.execPath }
+            : {}),
+        },
         stdio: ['ignore', 'pipe', 'ignore'],
       });
     } catch (error) {

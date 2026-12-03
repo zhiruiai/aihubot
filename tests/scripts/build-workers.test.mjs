@@ -62,7 +62,13 @@ test('released workers contain only audited execution helpers and an exact produ
   const directory = await mkdtemp(join(tmpdir(), 'openbot-worker-build-'));
   try {
     const summary = await buildWorkers(directory);
-    assert.equal(summary.workers.length, 4);
+    assert.deepEqual(summary.workers.map((worker) => worker.worker).sort(), [
+      'computer-worker',
+      'document-worker',
+      'lunar-review-worker',
+      'mcp-worker',
+      'pi-worker',
+    ]);
     const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
     assert.equal(manifest.devDependencies, undefined);
     assert.equal(manifest.dependencies.tsx, undefined);

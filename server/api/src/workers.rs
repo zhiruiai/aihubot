@@ -11,6 +11,7 @@ pub(crate) enum Worker {
     Mcp,
     Computer,
     Document,
+    LunarReview,
 }
 impl Worker {
     fn name(self) -> &'static str {
@@ -20,6 +21,7 @@ impl Worker {
             Self::Mcp => "mcp",
             Self::Computer => "computer",
             Self::Document => "document",
+            Self::LunarReview => "lunar-review",
         }
     }
     fn source(self) -> &'static str {
@@ -83,7 +85,7 @@ pub(crate) fn command(config: &Config, worker: Worker, node_options: &[&str]) ->
         if !regular(&source) {
             return Err(unavailable());
         }
-        if matches!(worker, Worker::Document) {
+        if matches!(worker, Worker::Document | Worker::LunarReview) {
             command.arg("--experimental-strip-types");
         } else {
             let loader = config.runtime_dir.join("node_modules/tsx/dist/loader.mjs");

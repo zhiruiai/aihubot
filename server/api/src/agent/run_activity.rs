@@ -25,6 +25,7 @@ fn for_tool(name: &str) -> Option<RunActivity> {
     Some(match name {
         web_tools::SEARCH | web_tools::FETCH => RunActivity::Research,
         website_delivery::TOOL | website_delivery::READ_TOOL => RunActivity::Website,
+        super::lunar_lesson::TOOL => RunActivity::Files,
         name if super::media_generation::kind(name).is_some() => RunActivity::Files,
         "workspace_list"
         | "workspace_read"

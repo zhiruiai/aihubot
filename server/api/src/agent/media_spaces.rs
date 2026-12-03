@@ -1,8 +1,6 @@
 use super::{
     media_generation::Kind,
-    media_transport::{
-        FILE_LIMIT, client, invalid, json_response, read, response, transport_error,
-    },
+    media_transport::{FILE_LIMIT, client, fetch, invalid, json_response, transport_error},
 };
 use crate::{
     apps::Authority,
@@ -78,12 +76,21 @@ fn parameters(kind: Kind, prompt: &str) -> Value {
 
 fn completed(events: &[u8]) -> Result<Value> {
     let mut event = "";
-    for line in std::str::from_utf8(events).map_err(|_| invalid())?.lines() {
+    let text = std::str::from_utf8(events).map_err(|_| invalid())?;
+    for line in text.lines() {
         if line.is_empty() {
             event = "";
         } else if let Some(name) = line.strip_prefix("event:") {
             event = name.trim();
             if event == "error" {
+                let detail = text.to_ascii_lowercase();
+                if ["quota", "rate limit", "too many requests", "out of credits"]
+                    .iter()
+                    .any(|term| detail.contains(term))
+                {
+                    return Err(ApiError::new(429, "公开模型试用额度暂不可用。")
+                        .with_code("MEDIA_QUOTA_LIMIT"));
+                }
                 return Err(ApiError::new(
                     502,
                     "公开模型未能完成生成，请检查演示服务状态或改用自己的生成服务。",
@@ -108,6 +115,8 @@ pub(super) async fn generate(kind: Kind, prompt: &str, authorize: &Authority) ->
         http.post(&endpoint)
             .json(&json!({"data": parameters(kind, prompt)})),
         4096,
+        true,
+        authorize,
     )
     .await?;
     let id = job["event_id"]
@@ -115,14 +124,17 @@ pub(super) async fn generate(kind: Kind, prompt: &str, authorize: &Authority) ->
         .filter(|v| v.len() == 32 && v.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or_else(invalid)?;
     authorize().await?;
-    let events = response(
+    let events = fetch(
         http.get(format!("{endpoint}/{id}"))
             .header("Accept", "text/event-stream"),
+        256 * 1024,
+        false,
+        authorize,
     )
     .await?;
-    let file = demo.file(&completed(&read(events, 256 * 1024).await?)?)?;
+    let file = demo.file(&completed(&events)?)?;
     authorize().await?;
-    read(response(http.get(file)).await?, FILE_LIMIT).await
+    fetch(http.get(file), FILE_LIMIT, false, authorize).await
 }
 
 #[cfg(test)]

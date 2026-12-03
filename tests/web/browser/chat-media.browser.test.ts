@@ -23,7 +23,22 @@ function messages(conversationId: string): Message[] {
     agentId: bot.id,
     status: 'done',
   } as const;
+  const review = {
+    version: 1,
+    subject: 'lunar-phases',
+    outcome: 'repaired',
+    sampledFrames: 9,
+    source: 'phase-simulation',
+  };
   return [
+    {
+      ...base,
+      role: 'user',
+      userId: person.id,
+      id: 'original',
+      kind: 'text',
+      content: 'Make a Moon phase diagram and a video for class.',
+    },
     {
       ...base,
       id: 'gallery',
@@ -44,14 +59,31 @@ function messages(conversationId: string): Message[] {
       id: 'image',
       kind: 'file',
       content: 'handout.png',
-      metadata: { name: 'handout.png', fileId: 'picture', size: 1024, mimeType: 'image/png' },
+      metadata: {
+        name: 'handout.png',
+        fileId: 'picture',
+        size: 1024,
+        mimeType: 'image/png',
+        mediaReview: {
+          version: 1,
+          subject: 'lunar-phases',
+          outcome: 'passed',
+          source: 'phase-simulation',
+        },
+      },
     },
     {
       ...base,
       id: 'forwarded',
       kind: 'file',
       content: 'See the second example',
-      metadata: { name: 'examples.mp4', fileId: 'examples', size: 4096, sharedDelivery: true },
+      metadata: {
+        name: 'examples.mp4',
+        fileId: 'examples',
+        size: 4096,
+        sharedDelivery: true,
+        mediaReview: review,
+      },
     },
     {
       ...base,
@@ -60,7 +92,7 @@ function messages(conversationId: string): Message[] {
       id: 'video',
       kind: 'file',
       content: 'lesson.mp4',
-      metadata: { name: 'lesson.mp4', fileId: 'movie', size: 4096 },
+      metadata: { name: 'lesson.mp4', fileId: 'movie', size: 4096, mediaReview: review },
     },
   ];
 }
@@ -109,6 +141,7 @@ test(
     page.setDefaultTimeout(8500);
     const requests: string[] = [];
     const actors: string[] = [];
+    const resumes: string[] = [];
     const files = createServer((req, res) => {
       const path = req.url || '';
       if (!path.endsWith('/download')) {
@@ -215,6 +248,19 @@ test(
             shared: true,
           },
         });
+      if (url.pathname.endsWith('/lunar-lessons/pending')) {
+        assert.equal(req.headers()['x-openbot-expected-user'], person.id);
+        return route.fulfill({
+          json: { items: [{ inputMessageId: 'original', agentId: bot.id, state: 'retryable' }] },
+        });
+      }
+      if (url.pathname.endsWith('/lunar-lessons/original/retry')) {
+        assert.equal(req.method(), 'POST');
+        assert.equal(req.headers()['x-openbot-expected-user'], person.id);
+        assert.deepEqual(req.postDataJSON(), { agentId: bot.id });
+        resumes.push(url.pathname);
+        return route.fulfill({ status: 202, json: { state: 'running' } });
+      }
       if (url.pathname.endsWith('/download')) return route.continue();
       return route.fulfill({ status: 404, json: {} });
     });
@@ -227,6 +273,24 @@ test(
       const image = page.getByRole('button', { name: 'Enlarge handout.png' });
       await page.locator('.chat-media-file-image').scrollIntoViewIfNeeded();
       await image.waitFor();
+      const reviews = page.locator('.chat-media-review');
+      assert.equal(await reviews.count(), 2);
+      assert.match(await reviews.first().innerText(), /Scientific diagram/);
+      const review = reviews.last();
+      assert.match(await review.innerText(), /Lunar phase corrected and rechecked/);
+      assert.match(await review.innerText(), /9 frames checked/);
+      assert.match(await review.innerText(), /Scientific animation/);
+      const resume = page.getByRole('button', { name: 'Resume this lesson' });
+      await resume.click();
+      await resume.waitFor({ state: 'detached' });
+      assert.ok(
+        resumes.includes(
+          api +
+            '/conversations/' +
+            (base === api ? 'chat' : group) +
+            '/lunar-lessons/original/retry',
+        ),
+      );
       if (base === api) {
         for (const width of [1280, 390]) {
           await page.setViewportSize({ width, height: 844 });
@@ -303,7 +367,14 @@ test(
             const controls = tile.querySelector('.file-card')!.getBoundingClientRect();
             return (
               Math.abs(media.width - controls.width) < 1 &&
-              Math.abs(controls.top - media.bottom) < 1
+              Math.abs(
+                controls.top -
+                  tile.querySelector('.chat-media-review')!.getBoundingClientRect().bottom,
+              ) < 1 &&
+              Math.abs(
+                tile.querySelector('.chat-media-review')!.getBoundingClientRect().top -
+                  media.bottom,
+              ) < 1
             );
           }),
       );

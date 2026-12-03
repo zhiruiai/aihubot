@@ -10,6 +10,7 @@ const entries = {
   'pi-worker': 'server/workers/pi-worker/index.ts',
   'mcp-worker': 'server/workers/mcp-worker/index.ts',
   'computer-worker': 'server/workers/computer-worker/local-entry.ts',
+  'lunar-review-worker': 'server/workers/lunar-review-worker/index.ts',
   'document-worker': 'server/workers/document-worker/index.ts',
 };
 const inventoryPath = (path) => path.replaceAll('\\', '/');

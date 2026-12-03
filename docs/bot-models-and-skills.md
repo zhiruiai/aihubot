@@ -36,6 +36,27 @@ appears as an attachment in the conversation. The two public demos run
 [Z-Image-Turbo](https://huggingface.co/spaces/Tongyi-MAI/Z-Image-Turbo) and
 [LTX-Video](https://huggingface.co/spaces/Lightricks/ltx-video-distilled).
 
+### A Moon lesson checked before delivery
+
+Mention the tutor once in a group, for example, “Make a first-quarter Moon
+diagram and a short video of the Moon waxing to full. Check both before
+posting them here.” The tutor requests fresh drafts from the two configured media models.
+The tutor checks the diagram’s light–dark boundary and samples nine moments
+of the film to check that the lit area on the visible disc grows from roughly
+one half to full. The reference view uses the usual upright Northern
+Hemisphere diagram. [NASA’s guide to Moon phases](https://science.nasa.gov/moon/moon-phases/)
+
+When a draft fails, the tutor uses the generated surface texture and corrects
+the lighting. It decodes the exported PNG and film to check the final pixels.
+If a public service cannot supply a draft, the tutor can draw an explicitly
+labelled **Scientific diagram** or create a **Scientific animation** using
+spherical lighting. The animation uses the generated surface when available.
+Both exports must pass the same pixel checks. Private providers and explicit
+requests for model originals keep their configured route.
+Both files appear together in the group after both checks pass. An interrupted
+lesson with a saved draft can be resumed from its original conversation.
+This review covers the first-quarter-to-full sequence.
+
 ## Choose skills
 
 Every local Bot starts with four complete packages: **Web research**, **Browser

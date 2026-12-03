@@ -2,7 +2,10 @@ use super::{apps_tools::authority, authority::ExecutionAccess, tools::ToolContex
 use crate::{
     db::{State, iso, now},
     error::{ApiError, Result, only_fields},
-    workspace::{Table, WorkspaceStore, file_edits, file_storage::Directory},
+    workspace::{
+        Table, WorkspaceStore, file_edits,
+        file_storage::{Directory, Uploaded},
+    },
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -112,6 +115,36 @@ pub(super) async fn publish(
     bytes: &[u8],
     origin: Value,
 ) -> Result<Value> {
+    let (message, uploaded) = stage(
+        store,
+        context,
+        &mut tx,
+        message_id,
+        public_name,
+        mime,
+        bytes,
+        origin,
+    )
+    .await?;
+    authorize().await?;
+    tx.commit().await?;
+    uploaded.commit();
+    store.emit("message", message.clone());
+    store.emit("update", json!({}));
+    Ok(result(&message))
+}
+
+// Keep the file guard uncommitted while a delivery batch is being assembled.
+pub(super) async fn stage(
+    store: &WorkspaceStore,
+    context: &ToolContext<'_>,
+    tx: &mut sqlx::SqliteConnection,
+    message_id: &str,
+    public_name: &str,
+    mime: &str,
+    bytes: &[u8],
+    origin: Value,
+) -> Result<(Value, Uploaded)> {
     let directory = Directory::open(&store.directory, true)?;
     let id = uuid::Uuid::new_v4().to_string();
     // Reuse exclusive file publication so subsequent source edits do not change this delivery.
@@ -125,17 +158,15 @@ pub(super) async fn publish(
         "metadata":{"fileId":id,"name":public_name,"size":bytes.len(),"sha256":origin["sha256"],"mimeType":file["type"],
             "runId":context.active.run_id,"inputMessageId":context.input["id"],
             "fileDelivery":{"sourceFileId":origin["fileId"],"toolCallId":context.call_id}}});
+    if let Some(review) = origin.get("mediaReview") {
+        message["metadata"]["mediaReview"] = review.clone();
+    }
     super::threads::stamp(&mut message, context.active.thread_root_id.as_deref());
-    WorkspaceStore::put_in(&mut tx, Table::Files, &file).await?;
-    WorkspaceStore::put_in(&mut tx, Table::Messages, &message).await?;
-    authorize().await?;
-    tx.commit().await?;
-    uploaded.commit();
-    store.emit("message", message.clone());
-    store.emit("update", json!({}));
-    Ok(result(&message))
+    WorkspaceStore::put_in(tx, Table::Files, &file).await?;
+    WorkspaceStore::put_in(tx, Table::Messages, &message).await?;
+    Ok((message, uploaded))
 }
-fn result(message: &Value) -> Value {
+pub(super) fn result(message: &Value) -> Value {
     let value = json!({"delivered":true,"messageId":message["id"],"fileId":message["metadata"]["fileId"],
         "name":message["metadata"]["name"],"size":message["metadata"]["size"],"sha256":message["metadata"]["sha256"]});
     json!({"content":[{"type":"text","text":value.to_string()}],"details":value})

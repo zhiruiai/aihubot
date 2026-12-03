@@ -21,13 +21,14 @@ async fn asset_download_refuses_cross_origin_local_addresses_and_credentials() {
         key: "test",
         xai: false,
     };
+    let grant: Authority = std::sync::Arc::new(|| Box::pin(async { Ok(()) }));
     for url in [
         "http://127.0.0.1/video.mp4",
         "https://localhost/video.mp4",
         "https://user:password@example.org/video.mp4",
         "file:///tmp/media.mp4",
     ] {
-        assert!(p.download_asset(url).await.is_err());
+        assert!(p.download_asset(url, &grant).await.is_err());
     }
 }
 

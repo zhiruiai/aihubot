@@ -9,6 +9,7 @@ import { previewFilePath, type FilePreviewIdentity } from '../filePreview';
 import { FilePreviewDialog } from './FilePreviewDialog';
 import { chatMediaFileKind } from '../../../shared/chat-media';
 import { FileChatMedia } from './FileChatMedia';
+import { LunarReviewNote } from './LunarReviewNote';
 
 type FileCardProps = {
   name: string;
@@ -16,6 +17,7 @@ type FileCardProps = {
   href?: string;
   actions?: ReactNode;
   inlineMedia?: boolean;
+  mediaReview?: unknown;
   mimeType?: string;
   comparisons?: readonly DeliveryComparisonFile[];
 };
@@ -42,6 +44,7 @@ export function FileCardContent({
   actions,
   comparisons,
   inlineMedia,
+  mediaReview,
   mimeType,
 }: FileCardProps & { identity: FilePreviewIdentity }) {
   const latest = useRef({ name, href, identity, epoch: 0 });
@@ -144,6 +147,7 @@ export function FileCardContent({
       {media ? (
         <div className="chat-media-delivery">
           <FileChatMedia key={epoch} kind={media} name={name} href={path} identity={identity} />
+          {!!mediaReview && <LunarReviewNote review={mediaReview} video={media === 'video'} />}
           {controls}
         </div>
       ) : (

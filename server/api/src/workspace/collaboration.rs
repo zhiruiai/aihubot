@@ -378,6 +378,27 @@ pub(crate) fn project_message(message: &Value) -> Value {
         if let Some(mime) = meta["mimeType"].as_str() {
             value["metadata"]["mimeType"] = json!(mime);
         }
+        let review = &meta["mediaReview"];
+        if message["role"] == "assistant"
+            && review["version"] == 1
+            && review["subject"] == "lunar-phases"
+            && matches!(review["outcome"].as_str(), Some("passed" | "repaired"))
+        {
+            let mut public = fields(review, &["version", "subject", "outcome"]);
+            if matches!(
+                review["source"].as_str(),
+                Some("phase-simulation" | "image-model" | "video-model")
+            ) {
+                public["source"] = review["source"].clone();
+            }
+            if let Some(count) = review["sampledFrames"]
+                .as_u64()
+                .filter(|n| *n > 0 && *n <= 10_000)
+            {
+                public["sampledFrames"] = json!(count);
+            }
+            value["metadata"]["mediaReview"] = public;
+        }
         if message["role"] == "user" && meta["voiceRecording"].is_object() {
             value["metadata"]["voiceRecording"] = fields(&meta["voiceRecording"], &["durationMs"]);
         }

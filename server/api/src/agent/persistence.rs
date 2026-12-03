@@ -316,3 +316,16 @@ pub(super) async fn begin_execution(
     store.emit("message", result.clone());
     Ok(())
 }
+
+pub(super) fn copy_input_markers(input: &Value, result: &mut Value) {
+    for marker in [
+        "routineRun",
+        "primaryCheckIn",
+        "memoryImport",
+        "voiceCallId",
+    ] {
+        if let Some(value) = input["metadata"].get(marker) {
+            result["metadata"][marker] = value.clone();
+        }
+    }
+}

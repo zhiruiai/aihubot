@@ -31,16 +31,7 @@ pub(crate) fn run(
         let key = AgentRegistry::key(grant.workspace_id(), &cid);
         let mut result = json!({"id":Uuid::new_v4().to_string(),"conversationId":cid,"agentId":active.agent_id,"role":"assistant","kind":"text","content":"","status":"running","createdAt":iso(now()),"metadata":{"runId":active.run_id,"inputMessageId":input["id"]}});
         super::threads::stamp(&mut result, active.thread_root_id.as_deref());
-        for marker in [
-            "routineRun",
-            "primaryCheckIn",
-            "memoryImport",
-            "voiceCallId",
-        ] {
-            if let Some(value) = input["metadata"].get(marker) {
-                result["metadata"][marker] = value.clone();
-            }
-        }
+        persistence::copy_input_markers(&input, &mut result);
         let execution = execute(
             &state,
             &grant,
@@ -185,6 +176,9 @@ pub(crate) async fn execute(
     }
     let grant = &effective_access;
     grant.authorize(state).await?;
+    if input["metadata"]["resumeLunarLesson"] == true {
+        return super::lunar_recovery::resume(state, grant, store, active, input, result).await;
+    }
     let import_mode = active.kind == "memory_import";
     let memories = if webhook_event.is_some() || collaboration {
         vec![]
@@ -448,13 +442,12 @@ async fn consume(
                         if !offered.contains(name) || !tools::restricted_tool_allowed(active, name) {return Err(ApiError::new(403,"此任务未授予该工具。"));}
                         let sdk_call = event["toolCallId"].as_str().filter(|id| !id.is_empty() && id.len()<=1024).ok_or_else(||ApiError::new(502,"工具调用缺少稳定标识。"))?;
                         let stable_call = hex::encode(Sha256::digest(sdk_call.as_bytes()));
-                        let latest_input = name == super::website_delivery::READ_TOOL || super::media_generation::kind(name).is_some();
-                        let tool_input = if latest_input {delivered_input.as_ref().unwrap_or(input)} else {input};
+                        let tool_input = tools::input_for(name, input, delivered_input.as_ref());
                         let context=tools::ToolContext{active,input:tool_input,catalog,generation:delivered_generation,call_id:&stable_call};
                         active.set_tool_activity(store, name, delivered_generation);
                         let outcome=tools::execute(state,grant,store,&context,event["name"].as_str().unwrap_or(""),&event["arguments"]).await;
                         active.set_activity(store, None);
-                        let response=match outcome{Ok(value)=>json!({"type":"tool_result","runId":active.run_id,"callId":event["callId"],"result":value}),Err(error)=>json!({"type":"tool_result","runId":active.run_id,"callId":event["callId"],"error":error.message})};
+                        let response=match outcome{Ok(value)=>json!({"type":"tool_result","runId":active.run_id,"callId":event["callId"],"result":value}),Err(error) if name==super::lunar_lesson::TOOL=>return Err(error),Err(error)=>json!({"type":"tool_result","runId":active.run_id,"callId":event["callId"],"error":error.message})};
                         grant.authorize(state).await?;
                         active.family.authorize(state).await?;
                         tools::authorize_membership(store, active).await?;

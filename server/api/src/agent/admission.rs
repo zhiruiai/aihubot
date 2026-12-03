@@ -71,7 +71,7 @@ impl Reservation {
         .await
     }
 
-    async fn reserve_admitted(
+    pub(super) async fn reserve_admitted(
         state: &State,
         grant: &ExecutionAccess,
         conversation: &str,

@@ -1,3 +1,4 @@
+import { PendingLunarLesson } from '../components/PendingLunarLesson';
 import { displayAvatarColor } from '../../../shared/avatar-palette';
 import { uiText } from '../i18n';
 import { ChatMentionStatus } from '../components/ChatMentionStatus';
@@ -469,6 +470,13 @@ export function ChatMessages(props: ChatMessagesProps) {
             activity={run?.activity}
           />
         )}
+        <PendingLunarLesson
+          workspaceId={props.account?.workspace.id}
+          conversationId={conversation?.id}
+          userId={currentUserId}
+          working={timelineWorking}
+          messages={messages}
+        />
         <div className="scroll-padding" />
       </div>
     </>

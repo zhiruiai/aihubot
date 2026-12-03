@@ -43,9 +43,12 @@ const entryFiles = [
   'language.cjs',
   'appearance.cjs',
   'local-runtime.cjs',
+  'lunar-review/worker.cjs',
   'ego-browser.cjs',
   'product-view.cjs',
 ];
+// These browser functions are also bundled by the standalone lunar-review worker.
+export const lunarRendererFiles = ['browser.cjs', 'photometry.cjs', 'slides.cjs', 'review.cjs'];
 const uiExtensions = new Set([
   '.html',
   '.css',
@@ -288,6 +291,12 @@ export async function packageClient(options) {
       await mkdir(dirname(targetPath), { recursive: true });
       await copyFile(join(source, file), targetPath);
     }
+    const rendererRoot = join(projectRoot, 'server/workers/lunar-review-worker');
+    for (const file of lunarRendererFiles) {
+      const src = join(rendererRoot, file);
+      if (!(await lstat(src)).isFile()) throw Error(`Invalid lunar renderer source: ${file}`);
+      await copyFile(src, join(stage, 'lunar-review', file));
+    }
     for (const file of licenseFiles) await copyFile(join(projectRoot, file), join(stage, file));
     await mkdir(join(stage, 'licenses'));
     await copyFile(join(source, fontNotice), join(stage, fontNotice));
@@ -409,7 +418,12 @@ export async function packageClient(options) {
           platform: target.platform,
           arch: target.arch,
           packagedAt: new Date().toISOString(),
-          sourceFiles: [...files, ...licenseFiles, `desktop/${fontNotice}`],
+          sourceFiles: [
+            ...files,
+            ...lunarRendererFiles.map((file) => `server/workers/lunar-review-worker/${file}`),
+            ...licenseFiles,
+            `desktop/${fontNotice}`,
+          ],
           bundles: [relative(output, destination)],
           localSignature:
             target.platform === 'darwin' ? (signingProfile ? 'local-certificate' : 'ad-hoc') : null,

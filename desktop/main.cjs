@@ -455,6 +455,8 @@ function createController(
   };
 }
 async function boot(electron = require('electron')) {
+  if (process.argv.includes('--aihubot-review-moon'))
+    return require('./lunar-review/worker.cjs').runReview(electron);
   const { app, protocol } = electron;
   app.setName('OpenBot');
   const dataDir = resolve(process.env.OPENBOT_CLIENT_DATA_DIR || app.getPath('userData'));
@@ -491,7 +493,6 @@ async function boot(electron = require('electron')) {
   return controller;
 }
 module.exports = { boot, createController };
-// Electron's development loader can remain require.main after it loads this entry.
 if (process.type === 'browser' || require.main === module)
   void boot().catch((error) => {
     console.error(`${productName} client could not start:`, error.message);

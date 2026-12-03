@@ -23,6 +23,7 @@ use uuid::Uuid;
 
 pub fn router() -> Router<State> {
     Router::new()
+        .merge(super::lunar_recovery::router())
         .route(
             "/api/workspaces/{wid}/messages/{mid}/answer",
             post(super::questions::answer),

@@ -217,3 +217,42 @@
 .chat-media-file-image {
   min-height: 50px;
 }
+
+.chat-media-review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.chat-media-review span + span {
+  margin-inline-start: auto;
+}
+
+.lunar-lesson-retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.lunar-lesson-retry button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.lunar-lesson-retry button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

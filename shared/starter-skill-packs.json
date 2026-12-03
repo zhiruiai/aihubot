@@ -55,11 +55,11 @@
       "followup": ["customer-review"]
     },
     "software-product": {
-      "lead": ["work-coordination"],
+      "lead": ["work-coordination", "superpowers-engineering"],
       "product": ["requirements-review"],
       "backend": ["api-contract", "superpowers-engineering"],
-      "frontend": ["ui-flow-review", "frontend-design"],
-      "qa": ["scenario-testing"],
+      "frontend": ["ui-flow-review", "frontend-design", "superpowers-engineering"],
+      "qa": ["scenario-testing", "behavior-first"],
       "release": ["release-review"]
     }
   },

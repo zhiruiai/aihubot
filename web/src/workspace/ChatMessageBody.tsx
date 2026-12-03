@@ -15,6 +15,7 @@ import { ForwardDeliveryButton } from '../components/ForwardDeliveryButton';
 import { FileCard } from '../components/FileCard';
 import { priorDeliveryFiles } from '../deliveryComparison';
 import { ChatMarkdown } from '../components/ChatMarkdown';
+import { SkillReadDetails } from '../components/SkillReadDetails';
 import { MessageAppContext } from '../components/MessageExtras';
 import { WebsiteProjectCard } from '../components/WebsiteProjectCard';
 import { VoiceMemoCard } from '../components/VoiceMemoCard';
@@ -326,6 +327,9 @@ export function ChatMessageBody({
             <ChatMarkdown text={chatMessageText(m) || ' '} />
           )}
           <MessageAppContext message={m} />
+          {m.role === 'assistant' && m.status === 'done' && (
+            <SkillReadDetails receipt={m.metadata?.skillReads} />
+          )}
           {streaming && <span className="typing-cursor" aria-hidden="true" />}
         </div>
       )}

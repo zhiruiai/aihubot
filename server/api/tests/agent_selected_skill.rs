@@ -77,6 +77,13 @@ async fn agent_skills_package_loads_reviewed_instructions_and_exact_resources_on
             assert!(tools(&body).contains(&"read_skill_resource"));
             if let Some(receipt) = latest_tool(&body) {
                 let read = result(receipt);
+                if read["path"] == "assets/seed.bin" {
+                    assert_eq!(read["content"], "");
+                    return call(
+                        "read_skill_resource",
+                        json!({"skillId":id,"path":"references/fixture.md"}),
+                    );
+                }
                 if read.get("path").is_some() {
                     assert_eq!(read["content"], "RESOURCE_CANARY_Z36");
                     return finish("Package result verified.");
@@ -90,7 +97,7 @@ async fn agent_skills_package_loads_reviewed_instructions_and_exact_resources_on
                 );
                 call(
                     "read_skill_resource",
-                    json!({"skillId":id,"path":"references/fixture.md"}),
+                    json!({"skillId":id,"path":"assets/seed.bin","offset":3}),
                 )
             } else {
                 call("read_skill", json!({"skillId":id}))
@@ -100,14 +107,19 @@ async fn agent_skills_package_loads_reviewed_instructions_and_exact_resources_on
     .await;
     group.configure(&model).await;
     assert_eq!(send(&group, message(bot, &skill)).await.0, 202);
-    assert!(
-        group
-            .done()
-            .await
-            .iter()
-            .any(|m| m["content"] == "Package result verified.")
+    let messages = group.done().await;
+    let reply = messages
+        .iter()
+        .find(|m| m["content"] == "Package result verified.")
+        .unwrap();
+    assert_eq!(
+        reply["metadata"]["skillReads"],
+        json!({
+            "packages": [{"name": skill["name"], "version": skill["version"], "files": ["references/fixture.md"]}],
+            "truncated": false
+        })
     );
-    assert_eq!(model.calls.lock().await.len(), 3);
+    assert_eq!(model.calls.lock().await.len(), 4);
     group.close().await;
 }
 

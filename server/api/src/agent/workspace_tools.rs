@@ -490,6 +490,8 @@ async fn mutate(
     tx.commit().await?;
     edit.commit();
     store.emit("update", json!({}));
-    let output = json!({"saved":name_path,"fileId":id,"size":bytes.len(),"sha256":digest(&bytes)});
+    let sha256 = digest(&bytes);
+    context.active.record_group_write(&name_path, &sha256);
+    let output = json!({"saved":name_path,"fileId":id,"size":bytes.len(),"sha256":sha256});
     Ok(text_result(output))
 }

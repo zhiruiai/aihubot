@@ -2,6 +2,7 @@ mod process;
 mod registry;
 mod routes;
 mod runner;
+mod skill_reads;
 mod stop;
 pub(crate) mod threads;
 mod tools;

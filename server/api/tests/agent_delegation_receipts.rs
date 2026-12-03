@@ -67,6 +67,15 @@ async fn actual_child_receipts(private: bool) {
                     assert_eq!(items[0]["kind"], "file");
                     assert_eq!(items[1]["kind"], "website_project");
                     assert_eq!(items[1]["project"]["fileCount"], 1);
+                    if private {
+                        assert!(result.get("workingFiles").is_none(), "Private working paths must stay in their DM");
+                    } else {
+                        let files = result["workingFiles"]["items"].as_array().unwrap();
+                        assert_eq!(files.len(), 2);
+                        assert_eq!(files[0]["path"], "handoff.md");
+                        assert_eq!(files[0]["sha256"], items[0]["sha256"]);
+                        assert_eq!(files[1]["path"], "review-site/index.html");
+                    }
                     *observed.lock().unwrap() = result;
                     call("delegate", json!({"agentId":target,"task":"Return a text-only result; do not publish anything."}))
                 }
@@ -74,6 +83,9 @@ async fn actual_child_receipts(private: bool) {
                     let result = last_tool(&body);
                     assert_eq!(result["status"], "completed");
                     assert_eq!(result["acceptance"], "requires_review");
+                    if !private {
+                        assert_eq!(result["workingFiles"], json!({"items": [], "truncated": false}));
+                    }
                     assert_eq!(result["deliveries"]["items"], json!([]),
                         "Prior child deliveries and new prose claims are not current-run receipts");
                     finish("The first handoff has registered artifacts; the second has no delivery evidence. Product acceptance remains open.")
@@ -107,8 +119,10 @@ async fn actual_child_receipts(private: bool) {
         assert_eq!(card["agentId"], group.ids[1]);
     }
     if private {
+        assert!(child["metadata"].get("workingFiles").is_none());
         assert_ne!(child["conversationId"], group.cid);
     } else {
+        assert_eq!(child["metadata"]["workingFiles"], result["workingFiles"]);
         assert_eq!(child["conversationId"], group.cid);
     }
     let receipt = &result["deliveries"]["items"][0];
@@ -148,4 +162,76 @@ async fn group_handoff_returns_only_the_current_childs_published_artifacts() {
 #[tokio::test]
 async fn primary_dm_handoff_returns_receipts_without_importing_unrelated_history() {
     actual_child_receipts(true).await;
+}
+
+#[tokio::test]
+async fn engineer_hands_unpublished_source_to_reviewer_at_its_last_committed_version() {
+    use sha2::{Digest, Sha256};
+
+    let mut group = Group::new().await;
+    if let Some(node) = std::env::var_os("OPENBOT_NODE") {
+        Arc::make_mut(&mut group.f.state.config).node_binary = node.into();
+    }
+    let implementation = group.ids[1].clone();
+    let reviewer = group.ids[2].clone();
+    let steps = Arc::new([
+        AtomicUsize::new(0),
+        AtomicUsize::new(0),
+        AtomicUsize::new(0),
+    ]);
+    let progress = steps.clone();
+    let model = Model::new(Arc::new(move |body| {
+        let (implementation, reviewer, progress) = (implementation.clone(), reviewer.clone(), progress.clone());
+        Box::pin(async move {
+            let role = role(&body);
+            let step = progress[role].fetch_add(1, Ordering::SeqCst);
+            let path = "src/price.ts";
+            let sha256 = hex::encode(Sha256::digest(b"export const price = 12;"));
+            match (role, step) {
+                (0, 0) => call("delegate", json!({"agentId":implementation,"task":"Write the source in the group workspace."})),
+                (1, 0) => call("workspace_write", json!({"path":path,"content":"export const price = 10;"})),
+                (1, 1) => call("workspace_edit", json!({"path":path,"expectedSha256":last_tool(&body)["sha256"],"oldText":"10","newText":"12"})),
+                (1, 2) => call("workspace_write", json!({"path":path,"expectedSha256":"0".repeat(64),"content":"stale overwrite"})),
+                (1, 3) => finish("The latest edit is saved. A subsequent stale write was rejected."),
+                (0, 1) => {
+                    let handoff = last_tool(&body);
+                    assert_eq!(handoff["workingFiles"], json!({"items":[{"path":path,"sha256":sha256}],"truncated":false}));
+                    assert_eq!(handoff["deliveries"]["items"], json!([]));
+                    call("delegate", json!({"agentId":reviewer,"task":format!("Review the saved working file: {}", handoff["workingFiles"]["items"][0])}))
+                }
+                (2, 0) => {
+                    assert!(body["messages"].to_string().contains(&sha256));
+                    call("workspace_read", json!({"path":path}))
+                }
+                (2, 1) => {
+                    let read = body["messages"].as_array().unwrap().iter().rev().find(|m| m["role"] == "tool").unwrap();
+                    assert!(read["content"].to_string().contains("export const price = 12;"));
+                    assert!(read["content"].to_string().contains(&sha256));
+                    finish("Reviewed the exact source revision.")
+                }
+                (0, 2) => {
+                    let handoff = last_tool(&body);
+                    assert_eq!(handoff["workingFiles"]["items"], json!([]));
+                    assert_eq!(handoff["acceptance"], "requires_review");
+                    finish("Reviewer confirmed the working version.")
+                }
+                _ => panic!("Unexpected model request, role {role}, step {step}"),
+            }
+        })
+    })).await;
+    group.configure(&model).await;
+    group
+        .send(
+            "Hand the source change from implementation to review.",
+            "followUp",
+            false,
+        )
+        .await;
+    group.done().await;
+    assert_eq!(
+        std::array::from_fn::<_, 3, _>(|i| steps[i].load(Ordering::SeqCst)),
+        [3, 4, 2]
+    );
+    drop(model);
+    group.close().await;
 }

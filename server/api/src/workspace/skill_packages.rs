@@ -387,10 +387,12 @@ pub(crate) async fn read_resource(
             .ok_or_else(invalid)?,
         None => 0,
     };
-    let file = skills
+    let skill = skills
         .iter()
         .find(|skill| skill["id"] == id)
-        .and_then(|skill| skill["skillPackage"]["files"].as_array())
+        .ok_or_else(missing)?;
+    let file = skill["skillPackage"]["files"]
+        .as_array()
         .and_then(|files| files.iter().find(|file| file["path"] == path))
         .ok_or_else(missing)?;
     let bytes: Vec<u8> =
@@ -418,7 +420,7 @@ pub(crate) async fn read_resource(
         (STANDARD.encode(&page[..size]), "base64", offset + size)
     };
     Ok(
-        json!({"skillId":id,"path":path,"encoding":encoding,"content":content,
+        json!({"skillId":id,"name":skill["name"],"version":skill["version"],"path":path,"encoding":encoding,"content":content,
         "offset":offset,"nextOffset":(end < bytes.len()).then_some(end)}),
     )
 }

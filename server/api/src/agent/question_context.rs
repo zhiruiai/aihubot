@@ -6,7 +6,7 @@ use crate::{
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
-pub(super) fn history_entry(message: &Value) -> Value {
+pub(super) fn history_entry(message: &Value, include_group_files: bool) -> Value {
     let mut entry =
         json!({"role":message["role"],"userId":message["userId"],"content":message["content"]});
     if let Some(id) = message["metadata"]["fileId"]
@@ -14,6 +14,19 @@ pub(super) fn history_entry(message: &Value) -> Value {
         .filter(|id| message["kind"] == "file" && crate::computer::model::opaque(id))
     {
         entry["attachment"] = json!({"fileId":id,"name":message["content"]});
+    }
+    let metadata = &message["metadata"];
+    if include_group_files
+        && message["role"] == "assistant"
+        && message["kind"] == "text"
+        && metadata["delegation"]["sourceConversationId"]
+            .as_str()
+            .is_some()
+        && metadata["delegation"]["sourceConversationId"] == message["conversationId"]
+    {
+        if let Some(files) = super::delegation_receipts::history_files(&metadata["workingFiles"]) {
+            entry["workingFiles"] = files;
+        }
     }
     if let Some(answer) = message["metadata"].get("questionAnswer") {
         entry["structuredQuestionAnswer"] = answer.clone();

@@ -145,3 +145,14 @@ fn recall_bounds_escaped_bytes_and_paginates_a_legacy_record() {
     assert_eq!(second["memories"][1]["content"], "Next memory");
     assert!(second["nextCursor"].is_null());
 }
+
+#[test]
+fn finds_a_package_by_its_manifest_name_or_localized_title() {
+    let mut pack = skill("installed", "unchanged");
+    pack["skillPackage"] =
+        json!({"root":"superpowers-engineering","frontmatter":{"metadata":{"title":"工程实践"}}});
+    for query in ["superpowers-engineering", "工程实践"] {
+        let page = list_skills(std::slice::from_ref(&pack), &json!({"query":query})).unwrap();
+        assert_eq!(page["skills"][0]["id"], "installed");
+    }
+}

@@ -86,6 +86,30 @@ async fn software_team_is_reviewed_then_committed_with_its_lead_and_phase_handof
                     .find(|bot| bot["id"] == *id)
                     .unwrap();
                 assert_eq!(bot["instructions"], member["instructions"]);
+                let role = member["key"].as_str().unwrap();
+                let method = match role {
+                    "lead" | "backend" | "frontend" => "superpowers-engineering",
+                    "qa" => "behavior-first",
+                    "release" => "release-review",
+                    "product" => "requirements-review",
+                    other => panic!("Unexpected software team role: {other}"),
+                };
+                assert!(
+                    plan["starterSkills"][role]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|skill| skill["id"] == method),
+                    "{role} must see its method before creation"
+                );
+                let installed = after["skills"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|skill| skill["agentId"] == *id && skill["name"] == method)
+                    .unwrap_or_else(|| panic!("{role} missing {method}"));
+                assert_eq!(installed["status"], "active");
+                assert_eq!(installed["skillPackage"]["format"], "agent-skills");
                 json!({"agentId":id,"assignment":member["assignment"]})
             })
             .collect();

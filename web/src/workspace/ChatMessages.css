@@ -143,3 +143,23 @@
   font-size: 12px;
   font-weight: 400;
 }
+
+.skill-read-details {
+  margin-block-start: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.skill-read-details summary {
+  cursor: pointer;
+}
+
+.skill-read-details ul {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.1rem;
+}
+
+.skill-read-details code {
+  display: block;
+}

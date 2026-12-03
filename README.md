@@ -63,6 +63,12 @@ Recorded in a local desktop build using sample projects and test accounts. For c
 - **Choose the model and its access.** Configure your provider and model in workspace settings, and assign a saved profile to a Bot when it needs a different model. Model requests go to your configured provider. Access to connected apps and computers follows the permissions you grant. [Model configuration](docs/bot-models-and-skills.md) · [Computer access](docs/computer.md)
 - **Personalize each Bot.** Choose from 12 avatar materials, preview the finish, and set any body and eye color with the color picker or a hex value. [See the appearance settings](docs/demo/bot-appearance-studio.webp)
 
+## Develop with a Bot or a team
+
+Give the **Coding Assistant** an existing project and a reproducible problem. For a change that needs independent review, open **Bot library → Team templates → Software Product Team** and give the lead the same project and acceptance criteria. For example, ask the team to fix a release check that approves a build when no tests ran, while keeping passing builds eligible.
+
+The chat reply can show the engineering skill version and the method files the Bot actually opened. When a group member edits registered workspace files, its handoff gives the lead their paths and hashes. QA can reopen that version, run the regression on the authorized computer and send failures back before delivery. [Software team workflow and limits](docs/software-product-team.md)
+
 ## Quick start
 
 **Connect to an existing workspace.** Use your administrator's service URL in a browser or the desktop connector. The release page provides desktop connectors for Apple silicon macOS and Windows x64, and a Linux x64 service package. Extract the Windows ZIP before launching it. [Download](https://github.com/zhiruiai/aihubot/releases) · [Install and connect](docs/desktop-client.md)

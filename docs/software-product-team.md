@@ -11,6 +11,12 @@ The built-in **Software Product Team / 软件产品交付团队** creates a revi
 
 For staffing, create the **AI Staff Recruiter** from the single-Bot catalog. Ask it to reuse existing colleagues and fill only missing responsibilities. It can propose one Bot with `propose_bot` when that tool is offered, or one team draft per root run with `propose_team`. You still review the normal card and confirm in the existing editor. A normal direct chat's `list_peers` may expose only that Bot; the recruiter must not treat that as proof that no reusable Bots exist. The smart-team planner has the broader workspace catalog, and the selected personal primary Bot can discover eligible local colleagues. The recruiter cannot appoint itself primary or silently change a group's membership.
 
+## Inspect the engineering method used in a run
+
+The Coding Assistant and Engineering Lead can work in a direct chat. In a Bot-only team, ask the lead for an independent review when another member should check a change. Give the Bot the location of the existing project and a concrete acceptance condition. For example: a release check must reject an empty test suite and still accept a suite in which every test passed.
+
+Expand **Skill references consulted** on a finished reply to see the installed version and the package files returned by successful skill reads in that run. Repeated reads appear once. Inline instructions and file changes made directly in a terminal have no skill-read receipt. Check the actual test command, outcome and version in the handoff to decide whether the change is ready. A workspace starter installs the current role packages when it creates new Bots. To add Superpowers to an existing Bot, select it in that Bot’s skills library. Human collaboration rooms retain their own permissions for workspace and computer access.
+
 ## Phases and handoffs
 
 | Phase              | Responsible Bot        | Required inputs                                         | Output and release condition                                                                                                                                      |
@@ -28,6 +34,8 @@ A handoff states the goal, prerequisite artifact references, scope and file owne
 The lead waits for each `delegate` result and reads the referenced artifact when the returned excerpt is incomplete.
 
 The response includes `deliveries.items`: up to twelve recent file or website receipts actually published by that exact child run, with message IDs and file hashes or website version IDs. `deliveries.truncated` signals additional cards in the child's conversation. A parent, sibling, earlier run, nested delegate or unregistered file is not silently attributed to this child. A text-only claim such as ‘created an archive’ cannot produce a receipt. Deleted delivery records are omitted. These are publication receipts, not passing-test evidence: `acceptance` remains `requires_review`, including when the child run completes successfully.
+
+For a task delegated inside a Bot workgroup, `workingFiles.items` identifies up to twelve paths written through the workspace tools by the direct child, with the SHA-256 of its last successful write to each. The child’s final message keeps this list for subsequent turns in the same Bot workgroup. A lead can pass these references to QA or the next implementer without posting source files as attachments. Re-read each path to confirm it still has that hash. Writes made directly by shell tools or external editors need independent verification. Private DM delegation returns published receipts only.
 
 One member writes a shared file at a time. For workspace edits, current hashes detect intervening changes. Test failures go back to the responsible implementer with the exact reproduction, followed by QA rechecking the affected behavior. The normal path uses five delegations, leaving at most three for rework or another focused review in the same run. If those are insufficient, the team saves a checkpoint rather than declaring completion.
 

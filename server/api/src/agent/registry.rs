@@ -25,6 +25,7 @@ pub(crate) struct ActiveRun {
     pub background: bool,
     pub kind: &'static str,
     pub(super) activity: std::sync::Mutex<super::run_activity::RunActivityState>,
+    pub(super) working_files: Option<std::sync::Mutex<super::delegation_receipts::WorkingFiles>>,
     pub memory_writes: AtomicUsize,
     pub memory_characters: AtomicUsize,
     pub cancelled: Arc<AtomicBool>,

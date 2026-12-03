@@ -2,9 +2,67 @@ use crate::{
     error::{ApiError, Result},
     workspace::WorkspaceStore,
 };
+use serde::Serialize;
 use serde_json::{Value, json};
 
 const MAX_RECEIPTS: usize = 12;
+
+/// Committed writes by this one child. A later writer can change the file, so callers
+/// must read the path again and compare the hash before building on this version.
+#[derive(Default, Serialize)]
+pub(super) struct WorkingFiles {
+    items: Vec<WorkingFile>,
+    truncated: bool,
+}
+
+#[derive(Serialize)]
+struct WorkingFile {
+    path: String,
+    sha256: String,
+}
+
+impl WorkingFiles {
+    pub(super) fn record(&mut self, path: &str, sha256: &str) {
+        self.items.retain(|file| file.path != path);
+        if self.items.len() == MAX_RECEIPTS {
+            self.items.remove(0);
+            self.truncated = true;
+        }
+        self.items.push(WorkingFile {
+            path: path.to_owned(),
+            sha256: sha256.to_owned(),
+        });
+    }
+}
+
+/// Persisted workspace data can predate the current format. Project only bounded
+/// relative paths and hashes back to the model, never arbitrary message metadata.
+pub(super) fn history_files(value: &Value) -> Option<Value> {
+    let rows = value["items"].as_array()?;
+    let mut files = WorkingFiles {
+        truncated: value["truncated"] == true || rows.len() > MAX_RECEIPTS,
+        ..Default::default()
+    };
+    for row in rows.iter().take(MAX_RECEIPTS) {
+        let path = crate::workspace::file_edits::path(row["path"].as_str()?).ok()?;
+        let sha256 = row["sha256"]
+            .as_str()
+            .filter(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))?;
+        files.record(&path, sha256);
+    }
+    (!files.items.is_empty()).then(|| json!(files))
+}
+
+impl super::registry::ActiveRun {
+    pub(super) fn record_group_write(&self, path: &str, sha256: &str) {
+        if let Some(files) = &self.working_files {
+            files
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .record(path, sha256);
+        }
+    }
+}
 
 /// Return only server-published artifacts from this exact child, never claims in its prose.
 pub(crate) async fn collect(

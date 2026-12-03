@@ -1,4 +1,6 @@
 export default {
+  skillReadHeading: 'Skill references consulted ({{count}})',
+  skillReadTruncated: 'Additional references are omitted.',
   packagedSkillsTitle: 'Packaged skills',
   packagedSkillsSearch: 'Search packaged skills',
   packagedSkillsPreview: 'Preview package',

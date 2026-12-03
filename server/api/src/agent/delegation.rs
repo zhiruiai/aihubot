@@ -128,6 +128,7 @@ pub(crate) fn delegate<'a>(
             background: parent.background,
             kind: "delegated",
             activity: Default::default(),
+            working_files: (snapshot["isGroup"] == true).then(Default::default),
             memory_writes: AtomicUsize::new(0),
             memory_characters: AtomicUsize::new(0),
             cancelled: parent.cancelled.clone(),
@@ -206,6 +207,17 @@ pub(crate) fn delegate<'a>(
                 format!("{previous}\n\n{}", error.message)
             });
         }
+        let working_files = active.working_files.as_ref().map(|files| {
+            let files = files.lock().unwrap_or_else(|error| error.into_inner());
+            json!(*files)
+        });
+        if let Some(files) = working_files.as_ref().filter(|files| {
+            files["items"]
+                .as_array()
+                .is_some_and(|items| !items.is_empty())
+        }) {
+            result["metadata"]["workingFiles"] = files.clone();
+        }
         let saved = runner::finalize(
             state,
             &child_access,
@@ -248,7 +260,10 @@ pub(crate) fn delegate<'a>(
         tools::check_fence(parent, generation)?;
         let content = result["content"].as_str().unwrap_or("");
         let excerpt = content.chars().take(16000).collect::<String>();
-        let details = json!({"agentId":target,"conversationId":destination_id,"resultMessageId":result["id"],"status":if result["status"]=="done" {"completed"} else {"error"},"content":excerpt,"truncated":content.chars().count()>16000,"deliveries":deliveries,"acceptance":"requires_review"});
+        let mut details = json!({"agentId":target,"conversationId":destination_id,"resultMessageId":result["id"],"status":if result["status"]=="done" {"completed"} else {"error"},"content":excerpt,"truncated":content.chars().count()>16000,"deliveries":deliveries,"acceptance":"requires_review"});
+        if let Some(files) = working_files {
+            details["workingFiles"] = files;
+        }
         Ok(
             json!({"content":[{"type":"text","text":details.to_string()}],"details":details,"isError":result["status"]!="done"}),
         )

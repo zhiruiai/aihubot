@@ -1,4 +1,6 @@
 export default {
+  skillReadHeading: '本次查阅的技能（{{count}}）',
+  skillReadTruncated: '仅列出部分技能和参考文件。',
   packagedSkillsTitle: '内置技能',
   packagedSkillsSearch: '搜索内置技能',
   packagedSkillsPreview: '预览技能包',

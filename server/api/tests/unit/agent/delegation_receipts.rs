@@ -51,3 +51,20 @@ async fn receipts_are_bounded_and_never_borrow_other_runs_or_missing_artifacts()
     );
     store.pool.close().await;
 }
+
+#[test]
+fn working_files_keep_recent_distinct_paths_and_the_last_committed_hash() {
+    let mut files = WorkingFiles::default();
+    for i in 0..MAX_RECEIPTS {
+        files.record(&format!("{i}.ts"), "v1");
+    }
+    files.record("0.ts", "v2");
+    assert_eq!(files.items.len(), MAX_RECEIPTS);
+    assert!(!files.truncated);
+    files.record("next.ts", "v1");
+    assert!(files.truncated);
+    assert_eq!(files.items.len(), MAX_RECEIPTS);
+    assert_eq!(files.items[0].path, "2.ts");
+    assert_eq!(files.items[MAX_RECEIPTS - 2].path, "0.ts");
+    assert_eq!(files.items[MAX_RECEIPTS - 2].sha256, "v2");
+}

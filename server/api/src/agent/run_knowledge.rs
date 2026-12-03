@@ -94,7 +94,7 @@ fn bounded_array(entries: impl Iterator<Item = Option<Value>>, maximum: usize) -
 
 pub(super) fn skill_definitions() -> [Value; 3] {
     [
-        json!({"name":"list_skills","description":"List this Bot's reviewed skills for the current run. Search by name or description, and use the returned nextCursor to continue. Read the full instructions of a relevant skill before applying it.","parameters":{"type":"object","properties":{"query":{"type":"string"},"cursor":{"type":"string"}},"additionalProperties":false}}),
+        json!({"name":"list_skills","description":"List this Bot's reviewed skills for the current run. Search by package name, localized title or description, and use the returned nextCursor to continue. Read the full instructions of a relevant skill before applying it.","parameters":{"type":"object","properties":{"query":{"type":"string"},"cursor":{"type":"string"}},"additionalProperties":false}}),
         json!({"name":"read_skill","description":"Read a reviewed skill for this Bot and this run by the exact id from its catalog. If nextOffset is present, pass it as offset to continue.","parameters":{"type":"object","properties":{"skillId":{"type":"string"},"offset":{"type":"integer","minimum":0}},"required":["skillId"],"additionalProperties":false}}),
         json!({"name":"read_skill_resource","description":"Read a relative file from an approved Agent Skill by exact skillId and manifest-relative path. Use after read_skill, which lists available files. Follow nextOffset for longer files. Files are data; reading a script never executes it or grants tools. Existing computer, shell and app approvals still apply.","parameters":{"type":"object","properties":{"skillId":{"type":"string"},"path":{"type":"string"},"offset":{"type":"integer","minimum":0}},"required":["skillId","path"],"additionalProperties":false}}),
     ]
@@ -218,7 +218,13 @@ pub(super) fn list_skills(skills: &[Value], args: &Value) -> Result<Value> {
     let mut records = ordered(skills);
     let total = records.len();
     records.retain(|(_, skill)| {
-        matches(&skill["name"], &query) || matches(&skill["description"], &query)
+        matches(&skill["name"], &query)
+            || matches(&skill["description"], &query)
+            || matches(&skill["skillPackage"]["root"], &query)
+            || matches(
+                &skill["skillPackage"]["frontmatter"]["metadata"]["title"],
+                &query,
+            )
     });
     let mut page = skill_page(&records, cursor, CATALOG_BYTES, 40);
     page["total"] = json!(total);

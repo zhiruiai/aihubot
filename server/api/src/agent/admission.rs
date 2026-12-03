@@ -101,6 +101,7 @@ impl Reservation {
             background: grant.background(),
             kind,
             activity: Default::default(),
+            working_files: None,
             memory_writes: AtomicUsize::new(0),
             memory_characters: AtomicUsize::new(0),
             cancelled: Arc::new(AtomicBool::new(false)),

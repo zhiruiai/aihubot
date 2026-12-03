@@ -88,6 +88,7 @@ export async function fixture(
     transport?: (call: Call, fallback: () => Response) => Response | Promise<Response>;
     onCreated?: (c: Conversation, agents?: BotAgent[]) => void;
     mode?: 'bot' | 'group' | 'team';
+    avatarBodyColor?: string;
   } = {},
 ) {
   const memory = options.memory || storage();
@@ -103,6 +104,7 @@ export async function fixture(
     modelLabel: 'Fixture',
     settings: { configured: false },
     initialMode: options.mode,
+    avatarBodyColor: options.avatarBodyColor,
     onClose() {},
     onCreated(c: Conversation, agents?: BotAgent[]) {
       options.onCreated?.(c, agents);

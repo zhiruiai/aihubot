@@ -1,7 +1,7 @@
 import { uiText } from '../../i18n';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
-import { botProfileDraft } from '../../botProfiles';
+import { newBotProfileDraft } from '../../botProfiles';
 import { Avatar } from '../Avatar';
 import { BotProfileFields } from '../BotProfileFields';
 import '../SmartTeamPanel.css';
@@ -117,7 +117,8 @@ export function SmartTeamMembersView({
                       patch(
                         event.target.value === 'new'
                           ? {
-                              ...(newMemberDrafts.current.get(member.key) || botProfileDraft()),
+                              ...(newMemberDrafts.current.get(member.key) ||
+                                newBotProfileDraft(props.avatarBodyColor)),
                               key: member.key,
                               kind: 'create',
                               assignment: member.assignment,

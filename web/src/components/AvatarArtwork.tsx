@@ -208,12 +208,14 @@ function ResolvedAvatarArtwork({
   color,
   size = 38,
   faceMotion,
+  avatarBodyColor: storedBodyColor,
   avatarMaterial: storedMaterial,
   avatarEyeColor: storedEyeColor,
 }: AvatarArtworkProps & { color: string }) {
   const selected = avatarTheme(theme);
   const form = avatarShape(shape);
-  const base = selected === 'classic' ? CLASSIC_AVATAR.color : color;
+  const bodyColor = avatarEyeColor(storedBodyColor);
+  const base = bodyColor ?? (selected === 'classic' ? CLASSIC_AVATAR.color : color);
   const id = useId();
   const material = avatarMaterial(storedMaterial);
   const eyeColor = avatarEyeColor(storedEyeColor);
@@ -230,6 +232,7 @@ function ResolvedAvatarArtwork({
         displayTheme={selected}
         shape={form}
         color={fill}
+        avatarBodyColor={bodyColor}
         avatarMaterial={material}
         avatarEyeColor={eyeColor}
         size={size}
@@ -253,6 +256,7 @@ function ResolvedAvatarArtwork({
       height={size}
       data-avatar-theme={selected}
       data-avatar-shape={form}
+      data-avatar-body-color={bodyColor}
       data-avatar-material={material}
       data-avatar-eye-color={eyeColor}
       aria-hidden="true"

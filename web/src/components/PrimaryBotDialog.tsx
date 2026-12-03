@@ -1,9 +1,17 @@
+import { useAvatarAppearance } from '../avatarAppearance';
 import './PrimaryBot.css';
 import { PrimaryBotContentView } from './primary/PrimaryBotContentView';
 import { Props } from './primary/parts';
 import { usePrimaryBotContent } from './primary/usePrimaryBotContent';
 export function PrimaryBotDialog(props: Props) {
-  return <PrimaryBotContent key={`${props.userId}:${props.workspaceId}`} {...props} />;
+  const { avatarBodyColor } = useAvatarAppearance();
+  return (
+    <PrimaryBotContent
+      key={`${props.userId}:${props.workspaceId}`}
+      {...props}
+      avatarBodyColor={avatarBodyColor}
+    />
+  );
 }
 function PrimaryBotContent(props: Parameters<typeof usePrimaryBotContent>[0]) {
   const model = usePrimaryBotContent(props);

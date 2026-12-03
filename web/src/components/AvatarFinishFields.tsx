@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { AvatarColorCard } from './AvatarColorCard';
 import { Check } from 'lucide-react';
 import { AVATAR_MATERIALS, type AvatarMaterial, type BotAgent } from '../../../shared/types';
 import { avatarMaterial } from '../avatarThemeCatalog';
@@ -12,20 +13,24 @@ const materials = {
   ceramic: 'common:avatarMaterialCeramic',
   metal: 'common:avatarMaterialMetal',
   pearl: 'common:avatarMaterialPearl',
+  chrome: 'common:avatarMaterialChrome',
+  crystal: 'common:avatarMaterialCrystal',
+  enamel: 'common:avatarMaterialEnamel',
+  obsidian: 'common:avatarMaterialObsidian',
+  satin: 'common:avatarMaterialSatin',
+  holographic: 'common:avatarMaterialHolographic',
 } as const;
-const eyePresets = [
-  ['#202936', 'common:avatarEyeInk'],
-  ['#F3F7FF', 'common:avatarEyeSnow'],
-  ['#E9AA46', 'common:avatarEyeAmber'],
-] as const;
-
 export function AvatarFinishFields({
+  bodyField,
+  eyeFallback,
   value,
   disabled,
   renderSample,
   onMaterialChange,
   onEyeColorChange,
 }: {
+  bodyField: ReactNode;
+  eyeFallback?: string;
   value: Pick<BotAgent, 'avatarEyeColor' | 'avatarMaterial'>;
   renderSample?: (material: AvatarMaterial | undefined) => ReactNode;
   disabled: boolean;
@@ -33,7 +38,6 @@ export function AvatarFinishFields({
   onEyeColorChange: (value: string | undefined) => void;
 }) {
   const id = useId();
-  const color = value.avatarEyeColor?.toUpperCase() || '';
   const defaultLabel = uiText(
     renderSample ? 'common:avatarThemeOriginal' : 'common:avatarInheritTheme',
   );
@@ -80,35 +84,16 @@ export function AvatarFinishFields({
           </select>
         </label>
       )}
-      <div className="avatar-eye-field">
-        <label>
-          <span id={`${id}-eyes`}>
-            {uiText(renderSample ? 'common:avatarDefaultEyeColor' : 'common:avatarEyeColor')}
-          </span>
-          <select
-            disabled={disabled}
-            aria-labelledby={`${id}-eyes`}
-            value={color}
-            onChange={({ currentTarget }) => onEyeColorChange(currentTarget.value || undefined)}
-          >
-            <option value="">{defaultLabel}</option>
-            {eyePresets.map(([hex, name]) => (
-              <option key={hex} value={hex}>
-                {uiText(name)}
-              </option>
-            ))}
-            {color && !eyePresets.some(([hex]) => hex === color) && (
-              <option value={color}>{color}</option>
-            )}
-          </select>
-        </label>
-        <input
-          type="color"
-          aria-label={uiText('common:avatarEyeCustom')}
-          title={uiText('common:avatarEyeCustom')}
-          value={color || eyePresets[0][0]}
+      <div className="avatar-color-pair">
+        {bodyField}
+        <AvatarColorCard
+          kind="eyes"
+          value={value.avatarEyeColor ?? undefined}
+          fallback={eyeFallback ?? '#202936'}
+          defaults={!!renderSample}
           disabled={disabled}
-          onChange={({ currentTarget }) => onEyeColorChange(currentTarget.value.toUpperCase())}
+          onChange={onEyeColorChange}
+          onReset={() => onEyeColorChange(undefined)}
         />
       </div>
     </div>

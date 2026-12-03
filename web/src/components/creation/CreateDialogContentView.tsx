@@ -1,5 +1,6 @@
 import { recommendedStarter } from '../../creationPreview';
 import { currentLanguage } from '../../i18n';
+import { newBotProfileDraft } from '../../botProfiles';
 import { uiText } from '../../i18n';
 import { ChevronRight, Layers3, Loader2, Plus, Sparkles, UserPlus, Users } from 'lucide-react';
 import { useRef } from 'react';
@@ -312,6 +313,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
         )}
         {mode === 'team' ? (
           <SmartTeamPanel
+            avatarBodyColor={props.avatarBodyColor}
             agents={props.agents}
             workspaceId={props.workspaceId}
             userId={props.userId}
@@ -344,7 +346,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 onUse={(draft) => {
                   if (draft.kind === 'bot')
                     model.chooseStarter(
-                      draft.profile,
+                      newBotProfileDraft(props.avatarBodyColor, draft.profile),
                       recommendedStarter(draft, currentLanguage()),
                     );
                 }}

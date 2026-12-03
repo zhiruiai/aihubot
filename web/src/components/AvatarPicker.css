@@ -12,21 +12,18 @@
 .avatar-picker-options {
   min-width: 0;
 }
-.bot-avatar-picker .bot-identity-picker :is(.color-choices, .shape-choices) {
+.bot-avatar-picker .bot-identity-picker .shape-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   gap: 4px;
   max-width: 284px;
 }
-.bot-avatar-picker .bot-identity-picker :is(.color-choices, .shape-choices) > button {
+.bot-avatar-picker .bot-identity-picker .shape-choices > button {
   width: 44px;
   height: 44px;
   padding: 0;
   border-radius: 8px;
   opacity: 1;
-}
-.bot-avatar-picker .color-choices > button {
-  color: #182d3d;
 }
 .bot-avatar-picker .shape-choices > button {
   overflow: hidden;
@@ -36,7 +33,7 @@
   outline-offset: -2px;
   background: var(--avatar-selection-soft);
 }
-.bot-avatar-picker .bot-identity-picker :is(.color-choices, .shape-choices) > button:focus-visible {
+.bot-avatar-picker .bot-identity-picker .shape-choices > button:focus-visible {
   outline: 2px solid var(--avatar-selection-ink);
   outline-offset: -2px;
 }
@@ -44,7 +41,7 @@
   pointer-events: none;
 }
 @container (max-width: 372px) {
-  .bot-avatar-picker .bot-identity-picker :is(.color-choices, .shape-choices) {
+  .bot-avatar-picker .bot-identity-picker .shape-choices {
     grid-template-columns: repeat(3, 44px);
   }
 }

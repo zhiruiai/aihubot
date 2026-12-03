@@ -23,6 +23,7 @@ import { AppearanceSettings } from './AppearanceSettings';
 import { WorkspaceTimeZoneSettings } from './WorkspaceTimeZoneSettings';
 import { Dialog } from './UI';
 import './WorkspaceSettingsDialog.css';
+import './workspaceSettings/SettingsPanels.css';
 
 type Props = {
   data: Bootstrap;

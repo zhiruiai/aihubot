@@ -49,6 +49,7 @@ _Snapshot _snapshot(Object? value) {
               'useCustomAvatarTheme',
               'avatarMaterial',
               'avatarEyeColor',
+              'avatarBodyColor',
             }.contains,
           ) &&
           data.containsKey('customAvatarTheme')) {
@@ -59,6 +60,7 @@ _Snapshot _snapshot(Object? value) {
         final finish = readAvatarFinish(data);
         if ((data['avatarMaterial'] == null || finish.material != null) &&
             (data['avatarEyeColor'] == null || finish.eyeColor != null) &&
+            (data['avatarBodyColor'] == null || finish.bodyColor != null) &&
             family is String &&
             avatarThemes.contains(family) &&
             useCustom is bool &&

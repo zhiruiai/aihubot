@@ -13,11 +13,25 @@ const fields = [
   'spellCheck',
   'avatarTheme',
   'avatarMaterial',
+  'avatarBodyColor',
   'avatarEyeColor',
   'customAvatarTheme',
   'useCustomAvatarTheme',
 ];
-const avatarMaterials = new Set(['matte', 'gloss', 'glass', 'metal', 'ceramic', 'pearl']);
+const avatarMaterials = new Set([
+  'matte',
+  'gloss',
+  'glass',
+  'metal',
+  'ceramic',
+  'pearl',
+  'chrome',
+  'crystal',
+  'enamel',
+  'obsidian',
+  'satin',
+  'holographic',
+]);
 const themeId = (value) =>
   typeof value === 'string' &&
   (['colorful', 'classic', 'companions', 'pandas', 'dinosaurs', 'chicks', 'elephants'].includes(
@@ -41,10 +55,10 @@ function validAppearance(raw) {
       typeof value.spellCheck !== 'boolean' ||
       (value.avatarTheme !== undefined && !themeId(value.avatarTheme)) ||
       (value.avatarMaterial !== undefined && !avatarMaterials.has(value.avatarMaterial)) ||
-      (value.avatarEyeColor !== undefined &&
-        !(
-          typeof value.avatarEyeColor === 'string' && /^#[0-9a-f]{6}$/i.test(value.avatarEyeColor)
-        )) ||
+      [value.avatarBodyColor, value.avatarEyeColor].some(
+        (color) =>
+          color !== undefined && !(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)),
+      ) ||
       (value.useCustomAvatarTheme !== undefined && typeof value.useCustomAvatarTheme !== 'boolean')
     )
       return false;

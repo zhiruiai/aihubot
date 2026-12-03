@@ -99,6 +99,7 @@ export interface BotTeamCatalogMember {
     | 'color'
     | 'avatarImageId'
     | 'avatarMaterial'
+    | 'avatarBodyColor'
     | 'avatarEyeColor'
   > & {
     /** Public reference metadata for the exact reviewed source avatar, never a source capability. */

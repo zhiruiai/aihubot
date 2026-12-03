@@ -391,6 +391,7 @@ async fn open(
             "avatar",
             "color",
             "avatarMaterial",
+            "avatarBodyColor",
             "avatarEyeColor",
             "avatarImageId",
             "modelProfileId",

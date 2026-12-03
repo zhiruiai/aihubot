@@ -1,0 +1,183 @@
+/* Each category uses the same reading edge; wide controls use the width of the pane. */
+.workspace-settings-panel .appearance-settings {
+  margin-top: 18px;
+}
+.workspace-settings-panel .appearance-preferences-card {
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.workspace-settings-panel .appearance-setting-row {
+  min-height: 50px;
+}
+.workspace-settings-panel .appearance-setting-row select {
+  min-height: 34px;
+}
+.workspace-settings-panel .time-zone-settings {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.workspace-settings-panel .time-zone-select select {
+  max-width: 28rem;
+}
+.workspace-settings-panel .time-zone-actions:empty {
+  display: none;
+}
+.workspace-settings-panel .computer-location-chooser,
+.workspace-settings-panel .computer-authorization {
+  padding: 14px;
+  border-radius: 10px;
+}
+.workspace-settings-panel .computer-location-options {
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+}
+.workspace-settings-panel .computer-location-option {
+  justify-content: center;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 6px;
+}
+.workspace-settings-panel .computer-location-option[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+.workspace-settings-panel .platform-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workspace-settings-panel .platform-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.workspace-settings-panel .platform-section-heading > div {
+  flex: 1 1 175px;
+}
+.workspace-settings-panel .account-devices-body {
+  padding: 0;
+}
+.workspace-settings-panel .account-device-row {
+  gap: 10px;
+  padding-block: 12px;
+}
+.workspace-settings-panel .updates-versions {
+  grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.workspace-settings-panel .updates-versions > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.workspace-settings-panel .updates-versions dt {
+  font-size: 12px;
+}
+.workspace-settings-panel .updates-versions dd {
+  font-size: 15px;
+  font-weight: 550;
+}
+.workspace-settings-panel .usage-summary {
+  gap: 0;
+  margin-block: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  border-radius: 10px;
+}
+.workspace-settings-panel .usage-summary > div {
+  gap: 4px;
+  border: 0;
+  background: none;
+}
+.workspace-settings-panel .usage-summary > div + div {
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+}
+.workspace-settings-panel .usage-toolbar {
+  justify-content: start;
+}
+.workspace-settings-panel .usage-toolbar :is(select, button) {
+  min-height: 36px;
+}
+.workspace-settings-panel .usage-empty {
+  padding: 12px 0;
+}
+.notification-delivery {
+  padding: 0 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.notification-delivery .notification-permission {
+  padding: 9px 12px;
+}
+.notification-delivery .notification-permission p {
+  margin: 0 0 4px;
+}
+.notification-filters {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  margin-block: 16px;
+}
+.notification-filters fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.notification-filters .notification-option {
+  min-height: 40px;
+  padding-block: 9px;
+}
+.memory-export-step {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--surface-subtle);
+}
+.memory-export-step label {
+  min-width: 0;
+  font-size: 12px;
+}
+.memory-export-step button {
+  justify-self: end;
+  min-height: 32px;
+}
+.memory-export-step textarea {
+  grid-column: 1 / -1;
+}
+.workspace-settings-panel .memory-export-step textarea {
+  min-height: 64px;
+  height: 72px;
+  background: var(--surface);
+}
+.workspace-settings-panel .memory-import-panel > label {
+  margin-top: 4px;
+}
+.workspace-settings-panel .memory-import-panel textarea {
+  color: var(--text);
+  border-color: var(--border);
+}
+@container settings-page (min-width: 530px) {
+  .notification-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .workspace-settings-panel .time-zone-select {
+    display: grid;
+    grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1.3fr);
+    align-items: center;
+  }
+}

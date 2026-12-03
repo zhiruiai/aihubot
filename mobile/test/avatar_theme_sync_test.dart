@@ -56,31 +56,39 @@ void main() {
           final sent = jsonDecode(r.body);
           expect(sent['theme']['avatarEyeColor'], '#aa22cc');
           expect(sent['theme']['avatarMaterial'], 'metal');
+          expect(sent['theme']['avatarBodyColor'], '#9141fe');
           remote = _response(sent['theme'], 2);
         }
         return jsonResponse(remote);
       });
       await f.session.preferences(
-        finish: (material: 'ceramic', eyeColor: '#111111'),
+        finish: (
+          bodyColor: '#9141fe',
+          material: 'ceramic',
+          eyeColor: '#111111',
+        ),
       );
       await f.session.avatarSync.reload();
       expect(f.session.avatarSelection.finish, (
+        bodyColor: null,
         material: 'metal',
         eyeColor: null,
       ));
       await f.session.preferences(
-        finish: (material: 'metal', eyeColor: '#aa22cc'),
+        finish: (bodyColor: '#9141fe', material: 'metal', eyeColor: '#aa22cc'),
       );
       await f.session.avatarSync.save(f.session.avatarSelection);
       expect(f.session.avatarSync.problem, isNull);
       remote = _response(_theme('pandas'), 3);
       await f.session.avatarSync.reload();
       expect(f.session.avatarSelection.finish, (
+        bodyColor: null,
         material: null,
         eyeColor: null,
       ));
       f.session.selectWorkspace(null);
       expect(f.session.avatarSelection.finish, (
+        bodyColor: '#9141fe',
         material: 'ceramic',
         eyeColor: '#111111',
       ));
@@ -394,6 +402,8 @@ void main() {
           ),
         );
         final zh = locale == 'zh';
+        await tester.tap(find.text(zh ? 'Bot 形象' : 'Bot appearance'));
+        await tester.pumpAndSettle();
         Future<void> tap(String label) async {
           final target = find.text(label);
           await tester.scrollUntilVisible(target, 170);

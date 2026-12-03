@@ -1,7 +1,7 @@
 import { uiText } from '../../i18n';
 import { Check, ChevronDown, Loader2, Plus } from 'lucide-react';
 import { GROUP_MAX_MEMBERS } from '../../../../shared/group-members';
-import { botProfileDraft } from '../../botProfiles';
+import { newBotProfileDraft } from '../../botProfiles';
 import '../SmartTeamPanel.css';
 import './SmartTeamReview.css';
 import { SmartTeamCatalogView } from './SmartTeamCatalogView';
@@ -110,7 +110,12 @@ export function SmartTeamEditorView(model: SmartTeamModel) {
                 ...draft.members,
                 existing
                   ? { key, kind: 'reuse', agentId: existing.id, assignment: '' }
-                  : { ...botProfileDraft(), key, kind: 'create', assignment: '' },
+                  : {
+                      ...newBotProfileDraft(props.avatarBodyColor),
+                      key,
+                      kind: 'create',
+                      assignment: '',
+                    },
               ],
             });
           }}

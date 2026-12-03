@@ -222,6 +222,7 @@ async fn snapshot(
                     "description",
                     "avatar",
                     "avatarMaterial",
+                    "avatarBodyColor",
                     "avatarEyeColor",
                     "color",
                     "status",
@@ -241,7 +242,9 @@ async fn snapshot(
         }
     }
     data["agents"] = json!(agents);
-    data["followUp"] = followups::current(&store, &cid).await?.unwrap_or(Value::Null);
+    data["followUp"] = followups::current(&store, &cid)
+        .await?
+        .unwrap_or(Value::Null);
     let mut conn = store.pool.acquire().await?;
     let rows: Vec<String> = sqlx::query_scalar(
         "SELECT data FROM messages WHERE json_extract(data,'$.conversationId')=?

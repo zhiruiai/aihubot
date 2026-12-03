@@ -9,6 +9,50 @@ import 'support.dart';
 
 void main() {
   test(
+    'the body default seeds only new members of a newly generated plan',
+    () async {
+      final server = TeamServer();
+      final f = await fixture(server.handle);
+      f.scope.data = teamSnapshot();
+      await f.session.preferences(
+        finish: (material: null, eyeColor: null, bodyColor: '#922de3'),
+      );
+      final c = TeamController(f.scope);
+      await c.initialize();
+      c.changeGoal('Assemble reviewers');
+      await c.start();
+      server.current['status'] = 'ready';
+      server.current['draft']['members'] = [
+        server.current['draft']['members'][0],
+        {
+          ...(profile('New reviewer')..remove('id')),
+          'key': 'second',
+          'assignment': 'Review',
+          'kind': 'create',
+        },
+      ];
+      await c.load(planId);
+      final members = c.draft!['members'] as List;
+      expect(members.first.containsKey('avatarBodyColor'), false);
+      expect(members.last['avatarBodyColor'], '#922de3');
+      expect(members.last['color'], '#922de3');
+      final reopened = TeamController(f.scope);
+      await reopened.initialize(planId);
+      expect(
+        reopened.draft!['members'].last.containsKey('avatarBodyColor'),
+        false,
+      );
+      await c.save(commit: true);
+      final payload = jsonDecode(server.posts.last.body);
+      expect(payload['draft']['members'].last['avatarBodyColor'], '#922de3');
+      reopened.dispose();
+      c.dispose();
+      f.scope.dispose();
+      f.session.dispose();
+    },
+  );
+
+  test(
     'plan edits and commit are distinct from explicit idempotent start',
     () async {
       final server = TeamServer();

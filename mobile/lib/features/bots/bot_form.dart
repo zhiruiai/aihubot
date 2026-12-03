@@ -8,6 +8,7 @@ import '../../widgets/bot_avatar.dart';
 import 'avatar_crop_dialog.dart';
 import 'bot_model_picker.dart';
 import '../../widgets/avatar_finish_fields.dart';
+import '../../widgets/avatar_color_card.dart';
 import '../../core/avatar_finish.dart';
 
 class BotForm extends StatefulWidget {
@@ -22,6 +23,7 @@ class BotForm extends StatefulWidget {
     this.avatarTargetCurrent,
     this.sharedAvatar,
     this.managed = false,
+    this.existingBot = false,
   });
   final Json initial;
   final bool enabled;
@@ -31,7 +33,7 @@ class BotForm extends StatefulWidget {
   final WorkspaceController? modelScope;
   final bool Function()? avatarTargetCurrent;
   final Object? sharedAvatar;
-  final bool managed;
+  final bool managed, existingBot;
   @override
   State<BotForm> createState() => _BotFormState();
 }
@@ -165,7 +167,8 @@ class _BotFormState extends State<BotForm> {
                         width: 2,
                         color: draft['avatar'] == shape
                             ? avatarColorValue(
-                                displayAvatarColor(draft['color']),
+                                validAvatarColor(draft['avatarBodyColor']) ??
+                                    displayAvatarColor(draft['color']),
                               )
                             : Colors.transparent,
                       ),
@@ -175,6 +178,7 @@ class _BotFormState extends State<BotForm> {
                         'avatar': shape,
                         'color': draft['color'],
                         'avatarMaterial': draft['avatarMaterial'],
+                        'avatarBodyColor': draft['avatarBodyColor'],
                         'avatarEyeColor': draft['avatarEyeColor'],
                       },
                       family: widget.family,
@@ -186,42 +190,32 @@ class _BotFormState extends State<BotForm> {
             .toList(),
       ),
       const SizedBox(height: 16),
-      Text(context.tr('color'), style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 10,
-        children: avatarColors
-            .map(
-              (hex) => Semantics(
-                button: true,
-                selected:
-                    displayAvatarColor(draft['color']).toLowerCase() ==
-                    hex.toLowerCase(),
-                label: hex,
-                child: InkWell(
-                  onTap: widget.enabled ? () => change('color', hex) : null,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: avatarColorValue(hex),
-                      shape: BoxShape.circle,
-                    ),
-                    child:
-                        displayAvatarColor(draft['color']).toLowerCase() ==
-                            hex.toLowerCase()
-                        ? const Icon(Icons.check, color: Color(0xff182d3d))
-                        : null,
-                  ),
-                ),
-              ),
-            )
-            .toList(),
-      ),
+      if (draft['avatarImageId'] == null)
+        AvatarColorCard(
+          label: context.tr('avatarBodyColor'),
+          value: validAvatarColor(draft['avatarBodyColor']),
+          fallback: displayAvatarColor(draft['color']),
+          presets: avatarColors,
+          inheritLabel: context.tr('avatarThemeOriginal'),
+          onChanged: widget.enabled
+              ? (v) {
+                  if (!widget.existingBot) {
+                    draft['color'] =
+                        v ??
+                        avatarRoleColors[draft['avatar']] ??
+                        defaultAvatarColor;
+                  }
+                  change('avatarBodyColor', v);
+                }
+              : null,
+        ),
       if (draft['avatarImageId'] == null) ...[
         const SizedBox(height: 16),
         AvatarFinishFields(
           finish: readAvatarFinish(draft),
+          profileColor:
+              validAvatarColor(draft['avatarBodyColor']) ??
+              displayAvatarColor(draft['color']),
           enabled: widget.enabled,
           onChanged: (next) {
             final previous = readAvatarFinish(draft);

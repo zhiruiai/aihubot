@@ -1,3 +1,4 @@
+import { newBotProfileDraft } from '../botProfiles';
 import { useState } from 'react';
 import type { Message } from '../../../shared/types';
 import { parseCreationPreview, type ReviewedBotDraft } from '../creationPreview';
@@ -39,7 +40,11 @@ export function CreationDraftCard({
           className="secondary-button"
           onClick={() => {
             if (!current()) return;
-            if (draft.kind === 'bot') onProfile(draft);
+            if (draft.kind === 'bot')
+              onProfile({
+                ...draft,
+                profile: newBotProfileDraft(appearance.avatarBodyColor, draft.profile),
+              });
             else {
               appearance.updateAvatar({
                 customAvatarTheme: draft.theme,

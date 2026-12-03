@@ -121,6 +121,7 @@ export interface SharedBotCard {
   description: string;
   avatar: BotAgent['avatar'];
   avatarMaterial?: BotAgent['avatarMaterial'];
+  avatarBodyColor?: BotAgent['avatarBodyColor'];
   avatarEyeColor?: BotAgent['avatarEyeColor'];
   color: string;
   avatarPath?: string;

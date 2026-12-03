@@ -73,6 +73,8 @@ void main() {
       await tester.pumpWidget(
         testApp(DeviceSettings(session: f.session, scope: f.scope)),
       );
+      await tester.tap(find.text('Bot appearance'));
+      await tester.pumpAndSettle();
       final entry = find.widgetWithText(
         OutlinedButton,
         'Design avatar theme with AI',

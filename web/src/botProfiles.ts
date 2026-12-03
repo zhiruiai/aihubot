@@ -23,9 +23,19 @@ export function botProfileDraft(agent?: BotAgent): BotProfileDraft {
     avatar: agent?.avatar || 'orb',
     avatarImageId: agent?.avatarImageId ?? null,
     ...(agent?.avatarMaterial != null ? { avatarMaterial: agent.avatarMaterial } : {}),
+    ...(agent?.avatarBodyColor != null ? { avatarBodyColor: agent.avatarBodyColor } : {}),
     ...(agent?.avatarEyeColor != null ? { avatarEyeColor: agent.avatarEyeColor } : {}),
     ...(agent?.modelProfileId !== undefined ? { modelProfileId: agent.modelProfileId } : {}),
   };
+}
+export function newBotProfileDraft(
+  defaultColor?: string,
+  template?: BotProfileDraft,
+): BotProfileDraft {
+  const profile = template ? structuredClone(template) : botProfileDraft();
+  return defaultColor && profile.avatarBodyColor === undefined
+    ? { ...profile, color: defaultColor, avatarBodyColor: defaultColor }
+    : profile;
 }
 export function botProfileProblem(draft: BotProfileDraft) {
   if (!draft.name.trim() || draft.name.length > 40) return uiText('bots:text_4801ed294538');
@@ -36,6 +46,7 @@ export function botProfileProblem(draft: BotProfileDraft) {
     !/^#[\da-f]{6}$/i.test(draft.color) ||
     !botShapes.includes(draft.avatar) ||
     (draft.avatarMaterial != null && !AVATAR_MATERIALS.includes(draft.avatarMaterial)) ||
+    (draft.avatarBodyColor != null && !/^#[\da-f]{6}$/i.test(draft.avatarBodyColor)) ||
     (draft.avatarEyeColor != null && !/^#[\da-f]{6}$/i.test(draft.avatarEyeColor))
   )
     return uiText('bots:text_9bc83528ca7b');

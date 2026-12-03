@@ -17,6 +17,7 @@ export function createTeamPlanActions(readContext: () => TeamPlanActionsContext)
       setGoal,
       setDraft,
       draftRevision,
+      startRequest,
       setError,
     } = readContext();
 
@@ -29,7 +30,25 @@ export function createTeamPlanActions(readContext: () => TeamPlanActionsContext)
     if (replace || !latest.current.plan || latest.current.goal === latest.current.plan.goal)
       setGoal(value.goal);
     if (replace || !latest.current.draft || value.status !== 'ready') {
-      setDraft(value.draft);
+      const seed = latest.current.props.avatarBodyColor;
+      const fresh =
+        startRequest.current &&
+        startRequest.current.requestId === value.requestId &&
+        !startRequest.current.template &&
+        value.status === 'ready' &&
+        (latest.current.plan?.id !== value.id || latest.current.plan.status === 'generating');
+      setDraft(
+        seed && fresh && value.draft
+          ? {
+              ...value.draft,
+              members: value.draft.members.map((member) =>
+                member.kind === 'create' && member.avatarBodyColor === undefined
+                  ? { ...member, color: seed, avatarBodyColor: seed }
+                  : member,
+              ),
+            }
+          : value.draft,
+      );
       draftRevision.current = value.revision;
     } else if (value.revision !== draftRevision.current) setError(uiText('bots:text_351f65f6621f'));
   }

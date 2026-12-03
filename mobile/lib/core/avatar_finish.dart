@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 
 import 'avatar_palette.dart';
+import 'avatar_surface.dart';
 
 const avatarMaterials = [
   'matte',
@@ -9,15 +10,29 @@ const avatarMaterials = [
   'metal',
   'ceramic',
   'pearl',
+  'chrome',
+  'crystal',
+  'enamel',
+  'obsidian',
+  'satin',
+  'holographic',
 ];
-typedef AvatarFinish = ({String? material, String? eyeColor});
-const AvatarFinish themeFinish = (material: null, eyeColor: null);
+typedef AvatarFinish = ({
+  String? material,
+  String? eyeColor,
+  String? bodyColor,
+});
+const AvatarFinish themeFinish = (
+  material: null,
+  eyeColor: null,
+  bodyColor: null,
+);
 final _hexColor = RegExp(r'^#[0-9a-fA-F]{6}$');
 
-String? validEyeColor(Object? value) =>
+String? validAvatarColor(Object? value) =>
     value is String && _hexColor.hasMatch(value) ? value.toLowerCase() : null;
-Color? botEyeColor(Object? value) {
-  final hex = validEyeColor(value);
+Color? exactAvatarColor(Object? value) {
+  final hex = validAvatarColor(value);
   return hex == null ? null : avatarColorValue(hex);
 }
 
@@ -25,13 +40,23 @@ AvatarFinish readAvatarFinish(Map<String, dynamic> data) => (
   material: avatarMaterials.contains(data['avatarMaterial'])
       ? data['avatarMaterial'] as String
       : null,
-  eyeColor: validEyeColor(data['avatarEyeColor']),
+  eyeColor: validAvatarColor(data['avatarEyeColor']),
+  bodyColor: validAvatarColor(data['avatarBodyColor']),
 );
 
 Map<String, String> avatarFinishData(AvatarFinish value) => {
   if (value.material case final String material) 'avatarMaterial': material,
+  if (value.bodyColor case final String bodyColor) 'avatarBodyColor': bodyColor,
   if (value.eyeColor case final String eyeColor) 'avatarEyeColor': eyeColor,
 };
+
+/// Seed a new draft once, preserving the caller's explicit selection or reset.
+Map<String, dynamic> seedNewAvatarBody(
+  Map<String, dynamic> profile,
+  String? color,
+) => color == null || profile.containsKey('avatarBodyColor')
+    ? profile
+    : {...profile, 'color': color, 'avatarBodyColor': color};
 
 /// Percentages and direction match the desktop vector finish.
 Gradient? avatarMaterialGradient(Object? material, Color base) {
@@ -105,6 +130,66 @@ Gradient? avatarMaterialGradient(Object? material, Color base) {
         tint(-.12),
       ],
     ),
+    'chrome' => AvatarSurface(
+      'chrome',
+      stops: const [0, 0.27, 0.57, 0.8, 1],
+      colors: [tint(0.91), tint(0.29), tint(-0.16), tint(-0.62), tint(0.21)],
+    ),
+    'crystal' => AvatarSurface(
+      'crystal',
+      stops: const [0, 0.35, 0.62, 0.87, 1],
+      colors: [tint(0.78), tint(0.05), tint(-0.21), tint(-0.48), tint(0.44)],
+    ),
+    'enamel' => AvatarSurface(
+      'enamel',
+      stops: const [0, 0.26, 0.56, 0.84, 0.95, 1],
+      colors: [
+        tint(0.49),
+        tint(0.15),
+        tint(-0.03),
+        tint(-0.48),
+        tint(-0.6),
+        tint(0.12),
+      ],
+    ),
+    'obsidian' => AvatarSurface(
+      'obsidian',
+      stops: const [0, 0.22, 0.53, 0.75, 0.94, 1],
+      colors: [
+        Color.lerp(base, const Color(0xffa8afd4), 0.32)!,
+        tint(-0.51),
+        tint(-0.82),
+        tint(-0.9),
+        tint(-0.59),
+        Color.lerp(base, const Color(0xffc8c0d7), 0.13)!,
+      ],
+    ),
+    'satin' => AvatarSurface(
+      'satin',
+      stops: const [0, 0.19, 0.35, 0.49, 0.65, 0.83, 1],
+      colors: [
+        tint(-0.2),
+        tint(0.26),
+        Color.lerp(base, const Color(0xfffff1e3), 0.74)!,
+        tint(0.13),
+        tint(-0.22),
+        tint(-0.47),
+        tint(0.24),
+      ],
+    ),
+    'holographic' => AvatarSurface(
+      'holographic',
+      stops: const [0, 0.22, 0.43, 0.59, 0.75, 0.93, 1],
+      colors: [
+        Color.lerp(base, const Color(0xffc0fcfa), 0.78)!,
+        Color.lerp(base, const Color(0xffbd8aef), 0.4)!,
+        tint(0.08),
+        Color.lerp(base, const Color(0xffffe2ae), 0.67)!,
+        Color.lerp(base, const Color(0xff96e9e4), 0.61)!,
+        tint(-0.42),
+        tint(0.43),
+      ],
+    ),
     _ => null,
   };
 }
@@ -119,6 +204,7 @@ String applyAvatarMaterial(String svg, Gradient? finish, Color? baseColor) {
       ? 'radialGradient'
       : 'linearGradient';
   final direction = switch (finish) {
+    AvatarSurface() => 'cx="33%" cy="28%" r="76%"',
     RadialGradient() => 'cx="29%" cy="22%" r="86%"',
     LinearGradient(begin: Alignment.topCenter) =>
       'x1="50%" y1="0%" x2="50%" y2="100%"',
@@ -132,7 +218,10 @@ String applyAvatarMaterial(String svg, Gradient? finish, Color? baseColor) {
       '<stop offset="${finish.stops![i]}" stop-color="#${_rgb(color)}" stop-opacity="${color.a}"/>',
     );
   }
-  return svg
+  final surface = finish is AvatarSurface
+      ? finish.decorateSvg(svg, _rgb(baseColor))
+      : svg;
+  return surface
       .replaceAll('fill="#${_rgb(baseColor)}"', 'fill="url(#bot-material)"')
       .replaceFirst(
         '>',

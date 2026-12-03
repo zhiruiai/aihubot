@@ -230,6 +230,11 @@ test(
       t.diagnostic('1440px: wheel and keyboard work; fixed controls respect system scrollbar mode');
       await themes.getByRole('button', { name: 'Design an avatar theme' }).click();
       const navigation = dialog.locator('.workspace-settings-navigation');
+      const visitCategory = async (name: string) => {
+        const jump = navigation.getByRole('combobox', { name: 'Settings categories' });
+        if (await jump.isVisible()) await jump.selectOption({ label: name });
+        else await navigation.getByRole('button', { name, exact: true }).click();
+      };
       for (const [width, height] of [
         [1440, 900],
         [1200, 820],
@@ -347,7 +352,7 @@ test(
           ['Signed-in devices', 'devices', '#settings-section-devices'],
           ['Updates', 'updates', '.updates-panel[aria-busy="false"]'],
         ]) {
-          await navigation.getByRole('button', { name: label, exact: true }).click();
+          await visitCategory(label);
           await main.locator(ready).waitFor();
           assert.equal(
             await main.evaluate((node) => node.scrollTop),
@@ -382,14 +387,14 @@ test(
           });
           assert.equal(footerReachable, true, `${section} Done is not covered at ${width}`);
         }
-        await navigation.getByRole('button', { name: 'Bot appearance', exact: true }).click();
+        await visitCategory('Bot appearance');
         assert.equal(await main.evaluate((node) => node.scrollTop), 0);
         await themes.getByRole('button', { name: 'Built-in themes 7', exact: true }).click();
         t.diagnostic(
           `${width}px: themes, long/short categories, pinned controls and scrolling verified`,
         );
       }
-      await navigation.getByRole('button', { name: 'Bot work', exact: true }).click();
+      await visitCategory('Bot work');
       const opener = dialog.getByRole('button', { name: /Primary Bot.*Not selected/ });
       const primary = page.getByRole('dialog', { name: 'Your primary Bot' });
       for (const size of [
@@ -428,7 +433,7 @@ test(
         await close.click();
         await opener.waitFor();
       }
-      await navigation.getByRole('button', { name: 'General', exact: true }).click();
+      await visitCategory('General');
       await dialog.getByRole('combobox', { name: 'Language', exact: true }).selectOption('zh-CN');
       const chinese = page.getByRole('dialog', { name: '设置', exact: true });
       assert.equal(

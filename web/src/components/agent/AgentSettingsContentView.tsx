@@ -200,6 +200,7 @@ export function AgentSettingsContentView(model: AgentSettingsContentModel) {
             }}
           >
             <BotProfileFields
+              preserveRoleColor
               modelSelection
               key={avatarEdits.resetKey}
               section={tab}

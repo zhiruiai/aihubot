@@ -1,7 +1,7 @@
 .avatar-finish-fields {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px 12px;
   align-items: end;
 }
@@ -23,40 +23,13 @@
   background: var(--surface);
   font: inherit;
 }
-.avatar-eye-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
-  align-items: end;
-  gap: 6px;
-}
-.avatar-eye-field input[type='color'] {
-  box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  cursor: pointer;
-}
-.avatar-eye-field input::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.avatar-eye-field input::-webkit-color-swatch {
-  border: 0;
-  border-radius: 4px;
-}
-@container (max-width: 295px) {
-  .avatar-finish-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .avatar-finish-fields[data-samples] {
   grid-template-columns: minmax(0, 1fr);
   padding-bottom: 14px;
   row-gap: 10px;
+}
+.avatar-material-samples {
+  container: material-options / inline-size;
 }
 .avatar-material-samples > span {
   display: block;
@@ -66,8 +39,23 @@
 }
 .avatar-material-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+}
+@container material-options (min-width: 305px) {
+  .avatar-material-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container material-options (min-width: 465px) {
+  .avatar-material-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.avatar-material-grid button > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .avatar-material-grid button {
   position: relative;
@@ -100,29 +88,44 @@
   outline: 2px solid var(--avatar-selection-ink);
   outline-offset: -2px;
 }
-.avatar-finish-fields[data-samples] .avatar-eye-field {
-  justify-self: start;
-  grid-template-columns: minmax(0, 1fr) 36px;
+
+.avatar-color-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  align-items: stretch;
+  gap: 8px;
 }
-.avatar-finish-fields[data-samples] .avatar-eye-field label {
+.avatar-finish-fields:not([data-samples]) > label {
+  max-width: 22rem;
+}
+.appearance-avatar-finish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.avatar-finish-preview {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  margin: 0;
+  padding: 10px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 46%, var(--surface) 0, var(--surface-subtle) 80%);
+  font-size: 12px;
 }
-.avatar-finish-fields[data-samples] .avatar-eye-field select {
-  width: auto;
-  flex: 1;
+.appearance-avatar-finish > .avatar-finish-fields {
+  grid-column: auto;
 }
-@container avatar-themes (max-width: 460px) {
-  .avatar-material-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+@container avatar-themes (min-width: 560px) {
+  .appearance-avatar-finish {
+    grid-template-columns: minmax(100px, 22%) minmax(0, 1fr);
+    align-items: stretch;
   }
-}
-@container avatar-themes (max-width: 225px) {
-  .avatar-material-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .avatar-finish-fields[data-samples] .avatar-eye-field label {
-    display: grid;
+  .avatar-finish-preview {
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 14px;
   }
 }

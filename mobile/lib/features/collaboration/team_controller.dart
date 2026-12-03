@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../core/api.dart';
+import '../../core/avatar_finish.dart';
 import '../../core/byte_read.dart';
 import '../../core/request_ids.dart';
 import '../../core/workspace_controller.dart';
@@ -18,6 +19,7 @@ class TeamController extends ChangeNotifier {
   Json? plan, draft, observed, review;
   Json? _body;
   String? _path, error, notice;
+  ({String requestId, String color})? _newMemberBody;
   String goal = '';
   List<Json> history = [];
   bool busy = false, ready = false, blocked = false, _closed = false;
@@ -103,6 +105,17 @@ class TeamController extends ChangeNotifier {
     plan = next;
     goal = next['goal'];
     draft = next['draft'] is Json ? copyJson(next['draft']) : null;
+    final seed = _newMemberBody;
+    if (seed != null &&
+        seed.requestId == next['requestId'] &&
+        next['status'] == 'ready') {
+      _newMemberBody = null;
+      final members = draft!['members'] as List;
+      draft!['members'] = [
+        for (final row in members.cast<Json>())
+          row['kind'] == 'create' ? seedNewAvatarBody(row, seed.color) : row,
+      ];
+    }
     observed = null;
     review = null;
     editorVersion++;
@@ -214,8 +227,13 @@ class TeamController extends ChangeNotifier {
                 scope.data?['settings']?['configured'] != true)) {
           return;
         }
+        final id = requestId();
+        final color = scope.session.avatarSelection.finish.bodyColor;
+        _newMemberBody = template == null && color != null
+            ? (requestId: id, color: color)
+            : null;
         await _write('start', '/bot-team-plans', {
-          'requestId': requestId(),
+          'requestId': id,
           'goal': nextGoal,
           if (template != null)
             'template': {'id': template['id'], 'language': templateLanguage},

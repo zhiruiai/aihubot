@@ -116,7 +116,8 @@ test('material and eye color render independently in every vector family, includ
     const colors = [await raster(eyes)];
     for (const material of AVATAR_MATERIALS) {
       const svg = render({ avatarMaterial: material, avatarEyeColor: eye });
-      const id = svg.match(/<(?:linear|radial)Gradient id="([^"]+)"/)?.[1];
+      const id = (svg.match(/<pattern id="([^"]+)"/) ??
+        svg.match(/<(?:linear|radial)Gradient id="([^"]+)"/))?.[1];
       assert.ok(
         id && svg.includes(`fill="url(#${id})"`),
         `${theme}: material is applied to the body`,
@@ -139,11 +140,56 @@ test('material and eye color render independently in every vector family, includ
   }
 });
 
+test('exact body colors and dimensional reflections survive at sidebar size', async () => {
+  const size = 24;
+  const color = '#7e22ce';
+  for (const theme of ['classic', 'grokbot-leaf', 'companions'] as const) {
+    const svg = renderToStaticMarkup(
+      React.createElement(AvatarArtwork, {
+        theme,
+        size,
+        avatarBodyColor: color,
+      }),
+    );
+    assert.ok(svg.includes(`fill="${color}"`), theme);
+  }
+
+  for (const base of [color, '#000000', '#ffffff']) {
+    const rendered: Buffer[] = [];
+    for (const material of [
+      'chrome',
+      'crystal',
+      'enamel',
+      'obsidian',
+      'satin',
+      'holographic',
+    ] as const) {
+      const svg = renderToStaticMarkup(
+        React.createElement(AvatarArtwork, {
+          theme: 'classic',
+          size,
+          avatarBodyColor: base,
+          avatarMaterial: material,
+        }),
+      );
+      const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+      const tones = new Set<number>();
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] === 255)
+          tones.add(Math.round((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 12));
+      }
+      assert.ok(tones.size > 7, `${base} ${material}: shading survives downsampling`);
+      assert.ok(rendered.every((other) => !other.equals(pixels)));
+      rendered.push(pixels);
+    }
+  }
+});
+
 test('actual appearance chooser changes every Avatar while uploaded images keep precedence', async () => {
   const bundle = await build({
     stdin: {
       contents:
-        "export { Avatar, GroupAvatar } from './web/src/components/Avatar'; export { AppearanceSettings } from './web/src/components/AppearanceSettings';",
+        "export { useAvatarAppearance } from './web/src/avatarAppearance'; export { Avatar, GroupAvatar } from './web/src/components/Avatar'; export { AppearanceSettings } from './web/src/components/AppearanceSettings';",
       resolveDir: process.cwd(),
       loader: 'tsx',
     },
@@ -198,6 +244,30 @@ test('actual appearance chooser changes every Avatar while uploaded images keep 
     (node) => node.props?.['data-theme-choice'],
   );
   assert.equal(controls.length, BUILTIN_AVATAR_THEMES.length);
+  const legacy = { avatar: 'orb', color: '#8b5cf6' };
+  const live = (body?: string) =>
+    renderToStaticMarkup(
+      module.exports.Avatar({
+        agent: { ...legacy, avatarBodyColor: body },
+      }),
+    );
+  const { updateAvatar } = module.exports.useAvatarAppearance();
+  updateAvatar({ avatarTheme: 'classic', avatarBodyColor: '#17abcd' });
+  assert.ok(live().includes('fill="#1c1c1c"'));
+  assert.ok(live('#8b5cf6').includes('fill="#8b5cf6"'));
+  updateAvatar({
+    customAvatarTheme: {
+      name: 'Studio',
+      motif: 'companions',
+      colors: ['#129dba', '#654321', '#829404'],
+      badge: 'none',
+      backdrop: 'plain',
+    },
+    useCustomAvatarTheme: true,
+  });
+  assert.ok(live().includes('fill="#129dba"'));
+  assert.ok(live('#8b5cf6').includes('fill="#8b5cf6"'));
+  updateAvatar({ useCustomAvatarTheme: false });
   const one = {
     id: 'a',
     avatar: 'orb',

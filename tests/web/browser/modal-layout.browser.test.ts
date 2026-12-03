@@ -20,7 +20,7 @@ test(
     import { botProfileDraft } from './web/src/botProfiles';
     function Fixture() {
       const [mode, setMode] = useState('apps');
-      const [draft, setDraft] = useState(botProfileDraft);
+      const [draft, setDraft] = useState(() => ({ ...botProfileDraft(), color: '#50755c' }));
       window.openAvatarFixture = () => setMode('avatar');
       const invoke = (name) => () => { document.body.dataset.action = name; };
       return mode === 'apps' ? <AppsDialog workspaceId="${wid}" userId="synthetic-user"
@@ -28,7 +28,7 @@ test(
         modelConfigured={false} modelLabel="" onFiles={invoke('files')} onComputer={invoke('computer')}
         onSettings={invoke('settings')} onTemplates={invoke('templates')} onClose={invoke('close')} />
         : <Dialog title="Synthetic avatar" className="bot-settings" onClose={invoke('avatar-close')}>
-          <form className="dialog-form"><BotProfileFields draft={draft} onChange={setDraft} />
+          <form className="dialog-form" data-role-color={draft.color}><BotProfileFields preserveRoleColor draft={draft} onChange={setDraft} />
             {Array.from({length:12}, (_,i) => <p key={i}>Synthetic settings row {i}</p>)}
           </form>
         </Dialog>;
@@ -278,19 +278,25 @@ test(
       await avatar.locator('.bot-avatar-disclosure > summary').click();
       const options = avatar.locator('.avatar-picker-options button');
       await options.last().waitFor();
-      assert.equal(await options.count(), 12);
+      assert.equal(await options.count(), 6);
       assert.equal(await avatar.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
       await options.last().click();
       assert.equal(await options.last().getAttribute('aria-pressed'), 'true');
       const material = avatar.getByLabel('材质', { exact: true });
-      const eyes = avatar.getByLabel('眼睛颜色', { exact: true });
+      const eyes = avatar.getByLabel('眼睛颜色 HEX', { exact: true });
       await material.selectOption('glass');
+      const bodyPicker = avatar.getByLabel('自选身体颜色');
+      await bodyPicker.fill('#8411de');
+      await avatar.locator('[data-avatar-body-color="#8411de" i]').first().waitFor();
+      await avatar.getByRole('button', { name: '还原身体颜色' }).click();
+      assert.equal(await avatar.locator('[data-avatar-body-color]').count(), 0);
+      assert.equal(await avatar.locator('form').getAttribute('data-role-color'), '#50755c');
       const customEyes = avatar.getByLabel('自选眼睛颜色');
       await customEyes.fill('#16b590');
       assert.equal(await eyes.inputValue(), '#16B590');
       await material.selectOption('');
       assert.equal(await eyes.inputValue(), '#16B590');
-      await eyes.selectOption('');
+      await avatar.getByRole('button', { name: '还原眼睛颜色' }).click();
       assert.equal(await avatar.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
       await avatar.locator(':scope > .modal-body').evaluate((el) => {
         el.scrollTop = el.scrollHeight;

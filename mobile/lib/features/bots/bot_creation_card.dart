@@ -1,3 +1,4 @@
+import '../../core/avatar_finish.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
@@ -68,7 +69,10 @@ class _BotCreationCardState extends State<BotCreationCard> {
           builder: (_) => CreateScreen(
             scope: scope,
             kind: 'bot',
-            initialProfile: draft.profile,
+            initialProfile: seedNewAvatarBody(
+              draft.profile,
+              scope.session.avatarSelection.finish.bodyColor,
+            ),
             initialStarter: draft.starter(scope.session.api.language),
             initialSkillSummary: draft.skillSummary,
           ),
@@ -103,7 +107,10 @@ class _BotCreationCardState extends State<BotCreationCard> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.scope, widget.scope.session]),
     builder: (context, _) {
-      final profile = widget.preview.profile;
+      final profile = seedNewAvatarBody(
+        widget.preview.profile,
+        widget.scope.session.avatarSelection.finish.bodyColor,
+      );
       final description = profile['description'] as String;
       return Card(
         child: Padding(

@@ -17,163 +17,132 @@ class WorkspaceSettings extends StatelessWidget {
   const WorkspaceSettings({super.key, required this.scope});
   final WorkspaceController scope;
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.bar_chart),
-          title: Text(context.tr('mobileWorkspaceUsageTitle')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => UsageScreen(scope: scope)),
+  Widget build(BuildContext context) {
+    final team = scope.session.workspace?['kind'] == 'team';
+    final personal = scope.session.workspace?['kind'] == 'personal';
+    void open(Widget page) =>
+        Navigator.push<void>(context, MaterialPageRoute(builder: (_) => page));
+    Widget item(
+      String key,
+      IconData icon,
+      VoidCallback onTap, {
+      String? detail,
+    }) => ListTile(
+      dense: true,
+      visualDensity: VisualDensity.standard,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+      leading: Icon(icon, size: 20),
+      title: Text(context.tr(key)),
+      subtitle: detail == null || detail.isEmpty ? null : Text(detail),
+      trailing: const Icon(Icons.chevron_right, size: 17),
+      onTap: onTap,
+    );
+    Widget section(String label, List<Widget> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 6),
+          child: Text(
+            context.tr(label),
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
-      ),
-      if (scope.owner && scope.session.workspace?['kind'] == 'personal')
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.psychology_outlined),
-            title: Text(context.tr('mobileKnowledgeImport')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => MemoryImportScreen(scope: scope),
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (i, row) in rows.indexed) ...[
+                if (i > 0) const Divider(height: 1, thickness: 0, indent: 48),
+                row,
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 704),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            section('settingsGeneral', [
+              item(
+                'appearance',
+                Icons.palette_outlined,
+                () =>
+                    open(DeviceSettings(session: scope.session, scope: scope)),
               ),
-            ),
-          ),
-        ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.extension_outlined),
-          title: Text(context.tr('mobileAppsTitle')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => ConnectionsList(scope: scope),
-            ),
-          ),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.tune),
-          title: Text(context.tr('model')),
-          subtitle: Text(
-            context.tr(
-              scope.data?['settings']?['configured'] == true
-                  ? 'modelConfigured'
-                  : 'modelMissing',
-            ),
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => ModelSettings(scope: scope),
-            ),
-          ),
-        ),
-      ),
-      if (scope.session.workspace?['kind'] == 'team')
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.people_outline),
-            title: Text(context.tr('members')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => TeamSettings(scope: scope),
+              item(
+                'timeZone',
+                Icons.schedule,
+                () => open(TimeZoneSettings(scope: scope)),
+                detail:
+                    scope.data?['workspaceTimeZone']?['timeZone'] as String?,
               ),
-            ),
-          ),
-        ),
-      if (scope.session.workspace?['kind'] == 'team' && scope.owner)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.rule_outlined),
-            title: Text(context.tr('mobileTeamSkillPolicyTitle')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              if (!scope.active || !scope.owner) return;
-              Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => TeamSkillPolicyScreen(scope: scope),
+              item(
+                'mobileUpdatesTitle',
+                Icons.system_update_outlined,
+                () => open(UpdatesScreen(scope: scope)),
+              ),
+            ]),
+            section('settingsBotTools', [
+              item(
+                'model',
+                Icons.tune,
+                () => open(ModelSettings(scope: scope)),
+                detail: context.tr(
+                  scope.data?['settings']?['configured'] == true
+                      ? 'modelConfigured'
+                      : 'modelMissing',
                 ),
-              );
-            },
-          ),
-        ),
-      if (scope.session.workspace?['kind'] == 'personal')
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.star_outline),
-            title: Text(context.tr('primaryBot')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => PrimarySettings(scope: scope),
               ),
-            ),
-          ),
-        ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.schedule),
-          title: Text(context.tr('timeZone')),
-          subtitle: Text(
-            scope.data?['workspaceTimeZone']?['timeZone'] as String? ?? '',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => TimeZoneSettings(scope: scope),
-            ),
-          ),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.palette_outlined),
-          title: Text(context.tr('appearance')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  DeviceSettings(session: scope.session, scope: scope),
-            ),
-          ),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.system_update_alt),
-          title: Text(context.tr('mobileUpdatesTitle')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => UpdatesScreen(scope: scope),
-            ),
-          ),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.space_dashboard_outlined),
-          title: Text(context.tr('chooseWorkspace')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => scope.session.selectWorkspace(null),
+              if (personal)
+                item(
+                  'primaryBot',
+                  Icons.star_outline,
+                  () => open(PrimarySettings(scope: scope)),
+                ),
+              item(
+                'mobileAppsTitle',
+                Icons.extension_outlined,
+                () => open(ConnectionsList(scope: scope)),
+              ),
+              if (personal && scope.owner)
+                item(
+                  'mobileKnowledgeImport',
+                  Icons.psychology_outlined,
+                  () => open(MemoryImportScreen(scope: scope)),
+                ),
+            ]),
+            section('settingsWorkspaceSection', [
+              if (team)
+                item(
+                  'members',
+                  Icons.people_outline,
+                  () => open(TeamSettings(scope: scope)),
+                ),
+              if (team && scope.owner)
+                item('mobileTeamSkillPolicyTitle', Icons.rule_outlined, () {
+                  if (scope.active && scope.owner) {
+                    open(TeamSkillPolicyScreen(scope: scope));
+                  }
+                }),
+              item(
+                'mobileWorkspaceUsageTitle',
+                Icons.bar_chart,
+                () => open(UsageScreen(scope: scope)),
+              ),
+              item(
+                'chooseWorkspace',
+                Icons.space_dashboard_outlined,
+                () => scope.session.selectWorkspace(null),
+              ),
+            ]),
+          ],
         ),
       ),
-    ],
-  );
+    );
+  }
 }

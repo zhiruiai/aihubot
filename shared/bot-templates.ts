@@ -49,7 +49,14 @@ export interface PublishedBotTemplate {
 }
 export interface BotTemplateSummary extends Pick<
   BotBlueprint['profile'],
-  'name' | 'role' | 'description' | 'avatar' | 'color' | 'avatarMaterial' | 'avatarEyeColor'
+  | 'name'
+  | 'role'
+  | 'description'
+  | 'avatar'
+  | 'color'
+  | 'avatarMaterial'
+  | 'avatarBodyColor'
+  | 'avatarEyeColor'
 > {
   token: string;
   avatarPath?: string;

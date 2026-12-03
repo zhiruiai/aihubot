@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
-import 'package:path_parsing/path_parsing.dart';
+import '../core/avatar_svg_path.dart';
 
 typedef AvatarEyeRings = List<List<Offset>>;
 
@@ -65,9 +65,7 @@ class AvatarPackGeometry {
 
 class AvatarPackShape {
   AvatarPackShape(this.pack, this.descriptor) {
-    final proxy = _SvgPath();
-    writeSvgPathDataToPath(descriptor['body']['path'] as String, proxy);
-    body = proxy.path;
+    body = avatarSvgPath(descriptor['body']['path'] as String);
   }
   final AvatarPackGeometry pack;
   final Map<String, dynamic> descriptor;
@@ -149,22 +147,3 @@ AvatarEyeRings displayEyeRings(
           .toList(growable: false);
     })
     .toList(growable: false);
-
-class _SvgPath extends PathProxy {
-  final path = Path();
-  @override
-  void moveTo(double x, double y) => path.moveTo(x, y);
-  @override
-  void lineTo(double x, double y) => path.lineTo(x, y);
-  @override
-  void cubicTo(
-    double x1,
-    double y1,
-    double x2,
-    double y2,
-    double x3,
-    double y3,
-  ) => path.cubicTo(x1, y1, x2, y2, x3, y3);
-  @override
-  void close() => path.close();
-}

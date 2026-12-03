@@ -82,11 +82,14 @@ class BotAvatar extends StatelessWidget {
     final renderedTheme = character ? classicAvatarShapes[shape]! : theme;
     final base = _exportedColors[shape]!;
     final hex = generated?.colorFor(shape) ?? bot['color'];
-    final color = classic
-        ? const Color(classicAvatarColor)
-        : avatarColorValue(
-            displayAvatarColor(hex, fallback: avatarRoleColors[shape]!),
-          );
+    final bodyOverride = exactAvatarColor(bot['avatarBodyColor']);
+    final color =
+        bodyOverride ??
+        (classic
+            ? const Color(classicAvatarColor)
+            : avatarColorValue(
+                displayAvatarColor(hex, fallback: avatarRoleColors[shape]!),
+              ));
     final workspace = scope;
     final path = workspace == null ? null : botAvatarPath(workspace, bot);
     final community = communityAvatarThemes.contains(renderedTheme);
@@ -94,7 +97,7 @@ class BotAvatar extends StatelessWidget {
     final defaults = (session ?? scope?.session)?.avatarSelection.finish;
     final profile = readAvatarFinish(bot);
     final eyeColor = animate
-        ? botEyeColor(profile.eyeColor ?? defaults?.eyeColor)
+        ? exactAvatarColor(profile.eyeColor ?? defaults?.eyeColor)
         : null;
     final finish = animate
         ? avatarMaterialGradient(profile.material ?? defaults?.material, color)
@@ -113,7 +116,9 @@ class BotAvatar extends StatelessWidget {
             eyeColor: eyeColor,
             finish: finish,
             outlineColor:
-                classic && Theme.of(context).brightness == Brightness.dark
+                classic &&
+                    bodyOverride == null &&
+                    Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xff777777)
                 : null,
             state: motion?.name ?? 'idle',

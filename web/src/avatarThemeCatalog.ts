@@ -49,20 +49,27 @@ export function avatarEyeColor(value: unknown) {
   return typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value) ? value : undefined;
 }
 
-export type AvatarThemeFinish = { avatarMaterial?: AvatarMaterial; avatarEyeColor?: string };
+export type AvatarThemeFinish = {
+  avatarMaterial?: AvatarMaterial;
+  avatarEyeColor?: string;
+  avatarBodyColor?: string;
+};
 
 export function parseAvatarThemeFinish(
   value: Record<string, unknown>,
 ): AvatarThemeFinish | undefined {
   const material = avatarMaterial(value.avatarMaterial);
+  const body = avatarEyeColor(value.avatarBodyColor)?.toLowerCase();
   const eyes = avatarEyeColor(value.avatarEyeColor)?.toLowerCase();
   if (
+    (value.avatarBodyColor !== undefined && !body) ||
     (value.avatarMaterial !== undefined && !material) ||
     (value.avatarEyeColor !== undefined && !eyes)
   )
     return;
   return {
     ...(material && { avatarMaterial: material }),
+    ...(body && { avatarBodyColor: body }),
     ...(eyes && { avatarEyeColor: eyes }),
   };
 }

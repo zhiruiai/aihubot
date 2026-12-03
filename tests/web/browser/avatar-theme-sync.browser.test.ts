@@ -281,10 +281,10 @@ test(
     await panel.getByText('Using this device’s theme.').waitFor();
     const samples = page.getByRole('group', { name: 'Default material', exact: true });
     const metal = samples.getByRole('button', { name: 'Metal', exact: true });
-    const eyes = page.getByRole('combobox', { name: 'Default eye color', exact: true });
+    const eyes = page.getByRole('textbox', { name: 'Default eye color HEX', exact: true });
     const choices = samples.getByRole('button');
-    assert.equal(await choices.count(), 7);
-    for (const name of ['Ceramic', 'Pearl', 'Theme default', 'Metal']) {
+    assert.equal(await choices.count(), 13);
+    for (const name of ['Ceramic', 'Pearl', 'Mirror chrome', 'Theme default', 'Metal']) {
       const choice = samples.getByRole('button', { name, exact: true });
       await choice.click();
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');
@@ -306,13 +306,42 @@ test(
         ),
     );
 
-    await eyes.selectOption('#E9AA46');
+    await page.setViewportSize({ width: 1200, height: 820 });
+    const rows = await choices.evaluateAll((buttons) => {
+      const heights = new Map<number, number>();
+      for (const button of buttons) {
+        const y = button.getBoundingClientRect().top;
+        heights.set(y, (heights.get(y) ?? 0) + 1);
+      }
+      return [...heights.values()];
+    });
+    assert.deepEqual(rows, [7, 6]);
+    for (const width of [1200, 560, 320]) {
+      await page.setViewportSize({ width, height: 580 });
+      assert.ok(
+        await choices.evaluateAll((buttons) =>
+          buttons.every(
+            (button) =>
+              button.scrollWidth <= button.clientWidth &&
+              button.scrollHeight <= button.clientHeight,
+          ),
+        ),
+      );
+    }
+
+    await page.getByRole('button', { name: 'Amber', exact: true }).click();
+    const body = page.getByRole('textbox', { name: 'Body color for new Bots HEX' });
+    await body.fill('8533de');
+    await body.press('Enter');
+    assert.equal(await body.inputValue(), '#8533DE');
+    await page.locator('.avatar-finish-preview [data-avatar-body-color="#8533de"]').waitFor();
+    assert.equal(await page.locator('#workspace-avatar [data-avatar-body-color]').count(), 0);
     const finish = (surface: string, eye: string) =>
       `[data-avatar-material="${surface}"][data-avatar-eye-color="${eye}"]`;
     await page.locator('#workspace-avatar ' + finish('metal', '#e9aa46')).waitFor();
     await page.locator('#bot-eye-override ' + finish('metal', '#bb6823')).waitFor();
     await page.locator('#bot-material-override ' + finish('pearl', '#e9aa46')).waitFor();
-    await page.locator('.appearance-avatar-finish ' + finish('metal', '#e9aa46')).waitFor();
+    await page.locator('.avatar-finish-preview ' + finish('metal', '#e9aa46')).waitFor();
     await page
       .locator('[data-theme-choice="pandas"] ' + finish('metal', '#e9aa46'))
       .first()
@@ -323,12 +352,13 @@ test(
       ...artwork('pandas'),
       avatarMaterial: 'metal',
       avatarEyeColor: '#e9aa46',
+      avatarBodyColor: '#8533de',
     });
     await page.reload();
     await panel.getByText('Theme synced for this workspace.').waitFor();
     assert.equal(await eyes.inputValue(), '#E9AA46');
     assert.equal(await metal.getAttribute('aria-pressed'), 'true');
-    await eyes.selectOption('');
+    await page.getByRole('button', { name: 'Reset Default eye color' }).click();
     await save.click();
     await panel.getByText('Theme synced for this workspace.').waitFor();
     await page.reload();

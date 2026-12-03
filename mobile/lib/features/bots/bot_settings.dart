@@ -45,7 +45,12 @@ class _BotSettingsState extends State<BotSettings> {
         'modelProfileId',
       ])
         key: bot[key],
-      for (final key in ['avatarImageId', 'avatarMaterial', 'avatarEyeColor'])
+      for (final key in [
+        'avatarImageId',
+        'avatarMaterial',
+        'avatarEyeColor',
+        'avatarBodyColor',
+      ])
         if (bot.containsKey(key)) key: bot[key],
     };
     revision = bot['configRevision'] as String? ?? '';
@@ -139,6 +144,7 @@ class _BotSettingsState extends State<BotSettings> {
             BotForm(
               key: ValueKey(formVersion),
               initial: draft,
+              existingBot: true,
               enabled: editable && !busy && !unknown,
               family: widget.scope.session.avatarTheme,
               avatarScope: scope,

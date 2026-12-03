@@ -1,3 +1,4 @@
+import '../../core/avatar_finish.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
@@ -188,7 +189,13 @@ class _DraftSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
-          leading: BotAvatar(bot: profile, family: scope.session.avatarTheme),
+          leading: BotAvatar(
+            bot: seedNewAvatarBody(
+              profile,
+              scope.session.avatarSelection.finish.bodyColor,
+            ),
+            family: scope.session.avatarTheme,
+          ),
           title: Text(profile['name'] as String),
           subtitle: Text(profile['role'] as String),
         ),

@@ -5,8 +5,8 @@ import { botProfileDraft, botProfileProblem } from '../../web/src/botProfiles';
 import { all, agent, harness, json, settingsProps } from './fixtures/botProfilesFixture';
 import { fixture, until, writes } from './fixtures/creationFlowFixture';
 
-test('ordinary creation includes the chosen material and exact eye color in the Bot request', async () => {
-  const f = await fixture();
+test('ordinary creation seeds the body color for new Bots and keeps independent material and eyes', async () => {
+  const f = await fixture({ avatarBodyColor: '#5232cc' });
   try {
     await f.fill();
     f.profile().props.onAvatarChange({ avatarMaterial: 'matte', avatarEyeColor: '#E9AA46' });
@@ -14,6 +14,8 @@ test('ordinary creation includes the chosen material and exact eye color in the 
     await f.submit();
     await until(f.ui, () => f.opened.length === 1);
     const [created] = writes(f.calls);
+    assert.equal(created.body.profile.color, '#5232cc');
+    assert.equal(created.body.profile.avatarBodyColor, '#5232cc');
     assert.equal(created.body.profile.avatarMaterial, 'matte');
     assert.equal(created.body.profile.avatarEyeColor, '#E9AA46');
   } finally {

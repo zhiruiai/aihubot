@@ -110,6 +110,7 @@ function validStored(raw: string): boolean {
           'spellCheck',
           'avatarTheme',
           'avatarMaterial',
+          'avatarBodyColor',
           'avatarEyeColor',
           'customAvatarTheme',
           'useCustomAvatarTheme',
@@ -192,6 +193,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
       next.font === snapshot.font &&
       next.spellCheck === snapshot.spellCheck &&
       next.avatarMaterial === snapshot.avatarMaterial &&
+      next.avatarBodyColor === snapshot.avatarBodyColor &&
       next.avatarEyeColor === snapshot.avatarEyeColor &&
       next.avatarTheme === snapshot.avatarTheme &&
       next.useCustomAvatarTheme === snapshot.useCustomAvatarTheme &&
@@ -255,6 +257,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
               'spellCheck',
               'avatarTheme',
               'avatarMaterial',
+              'avatarBodyColor',
               'avatarEyeColor',
               'customAvatarTheme',
               'useCustomAvatarTheme',

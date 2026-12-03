@@ -159,13 +159,13 @@ test('settings category navigation supports keyboard focus and exposes the recov
       [
         'general',
         'avatars',
-        'work',
-        'memory',
-        'usage',
         'notifications',
-        'devices',
-        'updates',
+        'work',
         'models',
+        'memory',
+        'devices',
+        'usage',
+        'updates',
       ],
     );
     const focused: number[] = [];
@@ -173,23 +173,23 @@ test('settings category navigation supports keyboard focus and exposes the recov
     buttons[0].props.onKeyDown({
       key: 'End',
       preventDefault() {},
-      currentTarget: Object.assign(dom[0], { parentElement: { querySelectorAll: () => dom } }),
+      currentTarget: Object.assign(dom[0], { closest: () => ({ querySelectorAll: () => dom }) }),
     });
     assert.deepEqual(focused, [buttons.length - 1]);
-    buttons[3].props.onClick();
+    buttons.find((button) => button.key === 'memory').props.onClick();
     assert.deepEqual(chosen, ['memory']);
     h.setProps({ blocked: true, recoverable: ['memory'] });
     await h.flush();
     const blocked = all(h.tree, (node) => node.type === 'button');
     assert.equal(blocked[1].props.disabled, true);
     assert.equal(blocked[2].props.disabled, true);
-    assert.equal(blocked[3].props.disabled, false);
+    assert.equal(blocked.find((button) => button.key === 'memory').props.disabled, false);
     assert.match(h.copy, /需要核对/);
     h.setProps({ blocked: false, canManage: false });
     await h.flush();
     assert.deepEqual(
       all(h.tree, (node) => node.type === 'button').map((button) => button.key),
-      ['general', 'avatars', 'work', 'memory', 'usage', 'notifications', 'devices', 'updates'],
+      ['general', 'avatars', 'notifications', 'work', 'memory', 'devices', 'usage', 'updates'],
     );
   } finally {
     h.dispose();

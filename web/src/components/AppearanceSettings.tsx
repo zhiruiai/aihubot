@@ -6,6 +6,7 @@ import type { AppearancePreferences } from '../appearance';
 import { useAvatarAppearance } from '../avatarAppearance';
 import type { AvatarThemePatch } from '../avatarThemeSync';
 import { AvatarThemeSyncPanel } from './AvatarThemeSyncPanel';
+import { AvatarColorCard } from './AvatarColorCard';
 import { AvatarArtwork } from './AvatarArtwork';
 import { AvatarFinishFields } from './AvatarFinishFields';
 import { AvatarThemeChoices } from './AvatarThemeChoices';
@@ -24,9 +25,18 @@ export function AppearanceSettings({
 }) {
   const appearance = useAvatarAppearance();
   const finish = {
+    avatarBodyColor: appearance.avatarBodyColor,
     avatarMaterial: appearance.avatarMaterial,
     avatarEyeColor: appearance.avatarEyeColor,
   };
+  function renderSample(avatarMaterial: AvatarThemePatch['avatarMaterial'], size: number) {
+    const props = { ...finish, shape: 'orb', size, avatarMaterial };
+    return appearance.useCustomAvatarTheme && appearance.customAvatarTheme ? (
+      <GeneratedAvatarArtwork {...props} theme={appearance.customAvatarTheme} />
+    ) : (
+      <AvatarArtwork {...props} theme={appearance.avatarTheme} />
+    );
+  }
   const visible = useRef(active),
     mounted = useRef(true);
   visible.current = active;
@@ -129,27 +139,24 @@ export function AppearanceSettings({
             </span>
           )}
           <div className="appearance-avatar-finish">
+            <figure className="avatar-finish-preview">
+              {renderSample(appearance.avatarMaterial, 78)}
+              <figcaption>{uiText('common:avatarLivePreview')}</figcaption>
+            </figure>
             <AvatarFinishFields
               value={finish}
               disabled={!active}
-              renderSample={(avatarMaterial) =>
-                appearance.useCustomAvatarTheme && appearance.customAvatarTheme ? (
-                  <GeneratedAvatarArtwork
-                    theme={appearance.customAvatarTheme}
-                    shape="orb"
-                    avatarMaterial={avatarMaterial}
-                    avatarEyeColor={appearance.avatarEyeColor}
-                    size={36}
-                  />
-                ) : (
-                  <AvatarArtwork
-                    theme={appearance.avatarTheme}
-                    shape="orb"
-                    avatarMaterial={avatarMaterial}
-                    avatarEyeColor={appearance.avatarEyeColor}
-                    size={36}
-                  />
-                )
+              renderSample={(material) => renderSample(material, 34)}
+              bodyField={
+                <AvatarColorCard
+                  kind="body"
+                  value={appearance.avatarBodyColor}
+                  fallback="#1084FE"
+                  defaults
+                  disabled={!active}
+                  onChange={(avatarBodyColor) => updateAvatar({ avatarBodyColor })}
+                  onReset={() => updateAvatar({ avatarBodyColor: undefined })}
+                />
               }
               onMaterialChange={(avatarMaterial) => updateAvatar({ avatarMaterial })}
               onEyeColorChange={(avatarEyeColor) => updateAvatar({ avatarEyeColor })}

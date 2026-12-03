@@ -19,17 +19,24 @@ async fn optional_finishes_round_trip_without_changing_individual_bots() {
     let mut theme = builtin("colorful");
     theme["avatarMaterial"] = json!("pearl");
     theme["avatarEyeColor"] = json!("#81ADFE");
+    theme["avatarBodyColor"] = json!("#25C9CD");
     let (status, saved) = put(&f, &path, false, theme.clone(), 0).await;
     assert_eq!(status, 200);
     assert_eq!(saved["theme"]["avatarEyeColor"], "#81adfe");
+    assert_eq!(saved["theme"]["avatarBodyColor"], "#25c9cd");
     assert_eq!(get(&f, &path, false).await, saved);
 
-    for (field, invalid) in [("avatarMaterial", "chrome"), ("avatarEyeColor", "#xyz")] {
+    for (field, invalid) in [
+        ("avatarMaterial", "unknown-material"),
+        ("avatarEyeColor", "#xyz"),
+        ("avatarBodyColor", "#223344ff"),
+    ] {
         let mut input = theme.clone();
         input[field] = json!(invalid);
         assert_eq!(put(&f, &path, false, input, 1).await.0, 400);
     }
     theme.as_object_mut().unwrap().remove("avatarEyeColor");
+    theme["avatarBodyColor"] = json!("#25c9cd");
     let saved = put(&f, &path, false, theme.clone(), 1).await;
     assert_eq!(saved, (200, json!({"theme": theme, "revision": 2})));
     let legacy = builtin("colorful");

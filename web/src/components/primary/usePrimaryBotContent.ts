@@ -6,10 +6,11 @@ import { DEFAULT_TIME_ZONE, normalizeTimeZone } from '../../../../shared/time-zo
 import type { Bootstrap } from '../../../../shared/types';
 import { ApiError } from '../../api';
 import { useAvatarEdits } from '../../avatarImages';
-import { botProfileDraft, botProfileProblem } from '../../botProfiles';
+import { newBotProfileDraft, botProfileProblem } from '../../botProfiles';
 import { confirmedPrimary, createPrimaryBotScope } from '../../primaryBot';
 import { PrimaryBotMode, Props } from './parts';
-export function usePrimaryBotContent(props: Props) {
+export function usePrimaryBotContent(props: Props & { avatarBodyColor?: string }) {
+  const { avatarBodyColor } = props;
   const avatarEdits = useAvatarEdits();
   const latest = useRef(props);
   latest.current = props;
@@ -22,7 +23,7 @@ export function usePrimaryBotContent(props: Props) {
     props.initialMode || (props.state?.agentId ? 'select' : 'create'),
   );
   const [agentId, setAgentId] = useState(props.state?.agentId || ''),
-    [draft, setDraft] = useState(botProfileDraft);
+    [draft, setDraft] = useState(() => newBotProfileDraft(avatarBodyColor));
   function checkInDraft(value?: PrimaryBotState) {
     return {
       ...(value?.checkIn || { enabled: true, time: '09:00' }),
@@ -51,7 +52,7 @@ export function usePrimaryBotContent(props: Props) {
     avatarEdits.reset();
     const nextMode =
       initial && props.initialMode ? props.initialMode : value.agentId ? 'select' : 'create';
-    const nextDraft = botProfileDraft();
+    const nextDraft = newBotProfileDraft(avatarBodyColor);
     setBase(value);
     setAgentId(value.agentId || '');
     const nextCheckIn = checkInDraft(value);

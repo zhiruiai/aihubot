@@ -57,6 +57,7 @@ export function ConversationTypeAvatar({
                 avatar: avatarBot.avatar,
                 color: avatarBot.color,
                 avatarMaterial: avatarBot.avatarMaterial,
+                avatarBodyColor: avatarBot.avatarBodyColor,
                 avatarEyeColor: avatarBot.avatarEyeColor,
               }}
               groupMark

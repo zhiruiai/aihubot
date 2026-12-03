@@ -26,6 +26,10 @@ void main() {
           testApp(DeviceSettings(session: f.session), locale: locale),
         );
         await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(locale.languageCode == 'en' ? 'Bot appearance' : 'Bot 形象'),
+        );
+        await tester.pumpAndSettle();
         final scroll = find
             .descendant(
               of: find.byType(ListView),

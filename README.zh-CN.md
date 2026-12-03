@@ -58,6 +58,7 @@
 
 - **决定运行位置。** 自托管时，工作区数据和交付文件保存在你部署的服务器。macOS 本机个人空间预览可以直接启动内置服务，免注册使用。真人共享群使用成员都能访问的服务。 [桌面客户端](docs/desktop-client.md) · [自托管部署](server/api/deployment/README.md#install-and-configure)
 - **选择模型并管理工具权限。** 在空间里保存自己的模型配置，也可以为个别 Bot 指定模型。模型请求发往你配置的服务商。连接应用和操作电脑按你授予的权限执行。 [配置模型](docs/bot-models-and-skills.md) · [电脑操作与授权](docs/computer.md)
+- **给每个 Bot 一个专属形象。** 用取色器或 HEX 色值搭配身体和眼睛颜色，直接预览切面水晶、镜面铬等 12 种材质。[查看形象设置实拍](docs/demo/bot-appearance-studio.webp)
 
 ## 快速开始
 

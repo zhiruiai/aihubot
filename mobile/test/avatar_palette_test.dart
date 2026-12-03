@@ -116,48 +116,67 @@ void main() {
     },
   );
 
-  testWidgets(
-    'editing legacy profiles shows the reference swatch without saving until selection',
-    (tester) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(800, 1400);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final changes = <Map<String, dynamic>>[];
-      await tester.pumpWidget(
-        testApp(
-          Scaffold(
-            body: SingleChildScrollView(
-              child: BotForm(
-                initial: const {'color': '#76568d'},
-                enabled: true,
-                family: 'pandas',
-                onChanged: changes.add,
+  for (final existing in [true, false]) {
+    testWidgets(
+      'custom body picker accepts any hex for an existing Bot: $existing',
+      (tester) async {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(800, 1400);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final changes = <Map<String, dynamic>>[];
+        await tester.pumpWidget(
+          testApp(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: BotForm(
+                  existingBot: existing,
+                  initial: const {
+                    'color': '#76568d',
+                    'avatarBodyColor': '#76568d',
+                  },
+                  enabled: true,
+                  family: 'pandas',
+                  onChanged: changes.add,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      Finder swatch(String label) => find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == label,
-      );
-      expect(swatch('#76568d'), findsNothing);
-      expect(
-        tester
-            .widget<Semantics>(swatch(defaultAvatarColor))
-            .properties
-            .selected,
-        true,
-      );
-      expect(changes, isEmpty);
-      await tester.ensureVisible(swatch('#FF9800'));
-      await tester.tap(swatch('#FF9800'));
-      await tester.pumpAndSettle();
-      expect(changes.single['color'], '#FF9800');
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+        );
+        await tester.pumpAndSettle();
+        final card = find.byTooltip('Body color');
+        await tester.ensureVisible(card);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        expect(find.text('#76568d'), findsOneWidget);
+        expect(changes, isEmpty);
+        final input = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        );
+        await tester.enterText(input, '#9C42D4');
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(changes.single['color'], existing ? '#76568d' : '#9c42d4');
+        expect(changes.single['avatarBodyColor'], '#9c42d4');
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Theme default'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          changes.last['color'],
+          existing ? '#76568d' : defaultAvatarColor,
+        );
+        expect(changes.last['avatarBodyColor'], isNull);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
 }

@@ -6,7 +6,20 @@ import type { ChatAppContext, ConnectedApp } from './app-connections.js';
 import type { SystemBotId } from './system-bots.js';
 
 export type AgentStatus = 'idle' | 'working' | 'needs_input';
-export const AVATAR_MATERIALS = ['matte', 'gloss', 'glass', 'metal', 'ceramic', 'pearl'] as const;
+export const AVATAR_MATERIALS = [
+  'matte',
+  'gloss',
+  'glass',
+  'metal',
+  'ceramic',
+  'pearl',
+  'chrome',
+  'crystal',
+  'enamel',
+  'obsidian',
+  'satin',
+  'holographic',
+] as const;
 export type AvatarMaterial = (typeof AVATAR_MATERIALS)[number];
 
 export interface BotAgent {
@@ -21,6 +34,7 @@ export interface BotAgent {
   avatar: 'orb' | 'drop' | 'leaf' | 'spark' | 'gem' | 'arch';
   /** Generated artwork inherits the theme when an override is null or absent. */
   avatarMaterial?: AvatarMaterial | null;
+  avatarBodyColor?: string | null;
   avatarEyeColor?: string | null;
   /** Immutable workspace avatar asset; null explicitly restores the generated shape. */
   avatarImageId?: string | null;
@@ -45,6 +59,7 @@ export type EditableBotProfile = Pick<
   | 'color'
   | 'avatarImageId'
   | 'avatarMaterial'
+  | 'avatarBodyColor'
   | 'avatarEyeColor'
   | 'modelProfileId'
 >;
@@ -52,7 +67,10 @@ export type EditableBotProfile = Pick<
 export interface ConversationCover {
   /** First two visible participants in roster order. */
   avatarPeople?: string[];
-  avatarBot?: Pick<BotAgent, 'color' | 'avatar' | 'avatarMaterial' | 'avatarEyeColor'> | null;
+  avatarBot?: Pick<
+    BotAgent,
+    'color' | 'avatar' | 'avatarMaterial' | 'avatarBodyColor' | 'avatarEyeColor'
+  > | null;
 }
 export interface Conversation extends ConversationCover {
   id: string;

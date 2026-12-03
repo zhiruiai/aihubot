@@ -11,6 +11,7 @@ export function CommunityAvatarArtwork({
   shape,
   color,
   children,
+  avatarBodyColor,
   avatarMaterial,
   avatarEyeColor,
   size,
@@ -67,6 +68,7 @@ export function CommunityAvatarArtwork({
       data-avatar-theme={displayTheme}
       data-avatar-source-theme={theme}
       data-avatar-shape={shape}
+      data-avatar-body-color={avatarBodyColor}
       data-avatar-material={avatarMaterial}
       data-avatar-eye-color={avatarEyeColor}
       data-avatar-pack={avatar.packId}
@@ -74,10 +76,16 @@ export function CommunityAvatarArtwork({
       focusable="false"
     >
       <path
-        className={displayTheme === 'classic' ? 'avatar-classic-body' : undefined}
+        className={
+          displayTheme === 'classic' && !avatarBodyColor ? 'avatar-classic-body' : undefined
+        }
         d={avatar.shape.body.path}
         fill={color}
-        style={avatarMaterial ? ({ '--avatar-outline-paint': color } as CSSProperties) : undefined}
+        style={
+          avatarBodyColor || avatarMaterial
+            ? ({ '--avatar-outline-paint': color } as CSSProperties)
+            : undefined
+        }
         fillRule={avatar.shape.body.fillRule as 'evenodd' | 'nonzero'}
       />
       <defs>

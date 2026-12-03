@@ -2,7 +2,8 @@ use crate::error::{ApiError, Result};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-pub(crate) const AVATAR_DETAILS: [&str; 2] = ["avatarMaterial", "avatarEyeColor"];
+pub(crate) const AVATAR_DETAILS: [&str; 3] =
+    ["avatarMaterial", "avatarEyeColor", "avatarBodyColor"];
 
 pub(crate) fn valid_avatar_color(value: &str) -> bool {
     value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
@@ -11,7 +12,18 @@ pub(crate) fn valid_avatar_color(value: &str) -> bool {
 pub(crate) fn valid_avatar_material(material: &str) -> bool {
     matches!(
         material,
-        "matte" | "gloss" | "glass" | "metal" | "ceramic" | "pearl"
+        "matte"
+            | "gloss"
+            | "glass"
+            | "metal"
+            | "ceramic"
+            | "pearl"
+            | "chrome"
+            | "crystal"
+            | "enamel"
+            | "obsidian"
+            | "satin"
+            | "holographic"
     )
 }
 
@@ -29,6 +41,7 @@ pub(super) struct AvatarPreview {
     bot_color: Option<String>,
     bot_material: Option<String>,
     bot_eyes: Option<String>,
+    bot_body_color: Option<String>,
 }
 
 impl AvatarPreview {
@@ -36,6 +49,9 @@ impl AvatarPreview {
         let mut preview = json!({"avatar": self.bot_avatar?, "color": self.bot_color});
         if let Some(value) = self.bot_material {
             preview["avatarMaterial"] = json!(value);
+        }
+        if let Some(value) = self.bot_body_color {
+            preview["avatarBodyColor"] = json!(value);
         }
         if let Some(value) = self.bot_eyes {
             preview["avatarEyeColor"] = json!(value);
@@ -99,6 +115,7 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             "color",
             "avatar",
             "avatarMaterial",
+            "avatarBodyColor",
             "avatarEyeColor",
             "avatarImageId",
             "modelProfileId",
@@ -130,9 +147,9 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             return Err(ApiError::bad("请填写Bot名字。"));
         }
     }
-    for key in ["color", "avatarEyeColor"] {
+    for key in ["color", "avatarBodyColor", "avatarEyeColor"] {
         let Some(value) = body.get(key) else { continue };
-        if key == "avatarEyeColor" && value.is_null() {
+        if key != "color" && value.is_null() {
             result[key] = Value::Null;
             continue;
         }

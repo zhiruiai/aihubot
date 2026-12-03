@@ -41,6 +41,7 @@ export function historicalAuthor(message: Message): BotAgent | undefined {
       ? (author.avatar as BotAgent['avatar'])
       : base.avatar,
     avatarMaterial: avatarMaterial(author.avatarMaterial),
+    avatarBodyColor: avatarEyeColor(author.avatarBodyColor),
     avatarEyeColor: avatarEyeColor(author.avatarEyeColor),
     avatarImageId: validAvatarImageId(author.avatarImageId) ? author.avatarImageId : null,
   };

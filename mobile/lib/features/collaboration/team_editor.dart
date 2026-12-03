@@ -32,7 +32,12 @@ class TeamEditor extends StatelessWidget {
         'role': '',
         'description': '',
         'instructions': '',
-        'color': defaultAvatarColor,
+        'color':
+            controller.scope.session.avatarSelection.finish.bodyColor ??
+            defaultAvatarColor,
+        if (controller.scope.session.avatarSelection.finish.bodyColor
+            case final String chosen)
+          'avatarBodyColor': chosen,
         'avatar': 'orb',
       },
     };

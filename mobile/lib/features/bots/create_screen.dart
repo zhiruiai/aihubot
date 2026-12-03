@@ -1,3 +1,4 @@
+import '../../core/avatar_finish.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -69,6 +70,11 @@ class _CreateScreenState extends State<CreateScreen> {
       starter = widget.initialStarter == null
           ? null
           : Map.of(widget.initialStarter!);
+    } else if (widget.kind == 'bot') {
+      profile = seedNewAvatarBody(
+        profile,
+        widget.scope.session.avatarSelection.finish.bodyColor,
+      );
     }
     controller = CreationController(widget.scope, widget.kind);
     unawaited(controller.initialize());
@@ -129,7 +135,7 @@ class _CreateScreenState extends State<CreateScreen> {
     }
     if (!current()) return;
     setState(() {
-      profile = next.profile;
+      profile = Map.of(next.profile);
       starter = next.starter;
       skillSummary = next.skillSummary;
       profileEdited = false;
@@ -159,7 +165,10 @@ class _CreateScreenState extends State<CreateScreen> {
     return next == null
         ? null
         : (
-            profile: next.profile,
+            profile: seedNewAvatarBody(
+              next.profile,
+              scope.session.avatarSelection.finish.bodyColor,
+            ),
             starter: next.starter(scope.session.api.language),
             skillSummary: next.skillSummary,
           );

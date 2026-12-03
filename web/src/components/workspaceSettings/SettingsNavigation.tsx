@@ -3,44 +3,39 @@ import {
   Bot,
   Brain,
   ChartNoAxesColumn,
-  Monitor,
+  ChevronDown,
+  Cpu,
   Laptop,
+  Monitor,
   RefreshCw,
-  Settings,
+  SlidersHorizontal,
   Smile,
-  Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import { uiText } from '../../i18n';
 
-export type SettingsSection =
-  | 'general'
-  | 'avatars'
-  | 'computer'
-  | 'work'
-  | 'memory'
-  | 'devices'
-  | 'models'
-  | 'usage'
-  | 'notifications'
-  | 'updates';
+const sections = {
+  general: ['workspace:settingsGeneral', SlidersHorizontal],
+  avatars: ['workspace:settingsAvatars', Smile],
+  notifications: ['workspace:notificationsTitle', Bell],
+  work: ['workspace:settingsBotWork', Bot],
+  computer: ['computer:location_entry', Monitor],
+  models: ['workspace:settingsModels', Cpu],
+  memory: ['workspace:settingsMemory', Brain],
+  devices: ['workspace:settingsDevices', Laptop],
+  usage: ['workspace:usageTitle', ChartNoAxesColumn],
+  updates: ['workspace:updatesTitle', RefreshCw],
+} as const satisfies Record<string, readonly [string, LucideIcon]>;
+
+export type SettingsSection = keyof typeof sections;
+const groups = [
+  { label: 'workspace:settingsGroupPreferences', items: ['general', 'avatars', 'notifications'] },
+  { label: 'workspace:settingsGroupWorkspace', items: ['work', 'computer', 'models', 'memory'] },
+  { label: 'workspace:settingsGroupSystem', items: ['devices', 'usage', 'updates'] },
+] as const satisfies ReadonlyArray<{ label: string; items: readonly SettingsSection[] }>;
 
 export function settingsSectionLabel(value: SettingsSection) {
-  return uiText(
-    (
-      {
-        general: 'workspace:settingsGeneral',
-        avatars: 'workspace:settingsAvatars',
-        computer: 'computer:location_entry',
-        usage: 'workspace:usageTitle',
-        notifications: 'workspace:notificationsTitle',
-        updates: 'workspace:updatesTitle',
-        work: 'workspace:settingsBotWork',
-        memory: 'workspace:settingsMemory',
-        devices: 'workspace:settingsDevices',
-        models: 'workspace:settingsModels',
-      } as const
-    )[value],
-  );
+  return uiText(sections[value][0]);
 }
 
 export function SettingsNavigation({
@@ -58,67 +53,89 @@ export function SettingsNavigation({
   hasComputer?: boolean;
   onChange: (value: SettingsSection) => void;
 }) {
-  const items = [
-    { id: 'general', label: uiText('workspace:settingsGeneral'), icon: Settings },
-    { id: 'avatars', label: uiText('workspace:settingsAvatars'), icon: Smile },
-    ...(hasComputer
-      ? [{ id: 'computer', label: settingsSectionLabel('computer'), icon: Monitor }]
-      : []),
-    { id: 'work', label: uiText('workspace:settingsBotWork'), icon: Bot },
-    { id: 'memory', label: uiText('workspace:settingsMemory'), icon: Brain },
-    { id: 'usage', label: uiText('workspace:usageTitle'), icon: ChartNoAxesColumn },
-    { id: 'notifications', label: uiText('workspace:notificationsTitle'), icon: Bell },
-    { id: 'devices', label: uiText('workspace:settingsDevices'), icon: Laptop },
-    { id: 'updates', label: uiText('workspace:updatesTitle'), icon: RefreshCw },
-    ...(canManage
-      ? [{ id: 'models', label: uiText('workspace:settingsModels'), icon: Sparkles }]
-      : []),
-  ] as const;
+  const available = groups.map(({ label, items }) => ({
+    label: uiText(label),
+    items: items.filter(
+      (id) => (id !== 'models' || canManage) && (id !== 'computer' || hasComputer),
+    ),
+  }));
+  const unavailable = (id: SettingsSection) => blocked && value !== id && !recoverable.includes(id);
+  const CurrentIcon = sections[value][1];
   return (
     <nav
       className="workspace-settings-navigation"
       aria-label={uiText('workspace:settingsCategories')}
     >
-      {items.map(({ id, label, icon: Icon }) => (
-        <button
-          type="button"
-          key={id}
-          aria-current={value === id ? 'page' : undefined}
-          disabled={blocked && value !== id && !recoverable.includes(id as SettingsSection)}
-          onClick={() => onChange(id as SettingsSection)}
-          onKeyDown={(event) => {
-            if (
-              !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
-                event.key,
-              )
-            )
-              return;
-            event.preventDefault();
-            const buttons = [
-              ...(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
-                'button:not(:disabled)',
-              ) || []),
-            ];
-            const current = buttons.indexOf(event.currentTarget);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? buttons.length - 1
-                  : (current +
-                      (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) +
-                      buttons.length) %
-                    buttons.length;
-            buttons[next]?.focus();
-          }}
+      <label className="workspace-settings-jump">
+        <CurrentIcon size={16} aria-hidden="true" />
+        <select
+          aria-label={uiText('workspace:settingsCategories')}
+          value={value}
+          onChange={(event) => onChange(event.target.value as SettingsSection)}
         >
-          <Icon size={18} aria-hidden="true" />
-          <span>{label}</span>
-          {recoverable.includes(id as SettingsSection) && (
-            <small>{uiText('workspace:settingsNeedsReview')}</small>
-          )}
-        </button>
-      ))}
+          {available.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.items.map((id) => (
+                <option key={id} value={id} disabled={unavailable(id)}>
+                  {settingsSectionLabel(id)}
+                  {recoverable.includes(id) ? ' · ' + uiText('workspace:settingsNeedsReview') : ''}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
+      </label>
+      <div className="workspace-settings-index">
+        {available.map((group) => (
+          <div className="workspace-settings-nav-group" key={group.label}>
+            <span className="workspace-settings-nav-label">{group.label}</span>
+            {group.items.map((id) => {
+              const Icon = sections[id][1];
+              return (
+                <button
+                  type="button"
+                  key={id}
+                  aria-current={value === id ? 'page' : undefined}
+                  disabled={unavailable(id)}
+                  onClick={() => onChange(id)}
+                  onKeyDown={(event) => {
+                    if (
+                      !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                        event.key,
+                      )
+                    )
+                      return;
+                    event.preventDefault();
+                    const buttons = Array.from(
+                      event.currentTarget
+                        .closest('nav')!
+                        .querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+                    );
+                    const current = buttons.indexOf(event.currentTarget);
+                    const next =
+                      event.key === 'Home'
+                        ? 0
+                        : event.key === 'End'
+                          ? buttons.length - 1
+                          : (current +
+                              (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) +
+                              buttons.length) %
+                            buttons.length;
+                    buttons[next]?.focus();
+                  }}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{settingsSectionLabel(id)}</span>
+                  {recoverable.includes(id) && (
+                    <small>{uiText('workspace:settingsNeedsReview')}</small>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
     </nav>
   );
 }

@@ -8,6 +8,7 @@ import { BotModelSelect } from './BotModelSelect';
 import './BotProfiles.css';
 export function BotProfileFields({
   draft,
+  preserveRoleColor = false,
   onChange,
   disabled = false,
   section = 'all',
@@ -20,6 +21,7 @@ export function BotProfileFields({
   compactCreation = false,
 }: {
   draft: BotProfileDraft;
+  preserveRoleColor?: boolean;
   onChange: (draft: BotProfileDraft) => void;
   disabled?: boolean;
   section?: 'profile' | 'instructions' | 'all';
@@ -42,6 +44,7 @@ export function BotProfileFields({
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
       <AvatarPicker
+        preserveRoleColor={preserveRoleColor}
         draft={draft}
         locationWorkspace={locationWorkspace}
         disabled={disabled}

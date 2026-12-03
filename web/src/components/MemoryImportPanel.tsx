@@ -1,6 +1,6 @@
 import { currentLanguage } from '../i18n';
 import { uiText } from '../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Copy, Loader2, RefreshCw, ArrowRight } from 'lucide-react';
 import {
   MEMORY_IMPORT_MAX_CHARS,
@@ -31,6 +31,7 @@ export function MemoryImportPanel(props: MemoryImportPanelProps) {
   return <MemoryImportContent key={`${props.userId}:${props.workspaceId}`} {...props} />;
 }
 function MemoryImportContent(props: MemoryImportPanelProps) {
+  const exportId = useId();
   const latest = useRef(props);
   latest.current = props;
   const [content, setContent] = useState(''),
@@ -188,25 +189,26 @@ function MemoryImportContent(props: MemoryImportPanelProps) {
         </div>
       ) : (
         <>
-          <label>
-            {uiText('common:text_539d3b4fd3f9')}
+          <div className="memory-export-step">
+            <label htmlFor={exportId}>{uiText('common:text_539d3b4fd3f9')}</label>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => void copy()}
+              disabled={props.active === false}
+            >
+              <Copy size={14} />
+              {uiText('common:text_3ed2c259da32')}
+            </button>
             <textarea
+              id={exportId}
               ref={prompt}
               readOnly
               rows={5}
               value={uiText('settings:memoryExportPrompt')}
               aria-label={uiText('common:text_2e92b1e3da15')}
             />
-          </label>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void copy()}
-            disabled={props.active === false}
-          >
-            <Copy size={14} />
-            {uiText('common:text_3ed2c259da32')}
-          </button>
+          </div>
           <label>
             {uiText('common:text_b26d7768ec9e')}
             <textarea

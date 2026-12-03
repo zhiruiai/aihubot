@@ -32,6 +32,7 @@ fn normalize(theme: &Value) -> Result<Value> {
             "useCustomAvatarTheme",
             "avatarMaterial",
             "avatarEyeColor",
+            "avatarBodyColor",
         ],
     )
     .map_err(|_| invalid())?;
@@ -64,12 +65,14 @@ fn normalize(theme: &Value) -> Result<Value> {
             .ok_or_else(invalid)?;
         choice["avatarMaterial"] = json!(material);
     }
-    if !theme["avatarEyeColor"].is_null() {
-        let eyes = theme["avatarEyeColor"]
-            .as_str()
-            .filter(|v| valid_avatar_color(v))
-            .ok_or_else(invalid)?;
-        choice["avatarEyeColor"] = json!(eyes.to_ascii_lowercase());
+    for field in ["avatarBodyColor", "avatarEyeColor"] {
+        if !theme[field].is_null() {
+            let color = theme[field]
+                .as_str()
+                .filter(|v| valid_avatar_color(v))
+                .ok_or_else(invalid)?;
+            choice[field] = json!(color.to_ascii_lowercase());
+        }
     }
     Ok(choice)
 }

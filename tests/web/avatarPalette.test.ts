@@ -67,7 +67,7 @@ test('every original and community theme recolors vector fills while retaining s
   }
 });
 
-test('generated decorations and legacy picker selections use the derived color, preserving stored values', async () => {
+test('generated theme palettes retain their defaults and explicit Bot colors render exactly', async () => {
   const theme: GeneratedAvatarTheme = {
     name: 'Synthetic reference theme',
     motif: 'grokbot-blob',
@@ -104,14 +104,12 @@ test('generated decorations and legacy picker selections use the derived color, 
     require: createRequire(import.meta.url),
   });
   for (const color of ['#9363ed', '#3f7f64']) {
-    const draft = { ...botProfileDraft(), color };
+    const draft = { ...botProfileDraft(), color, avatarBodyColor: color };
     const picker = renderToStaticMarkup(
       React.createElement(module.exports.AvatarPicker, { draft, onChange() {} }),
     );
-    assert.match(
-      picker,
-      /aria-pressed="true" class="chosen"[^>]*><span style="background:#1084FE"/,
-    );
+    assert.match(picker, new RegExp('data-avatar-body-color="' + color + '"', 'i'));
+    assert.ok(picker.includes(`value="${color.toUpperCase()}"`));
     assert.equal(draft.color, color);
   }
 });

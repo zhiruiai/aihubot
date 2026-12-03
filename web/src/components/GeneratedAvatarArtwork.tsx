@@ -2,7 +2,7 @@ import type { AvatarFinish } from './AvatarMaterialGradient';
 import type { GeneratedAvatarTheme } from '../creationPreview';
 import { AvatarArtwork } from './AvatarArtwork';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
-import { avatarColor } from '../avatarThemeCatalog';
+import { avatarColor, avatarEyeColor as validColor } from '../avatarThemeCatalog';
 
 const badgePaths = {
   star: 'M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8Z',
@@ -16,6 +16,7 @@ export function GeneratedAvatarArtwork({
   shape,
   size = 38,
   faceMotion,
+  avatarBodyColor,
   avatarMaterial,
   avatarEyeColor,
 }: AvatarFinish & {
@@ -29,7 +30,7 @@ export function GeneratedAvatarArtwork({
     : ['leaf', 'arch'].includes(shape || '')
       ? 2
       : 0;
-  const color = avatarColor(theme.colors[index], shape);
+  const color = validColor(avatarBodyColor) ?? avatarColor(theme.colors[index], shape);
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" focusable="false">
       {theme.backdrop !== 'plain' && (
@@ -49,6 +50,7 @@ export function GeneratedAvatarArtwork({
           theme={theme.motif}
           shape={shape}
           size={64}
+          avatarBodyColor={avatarBodyColor}
           avatarMaterial={avatarMaterial}
           avatarEyeColor={avatarEyeColor}
           color={color}

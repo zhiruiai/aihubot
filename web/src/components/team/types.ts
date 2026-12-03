@@ -5,6 +5,7 @@ import { type ConfirmedTeamConversation } from '../../botTeamDraft';
 import '../SmartTeamPanel.css';
 import type { useSmartTeam } from './useSmartTeam';
 export type SmartTeamProps = {
+  avatarBodyColor?: string;
   agents: BotAgent[];
   workspaceId?: string;
   userId?: string;

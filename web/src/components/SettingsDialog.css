@@ -1,5 +1,6 @@
 .modal.model-preferences-dialog {
-  width: min(736px, calc(100vw - 48px));
+  width: min(928px, calc(100vw - 48px));
+  max-width: 928px;
 }
 .model-settings {
   min-width: 0;
@@ -132,6 +133,27 @@
   padding: 10px 0;
   color: light-dark(#74747b, var(--text-secondary));
   font-size: 12px;
+}
+.model-profile-list,
+.model-profile-detail {
+  min-width: 0;
+}
+@media (min-width: 861px) {
+  .model-settings:has(.model-profile-form) {
+    display: grid;
+    grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.7fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .model-settings:has(.model-profile-form) .model-profile-detail {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 22px;
+  }
+  .model-profile-form {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+  }
 }
 @media (min-width: 761px) {
   .model-profile-form {

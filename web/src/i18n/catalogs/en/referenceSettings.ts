@@ -1,4 +1,8 @@
 export default {
+  settingsGroupPreferences: 'Personal preferences',
+  settingsGroupWorkspace: 'Bot workspace',
+  settingsGroupSystem: 'System',
+  settingsDevicesSignIn: 'Sign in to view the devices connected to your account.',
   settingsAvatars: 'Bot appearance',
   settingsGeneral: 'General',
   settingsBotWork: 'Bot work',

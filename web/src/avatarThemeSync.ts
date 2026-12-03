@@ -5,7 +5,12 @@ import { generatedAvatarTheme, type GeneratedAvatarTheme } from './creationPrevi
 
 export type AvatarThemePatch = Pick<
   AppearancePreferences,
-  'avatarTheme' | 'customAvatarTheme' | 'useCustomAvatarTheme' | 'avatarMaterial' | 'avatarEyeColor'
+  | 'avatarTheme'
+  | 'customAvatarTheme'
+  | 'useCustomAvatarTheme'
+  | 'avatarMaterial'
+  | 'avatarEyeColor'
+  | 'avatarBodyColor'
 >;
 export type SyncedAvatarTheme = AvatarThemeFinish & {
   avatarTheme: AvatarTheme;
@@ -17,6 +22,7 @@ export type AvatarThemeSnapshot = { theme: SyncedAvatarTheme | null; revision: n
 export function avatarThemeSelection(value: AvatarThemePatch): SyncedAvatarTheme {
   return {
     ...(value.avatarMaterial && { avatarMaterial: value.avatarMaterial }),
+    ...(value.avatarBodyColor && { avatarBodyColor: value.avatarBodyColor.toLowerCase() }),
     ...(value.avatarEyeColor && { avatarEyeColor: value.avatarEyeColor.toLowerCase() }),
     avatarTheme: value.avatarTheme,
     customAvatarTheme: value.customAvatarTheme ?? null,
@@ -28,6 +34,7 @@ export function avatarThemeAppearance(value: SyncedAvatarTheme): AvatarThemePatc
   return {
     ...value,
     avatarMaterial: value.avatarMaterial,
+    avatarBodyColor: value.avatarBodyColor,
     avatarEyeColor: value.avatarEyeColor,
     customAvatarTheme: value.customAvatarTheme ?? undefined,
   };

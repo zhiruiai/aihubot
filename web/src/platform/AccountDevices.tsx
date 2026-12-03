@@ -10,11 +10,13 @@ import './AccountSettings.css';
 export function AccountDevices({
   userId,
   gate: sharedGate,
+  labelledBy,
   onExpired,
   onIdentityChanged,
 }: {
   userId: string;
   gate?: MutationGate;
+  labelledBy?: string;
   onExpired: () => void;
   onIdentityChanged: () => void;
 }) {
@@ -83,10 +85,12 @@ export function AccountDevices({
     };
   }, []);
   return (
-    <section className="platform-section" aria-labelledby="account-devices-heading">
+    <section className="platform-section" aria-labelledby={labelledBy || 'account-devices-heading'}>
       <div className="platform-section-heading">
         <div>
-          <h2 id="account-devices-heading">{uiText('account:text_cd438f5d0cca')}</h2>
+          {!labelledBy && (
+            <h2 id="account-devices-heading">{uiText('account:text_cd438f5d0cca')}</h2>
+          )}
           <p>{uiText('account:text_5a418f472542')}</p>
         </div>
         <button

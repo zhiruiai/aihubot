@@ -1,7 +1,7 @@
 import { uiText } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Check, ImagePlus, Loader2, RotateCcw } from 'lucide-react';
-import { botColors, botShapes, botShapeNames, type BotProfileDraft } from '../botProfiles';
+import { ImagePlus, Loader2, RotateCcw } from 'lucide-react';
+import { botShapes, botShapeNames, type BotProfileDraft } from '../botProfiles';
 import {
   avatarActivity,
   constrainCrop,
@@ -13,11 +13,14 @@ import {
 } from '../avatarImages';
 import { Avatar } from './Avatar';
 import { AvatarFinishFields } from './AvatarFinishFields';
-import { avatarColor } from '../avatarThemes';
+import { useAvatarAppearance } from '../avatarAppearance';
+import { avatarColor } from '../avatarThemeCatalog';
+import { AvatarColorCard } from './AvatarColorCard';
 import './AvatarPicker.css';
 
 type Props = {
   draft: BotProfileDraft;
+  preserveRoleColor?: boolean;
   disabled?: boolean;
   workspaceId?: string;
   locationWorkspace?: () => string | undefined;
@@ -95,7 +98,7 @@ function AvatarPickerContent(props: Props) {
   }
   const source = state.source,
     ratio = source ? Math.min(source.width, source.height) : 1;
-  const selectedColor = avatarColor(props.draft.color, props.draft.avatar).toUpperCase();
+  const appearance = useAvatarAppearance();
   return (
     <div className="bot-avatar-picker">
       <div
@@ -132,23 +135,6 @@ function AvatarPickerContent(props: Props) {
           />
           <div className="avatar-picker-options">
             <p className="field-help">{uiText('common:text_e3b5c7f70826')}</p>
-            <div className="color-choices">
-              {botColors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  disabled={props.disabled}
-                  aria-label={uiText('common:text_336fee5cdabd', { value0: color })}
-                  aria-pressed={selectedColor === color}
-                  className={selectedColor === color ? 'chosen' : ''}
-                  onClick={() => props.onChange({ color, avatarImageId: null })}
-                >
-                  <span style={{ background: color }}>
-                    {selectedColor === color && <Check size={13} />}
-                  </span>
-                </button>
-              ))}
-            </div>
             <div className="shape-choices">
               {botShapes.map((avatar) => (
                 <button
@@ -166,6 +152,31 @@ function AvatarPickerContent(props: Props) {
             </div>
           </div>
           <AvatarFinishFields
+            bodyField={
+              <AvatarColorCard
+                kind="body"
+                value={props.draft.avatarBodyColor ?? undefined}
+                fallback={props.draft.color}
+                onReset={() =>
+                  props.onChange({
+                    ...(!props.preserveRoleColor && {
+                      color: avatarColor(undefined, props.draft.avatar),
+                    }),
+                    avatarBodyColor: null,
+                    avatarImageId: null,
+                  })
+                }
+                disabled={locked}
+                onChange={(color) =>
+                  props.onChange({
+                    ...(!props.preserveRoleColor && { color }),
+                    avatarBodyColor: color,
+                    avatarImageId: null,
+                  })
+                }
+              />
+            }
+            eyeFallback={appearance.avatarEyeColor}
             value={props.draft}
             disabled={locked}
             onMaterialChange={(value) => props.onChange({ avatarMaterial: value ?? null })}

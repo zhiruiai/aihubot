@@ -1,4 +1,8 @@
 export default {
+  settingsGroupPreferences: '个人偏好',
+  settingsGroupWorkspace: 'Bot 工作空间',
+  settingsGroupSystem: '系统',
+  settingsDevicesSignIn: '登录后可查看此账号已连接的设备。',
   settingsAvatars: 'Bot 形象',
   settingsGeneral: '通用',
   settingsBotWork: 'Bot 工作设置',

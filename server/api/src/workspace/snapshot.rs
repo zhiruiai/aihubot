@@ -48,6 +48,7 @@ pub async fn conversations(
                 json_extract(a.data,'$.color') AS bot_color,
                 json_extract(a.data,'$.avatar') AS bot_avatar,
                 json_extract(a.data,'$.avatarMaterial') AS bot_material,
+                json_extract(a.data,'$.avatarBodyColor') AS bot_body_color,
                 json_extract(a.data,'$.avatarEyeColor') AS bot_eyes
          FROM chats LEFT JOIN agents a ON a.id=chats.first_agent
          WHERE CASE WHEN chats.bot_id IS NULL

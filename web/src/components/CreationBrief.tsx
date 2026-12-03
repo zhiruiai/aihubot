@@ -178,11 +178,20 @@ function ScopedBrief({ kind, active, configured, workspaceId, userId, onUse }: P
 }
 
 export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
-  const { avatarMaterial, avatarEyeColor } = useAvatarAppearance();
+  const { avatarMaterial, avatarEyeColor, avatarBodyColor } = useAvatarAppearance();
   return draft.kind === 'bot' ? (
     <div className="creation-draft-summary">
       <div className="creation-draft-identity">
-        <Avatar agent={draft.profile} size={38} />
+        <Avatar
+          agent={{
+            ...draft.profile,
+            avatarBodyColor:
+              draft.profile.avatarBodyColor === undefined
+                ? avatarBodyColor
+                : draft.profile.avatarBodyColor,
+          }}
+          size={38}
+        />
         <div>
           <strong>{draft.profile.name}</strong>
           <p>{draft.profile.role}</p>
@@ -208,6 +217,7 @@ export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
               key={shape}
               shape={shape}
               theme={draft.theme}
+              avatarBodyColor={avatarBodyColor}
               avatarMaterial={avatarMaterial}
               avatarEyeColor={avatarEyeColor}
               size={38}

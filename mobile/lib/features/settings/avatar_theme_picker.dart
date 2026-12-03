@@ -16,9 +16,11 @@ class AvatarThemePicker extends StatelessWidget {
     this.generatedSelected = false,
     this.onSelectGenerated,
     this.finishFields,
+    this.previewBodyColor,
   });
 
   final Widget? finishFields;
+  final String? previewBodyColor;
   final String selected;
   final ValueChanged<String>? onChanged;
   final GeneratedAvatarTheme? generated;
@@ -50,7 +52,7 @@ class AvatarThemePicker extends StatelessWidget {
               const SizedBox(width: 12),
               ExcludeSemantics(
                 child: BotAvatar(
-                  bot: const {'avatar': 'orb'},
+                  bot: {'avatar': 'orb', 'avatarBodyColor': previewBodyColor},
                   family: selected,
                   previewTheme: generatedSelected ? generated : null,
                   useDeviceTheme: false,

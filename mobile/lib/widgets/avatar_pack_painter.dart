@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'avatar_pack_geometry.dart';
+import '../core/avatar_surface.dart';
 
 class AvatarPackPainter extends CustomPainter {
   const AvatarPackPainter({
@@ -34,6 +35,9 @@ class AvatarPackPainter extends CustomPainter {
           ..color = color
           ..shader = finish?.createShader(shape.body.getBounds()),
       );
+    if (finish case final AvatarSurface material) {
+      material.paintReflections(canvas, shape.body);
+    }
     final outline = outlineColor;
     if (outline != null) {
       canvas.drawPath(

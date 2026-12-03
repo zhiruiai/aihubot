@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { createAppConnectionScope } from '../../appConnections';
 import { useAvatarEdits } from '../../avatarImages';
-import { botProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
+import { newBotProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
 import { useCreationRequests } from '../../creationRequests';
 import type { CreationReceipt, CreationStarter } from '../../../../shared/creation-requests';
 import { localPacks, starterBotPacks } from '../../starterSkillPacks';
 import '../BotProfiles.css';
 import { suggestedGroupTitle } from '../GroupRecipients';
 import { Props } from './parts';
-export function useCreateDialogContent(props: Props) {
+export function useCreateDialogContent(props: Props & { avatarBodyColor?: string }) {
+  const { avatarBodyColor } = props;
   const [formId] = useState(() => `create-${crypto.randomUUID()}`);
   const outcomeRef = useRef<HTMLElement>(null);
   const avatarEdits = useAvatarEdits();
@@ -32,9 +33,12 @@ export function useCreateDialogContent(props: Props) {
   const [teamPlanId, setTeamPlanId] = useState(props.initialPlanId);
   const [starter, setStarter] = useState<CreationStarter | undefined>(props.initialStarter);
   const offeredPlan = useRef(props.initialPlanId);
-  const [draft, setDraft] = useState(() =>
-      props.initialProfile ? structuredClone(props.initialProfile) : botProfileDraft(),
-    ),
+  const [initialDraft] = useState(() =>
+    props.initialProfile
+      ? structuredClone(props.initialProfile)
+      : newBotProfileDraft(avatarBodyColor),
+  );
+  const [draft, setDraft] = useState(initialDraft),
     [title, setTitle] = useState(''),
     [customTitle, setCustomTitle] = useState(false),
     [ids, setIds] = useState<string[]>([]);
@@ -68,8 +72,7 @@ export function useCreateDialogContent(props: Props) {
       ? teamDirty.current
       : mode === 'group'
         ? !!title || !!ids.length
-        : avatarEdits.pending ||
-          JSON.stringify(draft) !== JSON.stringify(props.initialProfile || botProfileDraft());
+        : avatarEdits.pending || JSON.stringify(draft) !== JSON.stringify(initialDraft);
   useEffect(() => {
     scope.resume();
     return () => scope.suspend();
@@ -203,7 +206,7 @@ export function useCreateDialogContent(props: Props) {
   }
   function resetManualDraft() {
     avatarEdits.reset();
-    setDraft(botProfileDraft());
+    setDraft(newBotProfileDraft(avatarBodyColor));
     setStarter(undefined);
     setTitle('');
     setCustomTitle(false);

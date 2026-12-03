@@ -11,6 +11,7 @@ export interface BotBlueprint {
     | 'color'
     | 'avatar'
     | 'avatarMaterial'
+    | 'avatarBodyColor'
     | 'avatarEyeColor'
   >;
   skills: Array<{ name: string; description: string; content: string }>;

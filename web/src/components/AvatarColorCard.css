@@ -1,0 +1,113 @@
+.avatar-color-card {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.avatar-color-heading,
+.avatar-color-controls,
+.avatar-color-presets {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.avatar-color-heading {
+  min-height: 22px;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.avatar-color-heading button {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.avatar-color-controls {
+  gap: 7px;
+}
+.avatar-color-card label.avatar-color-native {
+  display: grid;
+  grid-template-columns: 23px auto;
+  place-items: center;
+  position: relative;
+  height: 31px;
+  padding: 0 6px 0 4px;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.avatar-color-native > span {
+  width: 22px;
+  height: 21px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #7f87994a;
+}
+.avatar-color-native input[type='color'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+.avatar-color-native:focus-within {
+  outline: 2px solid var(--avatar-selection-ink);
+}
+.avatar-color-controls input.avatar-color-hex {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 11em;
+  min-width: 0;
+  height: 31px;
+  min-height: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font:
+    12px/1.2 ui-monospace,
+    monospace;
+}
+.avatar-color-presets {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.avatar-color-presets button {
+  width: 25px;
+  height: 25px;
+  padding: 3px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+.avatar-color-presets button[aria-pressed='true'] {
+  border-color: var(--text-secondary);
+}
+.avatar-color-presets button > span {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #7f87994a;
+  color: white;
+}
+.avatar-color-presets svg {
+  filter: drop-shadow(0 0 1px #283344);
+}

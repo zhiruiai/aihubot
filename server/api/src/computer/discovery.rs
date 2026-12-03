@@ -3,7 +3,7 @@ use super::{
     response::read,
     transport::Authority,
 };
-use crate::error::Result;
+use crate::error::{ApiError, Result};
 use reqwest::Client;
 use std::time::Duration;
 
@@ -49,7 +49,10 @@ pub(super) async fn discover(
             );
     }
     let reply = read(
-        request.send().await.map_err(|_| model::invalid())?,
+        request.send().await.map_err(|_| {
+            ApiError::new(502, "无法连接工作电脑，请检查网络和执行服务。")
+                .with_code("WORKER_UNREACHABLE")
+        })?,
         64 * 1024,
     )
     .await?;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Cloud, Laptop2, Loader2, Monitor, RefreshCw } from 'lucide-react';
 import type { ComputerState } from '../../../../shared/types';
-import { supportsMacApps } from '../../computerScope';
+import { macAppStatusLabel, supportsMacApps } from '../../computerScope';
 import { uiText } from '../../i18n';
 import { serviceText } from '../../i18n/serviceText';
 import { CloudComputerCard } from '../CloudComputerCard';
@@ -49,6 +49,8 @@ export function ComputerConnectionSettingsView({
   const current =
     machine.executionLocation ??
     (machine.connected ? (machine.mode === 'local' ? 'server' : 'remote') : 'none');
+  const recoverLocal =
+    current === 'server' && !machine.connected && machine.connectionState === 'recoveryRequired';
   const macAppsAvailable = machine.connected && supportsMacApps(machine);
   const localMac = current === 'server' && macAppsAvailable;
   const [choice, setChoice] = useState<Location | null>(null);
@@ -74,6 +76,7 @@ export function ComputerConnectionSettingsView({
     chooseLocation('remote');
   }
   const connectionStatus =
+    !recoverLocal &&
     computer.botScreen?.shared &&
     computer.targetRevision &&
     computer.targetRevision === machine.targetRevision
@@ -105,13 +108,7 @@ export function ComputerConnectionSettingsView({
           <div>
             <h3 id="bot-computer-title">{uiText('computer:location_bot_computer')}</h3>
             <p role="status">
-              {uiText(
-                localMac
-                  ? 'computer:locationThisMac'
-                  : machine.connected
-                    ? `computer:location_${current}`
-                    : 'computer:location_none',
-              )}
+              {uiText(localMac ? 'computer:locationThisMac' : `computer:location_${current}`)}
               {machine.connected && machine.name && <> · {machine.name}</>}
               {machine.connected && <> · {uiText('computer:text_5be0323e8adc')}</>}
             </p>
@@ -163,9 +160,7 @@ export function ComputerConnectionSettingsView({
             >
               <Icon size={17} aria-hidden="true" />
               <span>{uiText(`computer:location_choice_${id}`)}</span>
-              {current === id && machine.connected && (
-                <small>{uiText('computer:location_current')}</small>
-              )}
+              {current === id && <small>{uiText('computer:location_current')}</small>}
             </button>
           ))}
         </div>
@@ -173,16 +168,27 @@ export function ComputerConnectionSettingsView({
           {selected === 'server' && (
             <div className="computer-location-local">
               <p>
-                {uiText(localMac ? 'computer:locationHelpMac' : 'computer:location_help_server')}
+                {recoverLocal
+                  ? serviceText(machine.status)
+                  : uiText(localMac ? 'computer:locationHelpMac' : 'computer:location_help_server')}
               </p>
               {canManage && (current !== 'server' || !machine.connected) && (
                 <button
                   type="button"
-                  className="secondary-button"
+                  className={recoverLocal ? 'primary-button' : 'secondary-button'}
                   disabled={disabled}
                   onClick={() => void connect({ mode: 'local' })}
                 >
-                  {buttonContent(uiText('computer:location_connect_server'), 'connect')}
+                  {buttonContent(
+                    uiText(
+                      recoverLocal
+                        ? 'computer:recoverLocal'
+                        : machine.connectionState === 'standby'
+                          ? 'computer:wakeNow'
+                          : 'computer:location_connect_server',
+                    ),
+                    'connect',
+                  )}
                 </button>
               )}
             </div>
@@ -217,15 +223,7 @@ export function ComputerConnectionSettingsView({
             }}
           />
           {selected === 'remote' && <p>{uiText('computer:location_help_remote')}</p>}
-          {macAppsAvailable && (
-            <p>
-              {uiText(
-                desktop?.accessibilityReady
-                  ? 'computer:macAppsReady'
-                  : 'computer:macAppsNeedsPermission',
-              )}
-            </p>
-          )}
+          {macAppsAvailable && <p>{macAppStatusLabel(desktop)}</p>}
           {desktop && !macAppsAvailable && (
             <p>
               {uiText(
@@ -249,7 +247,8 @@ export function ComputerConnectionSettingsView({
               {connectionError}
             </p>
           ) : (
-            connectionStatus && (
+            connectionStatus &&
+            !(selected === 'server' && recoverLocal) && (
               <p className="computer-location-status">{serviceText(connectionStatus)}</p>
             )
           )}

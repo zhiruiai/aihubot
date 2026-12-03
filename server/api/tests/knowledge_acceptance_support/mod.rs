@@ -48,9 +48,11 @@ pub async fn approve(fixture: &Fixture, draft: &Value, previous: Option<&Value>)
     result
 }
 
+pub const LONG_SKILL_COUNT: usize = 8;
+
 pub async fn seed_long_skills(fixture: &Fixture, bot: &str) -> Vec<Value> {
     let mut records = Vec::new();
-    for index in 0..8 {
+    for index in 0..LONG_SKILL_COUNT {
         let end = format!("\nSYNTHETIC_METHOD_TAIL_{index:02}🚀");
         let filler = 16_000 - end.encode_utf16().count();
         let body = "\\\"🧪".repeat(filler / 4) + &"甲".repeat(filler % 4) + &end;

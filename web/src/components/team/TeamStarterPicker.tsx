@@ -12,7 +12,9 @@ import {
 import type { BotTeamDraft, CreateBotTeamPlan } from '../../../../shared/bot-team-plans';
 import catalog from '../../../../shared/team-starter-templates.json';
 import { currentLanguage, uiText } from '../../i18n';
-import { starterTeamMemberPacks } from '../../starterSkillPacks';
+import { isFoundationSkill } from '../../foundationSkills';
+import { StarterCapabilitySummary } from '../StarterCapabilitySummary';
+import { localPacks, starterTeamMemberPacks } from '../../starterSkillPacks';
 import '../SmartTeamPanel.css';
 
 const starterIcons = {
@@ -80,7 +82,9 @@ export function TeamStarterPicker({
           <ul className="team-starter-roles">
             {selected.draft.members.map((member) => {
               if (member.kind !== 'create') return null;
-              const skills = starterTeamMemberPacks(selected.id, member.key, language);
+              const skills = starterTeamMemberPacks(selected.id, member.key, language).filter(
+                ({ id }) => !isFoundationSkill(id),
+              );
               return (
                 <li key={member.key}>
                   <strong>{member.name}</strong>
@@ -91,7 +95,7 @@ export function TeamStarterPicker({
                   <p>{member.assignment}</p>
                   {skills.length > 0 && (
                     <p>
-                      {uiText('workspace:starterIncludedSkills', {
+                      {uiText('workspace:roleSkillNames', {
                         names: skills.map((pack) => pack.name).join(' · '),
                       })}
                     </p>
@@ -100,6 +104,7 @@ export function TeamStarterPicker({
               );
             })}
           </ul>
+          <StarterCapabilitySummary skills={localPacks([], language)} />
           {(onUse || onUseAndOpen) && (
             <div className="smart-team-actions">
               {onUseAndOpen && (

@@ -3,7 +3,7 @@ import { currentLanguage } from '../i18n';
 import { uiText } from '../i18n';
 import { ApiError } from '../api';
 import { PRIVATE_FRAME_DENIED, readScreenFrame } from '../computerFrameMedia';
-import { createComputerScope, screenIdentity } from '../computerScope';
+import { createComputerScope, macAppStatusLabel, screenIdentity } from '../computerScope';
 import { useEffect, useState } from 'react';
 import { AppWindow, ChevronRight, Maximize2, Monitor } from 'lucide-react';
 import type { ComputerState } from '../../../shared/types';
@@ -124,6 +124,7 @@ export function ComputerPreview({
       document.removeEventListener('visibilitychange', visibility);
     };
   }, [scopeKey, active]);
+  const standby = computer.connectionState === 'standby';
   const capturedTime = frame
     ? new Date(frame.capturedAt).toLocaleTimeString(currentLanguage(), { hour12: false })
     : '';
@@ -135,13 +136,7 @@ export function ComputerPreview({
           <span>{uiText('computer:macAppsSurface')}</span>
           <ChevronRight size={13} aria-hidden="true" />
         </span>
-        <span className="preview-frame-status">
-          {uiText(
-            computer.desktop?.accessibilityReady
-              ? 'computer:macAppsReady'
-              : 'computer:macAppsNeedsPermission',
-          )}
-        </span>
+        <span className="preview-frame-status">{macAppStatusLabel(computer.desktop)}</span>
       </button>
     );
   return (
@@ -177,7 +172,9 @@ export function ComputerPreview({
             <span>
               {(masked
                 ? uiText('computer:privateTakeoverMasked')
-                : serviceText(computer.botScreen?.reason)) ||
+                : standby
+                  ? uiText('computer:standbyHelp')
+                  : serviceText(computer.botScreen?.reason)) ||
                 (!computer.botScreen
                   ? uiText('computer:text_a65739ba8d64')
                   : computer.botScreen.status === 'unassigned'
@@ -206,13 +203,15 @@ export function ComputerPreview({
         <span>
           {frame
             ? `${computer.surface === 'desktop' ? uiText('computer:text_6e0f793043a9') : ''}${error ? uiText('computer:text_0195979e9923') : uiText('computer:text_6f1d3f20cf25')} ${capturedTime}`
-            : !computer.connected
-              ? computer.botScreen?.status === 'unassigned'
-                ? uiText('computer:text_3ae70dbf1408')
-                : uiText('computer:text_ba85d5247c8d')
-              : loading
-                ? uiText('computer:text_fb4ffbf3772c')
-                : uiText('computer:text_e4bd715be09c')}
+            : standby
+              ? uiText('computer:standby')
+              : !computer.connected
+                ? computer.botScreen?.status === 'unassigned'
+                  ? uiText('computer:text_3ae70dbf1408')
+                  : uiText('computer:text_ba85d5247c8d')
+                : loading
+                  ? uiText('computer:text_fb4ffbf3772c')
+                  : uiText('computer:text_e4bd715be09c')}
         </span>
         <small>
           {frame

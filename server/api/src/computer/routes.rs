@@ -114,7 +114,7 @@ pub async fn dispatch(
                 Some(agent) => {
                     screen_bindings::status(&controller, agent, authorize.clone()).await?
                 }
-                None => controller.refresh(authorize.clone()).await,
+                None => controller.refresh(authorize.clone()).await?,
             },
             "bots" if agent.is_none() => {
                 screen_bindings::list(&controller, authorize.clone()).await?

@@ -136,7 +136,8 @@ impl<'a> SystemBot<'a> {
         let profile = self.profile(locale)?;
         let packs = starter_skills::selected(&self.template["skills"], locale)?;
         let (mut agent, conversation) =
-            mutations::create_bot(store, conn, &profile, owner_id).await?;
+            mutations::create_bot_with_language(store, conn, &profile, owner_id, Some(locale))
+                .await?;
         agent["systemBot"] = json!(self.id);
         WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
         starter_skills::install(conn, &packs, &agent["id"]).await?;

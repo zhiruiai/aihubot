@@ -15,6 +15,7 @@ pub(crate) mod file_edits;
 pub(crate) mod file_registry;
 pub(crate) mod file_storage;
 mod files;
+pub(crate) mod foundation_skills;
 pub(crate) mod github_skills;
 pub(crate) mod groups;
 pub(crate) mod human_voice_calls;

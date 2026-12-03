@@ -1,6 +1,6 @@
 mod bot_templates_support;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use bot_templates_support::{Templates, id, webp};
+use bot_templates_support::{Templates, id, webp, workspace_support::FOUNDATION_SKILLS};
 use openbot_backend::workspace::Table;
 use serde_json::json;
 
@@ -45,7 +45,10 @@ async fn exact_copy_is_atomic_durable_and_omits_source_private_resources() {
         .await;
     assert_eq!(status, 200, "{approved}");
     let preview = t.source().await;
-    assert_eq!(preview["blueprint"]["skills"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        preview["blueprint"]["skills"].as_array().unwrap().len(),
+        FOUNDATION_SKILLS.len() + 1
+    );
     assert!(!preview.to_string().contains("PRIVATE MEMORY"));
     assert!(!preview.to_string().contains("EXACT_LOCAL_PACKAGE_RESOURCE"));
     assert!(
@@ -74,14 +77,9 @@ async fn exact_copy_is_atomic_durable_and_omits_source_private_resources() {
     let skills = t.store.list(Table::Skills).await.unwrap();
     assert_eq!(
         skills.iter().filter(|s| s["agentId"] == bot["id"]).count(),
-        5
+        FOUNDATION_SKILLS.len() + 1
     );
-    for name in [
-        "web-research",
-        "browser-use",
-        "computer-use",
-        "agent-desktop",
-    ] {
+    for name in FOUNDATION_SKILLS {
         let matching: Vec<_> = skills
             .iter()
             .filter(|s| s["agentId"] == bot["id"] && s["name"] == name)
@@ -197,7 +195,10 @@ async fn source_cas_invalid_input_and_receipt_failure_never_leave_partial_bot() 
     assert_eq!(status, 500);
     assert_eq!(t.store.list(Table::Agents).await.unwrap().len(), 1);
     assert_eq!(t.store.list(Table::Conversations).await.unwrap().len(), 1);
-    assert_eq!(t.store.list(Table::Skills).await.unwrap().len(), 6);
+    assert_eq!(
+        t.store.list(Table::Skills).await.unwrap().len(),
+        FOUNDATION_SKILLS.len() + 2
+    );
     sqlx::query("DROP TRIGGER fail_install")
         .execute(&t.store.pool)
         .await

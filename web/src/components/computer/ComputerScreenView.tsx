@@ -144,7 +144,7 @@ export function ComputerScreenView(
       <div className="computer-main">
         {surfacePicker}
         <MacAppsStatus
-          ready={computer.desktop?.accessibilityReady === true}
+          desktop={computer.desktop}
           canOpenApp={computer.capabilities?.includes(MACOS_APP_LAUNCH_CAPABILITY) === true}
         />
         <ComputerScreenError message={controlError} />
@@ -370,7 +370,11 @@ export function ComputerScreenView(
                 <span className={`tiny-dot ${computer.connected ? '' : 'disconnected'}`} />
                 {computer.connected
                   ? uiText('computer:text_5be0323e8adc')
-                  : uiText('computer:text_3d52574ce150')}{' '}
+                  : uiText(
+                      computer.connectionState === 'standby'
+                        ? 'computer:standby'
+                        : 'computer:text_3d52574ce150',
+                    )}{' '}
                 ·{' '}
                 {uiText(
                   `computer:location_${computer.executionLocation ?? (computer.mode === 'local' ? 'server' : 'remote')}`,

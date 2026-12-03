@@ -192,9 +192,17 @@ pub fn health(
         Some("accessibility") => "accessibility",
         _ => "browser",
     };
+    // Older paired workers describe their own workspace as local, even when
+    // reached remotely. Location is reported separately by the controller.
+    let status = match raw["status"].as_str() {
+        Some("本机工作区已连接 · 浏览器尚未打开") => {
+            "工作电脑已连接 · 浏览器尚未打开"
+        }
+        other => other.unwrap_or("已连接"),
+    };
     let mut state = json!({"connected":true,"name":saved.name,"platform":saved.platform,
         "mode":"remote","surface":surface,
-        "status":raw["status"].as_str().unwrap_or("已连接"),"capabilities":saved.capabilities});
+        "status":status,"capabilities":saved.capabilities});
     if raw["desktop"].is_object() {
         let d = &raw["desktop"];
         state["desktop"] = json!({"kind":d["kind"],"session":session,"available":d["available"]==true,

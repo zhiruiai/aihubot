@@ -258,11 +258,11 @@ async fn perform(
         {
             crate::workspace::skill_packages::duplicate(&mut tx, source, &mut skill).await?;
         } else {
-            crate::workspace::skill_packages::persist_text(&mut tx, &mut skill).await?;
+            crate::workspace::foundation_skills::persist_template_text(&mut tx, &mut skill).await?;
         }
         skill_ids.push(id);
     }
-    crate::workspace::workflow_skills::ensure_foundation(&mut tx, &agent).await?;
+    crate::workspace::foundation_skills::ensure(&mut tx, &agent, None).await?;
     for skill in WorkspaceStore::list_in(&mut tx, Table::Skills).await? {
         if skill["agentId"] == agent["id"] {
             let id = skill["id"].as_str().unwrap().to_owned();

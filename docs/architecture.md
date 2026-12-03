@@ -15,6 +15,13 @@ React operations                  → Operator listener → Platform services
 
 The Electron app can start a personal workspace using its bundled Rust service and Node.js workers. Its main process owns startup, local session bootstrap, and shutdown. The Rust product API and authorization rules are shared with Web and Flutter. A deployed service can use its own browser, a paired worker, or a provisioned cloud computer.
 
+A local desktop workspace selects its bundled computer on first use. Its initial
+snapshot distinguishes a selected worker on standby from a disconnected device.
+An explicit disconnect or remote selection takes precedence across restarts.
+The Bot uses its own reviewed skills in either location. Workspace file and
+document tools run in the workspace. Computer actions go to the selected target
+under that user's grant for that device.
+
 ```mermaid
 flowchart LR
     A["Electron · coworker A"] --> Product

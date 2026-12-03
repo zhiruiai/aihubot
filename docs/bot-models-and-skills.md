@@ -59,12 +59,29 @@ This review covers the first-quarter-to-full sequence.
 
 ## Choose skills
 
-Every local Bot starts with four complete packages: **Web research**, **Browser
-use**, **Computer use**, and **Agent Desktop**. This applies to the initial Bot,
-manual creation, recruitment, templates and teams. Existing local Bots receive
-missing packages once on workspace initialization; shared Bots keep their source
-definition. Existing authored or disabled packages are preserved, and later
-removing or disabling a foundational package is not undone on restart.
+Every local Bot starts with eight reviewed packages. Web research, Browser use,
+Computer use, and Agent Desktop cover research and operating tools. Code delivery,
+Superpowers engineering, Frontend design, and UI flow review cover building and
+checking a deliverable. The same defaults apply to the first Bot, manual creation,
+recruitment, templates and teams. On upgrade, existing local Bots receive the new
+defaults once. Owner edits, disabled versions and previous removals of baseline
+skills are respected. A shared Bot keeps the definition supplied by its owner.
+
+Role templates add specialist packages. A math tutor can consult the PEP lesson
+index and teaching notes to choose an exercise, then read frontend guidance to
+build the activity. A plain question about an equation can stay within the
+teaching skill. The initial catalog prioritizes the Bot's own skills. Instructions
+and resource files load as needed, and the reply can show which files it consulted.
+
+This follows a pattern also used by Codex and Claude Code. A skill packages a
+method and supporting files. A plugin can distribute several skills together
+with integrations. An MCP server exposes tools, resources or prompts through a
+protocol. Installing a method and authorizing an account are separate steps.
+Ai-HuBot scopes each active skill version to its Bot and checks tool access for
+the current workspace and run. The host products have their own plugin manifests
+and installation scopes. [Codex skills](https://developers.openai.com/codex/skills/)
+· [Claude Code skills](https://code.claude.com/docs/en/skills) · [Claude Code plugins](https://code.claude.com/docs/en/plugins/overview)
+· [MCP architecture](https://modelcontextprotocol.io/docs/learn/architecture)
 
 These packages teach the real tool paths. Research uses `web_search` and
 `web_fetch`; browser work uses the existing Playwright worker; native Mac work

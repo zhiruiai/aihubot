@@ -13,9 +13,18 @@ import {
 } from 'lucide-react';
 import type { ComputerState } from '../../../shared/types';
 import { MACOS_ACCESSIBILITY_CAPABILITY } from '../../../shared/computer-screens';
-import { supportsMacApps } from '../computerScope';
+import { macAppStatusLabel, supportsMacApps } from '../computerScope';
 
-export function MacAppsStatus({ ready, canOpenApp }: { ready: boolean; canOpenApp: boolean }) {
+export function MacAppsStatus({
+  desktop,
+  canOpenApp,
+}: {
+  desktop: ComputerState['desktop'];
+  canOpenApp: boolean;
+}) {
+  const ready = desktop?.accessibilityReady === true;
+  const denied =
+    (desktop?.accessibilityPermission ?? desktop?.permissions?.accessibility) === 'denied';
   return (
     <div className="takeover-bar">
       <div>
@@ -23,13 +32,13 @@ export function MacAppsStatus({ ready, canOpenApp }: { ready: boolean; canOpenAp
           <AppWindow size={17} />
         </span>
         <span>
-          <strong>
-            {uiText(ready ? 'computer:macAppsReady' : 'computer:macAppsNeedsPermission')}
-          </strong>
+          <strong>{macAppStatusLabel(desktop)}</strong>
           <small>
             {uiText(
               !ready
-                ? 'computer:macAppsHelp'
+                ? denied
+                  ? 'computer:macAppsHelp'
+                  : 'computer:checkMacAppStatus'
                 : canOpenApp
                   ? 'computer:macAppsOpenInstructions'
                   : 'computer:macAppsInstructions',

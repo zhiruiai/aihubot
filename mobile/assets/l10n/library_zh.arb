@@ -143,5 +143,7 @@
   "mobileStarterEmpty": "没有匹配的原创模板。试试其他关键词或分类。",
   "mobileStarterReview": "查看长期指令",
   "mobileStarterReadOnly": "可以浏览全部模板。创建 Bot 需要空间拥有者权限。",
-  "mobileStarterNotice": "模板提供名称、职责、说明、长期指令、头像和颜色。创建后可以按需添加技能、连接应用或安排任务。"
+  "mobileFoundationSkills": "基础能力",
+  "mobileRoleSkills": "岗位专长",
+  "mobileStarterNotice": "创建后，Bot 会获得通用基础能力和此处列出的岗位专长。"
 }

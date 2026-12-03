@@ -6,7 +6,10 @@ import { initializeLanguage } from '../../../../web/src/i18n';
 import { BotTemplateDialog } from '../../../../web/src/components/BotTemplateDialog';
 import { SettingsDialog } from '../../../../web/src/components/SettingsDialog';
 import { SkillsDialog } from '../../../../web/src/components/SkillsDialog';
-import { ComputerDialog, ComputerSettingsPanel } from '../../../../web/src/components/ComputerDialog';
+import {
+  ComputerDialog,
+  ComputerSettingsPanel,
+} from '../../../../web/src/components/ComputerDialog';
 import { WorkspaceSettingsDialog } from '../../../../web/src/components/WorkspaceSettingsDialog';
 import { AccountContext } from '../../../../web/src/AccountContext';
 import type { AppSettings, Bootstrap, BotAgent, Skill } from '../../../../shared/types';
@@ -76,10 +79,15 @@ const data: Bootstrap = {
     connected: !scenario.has('unconnected'),
     name: 'Synthetic computer',
     mode: 'local',
-    executionLocation: scenario.has('unconnected') ? 'none' : 'server',
+    executionLocation: scenario.has('unconnected') && !scenario.has('standby') ? 'none' : 'server',
+    connectionState: scenario.has('standby') ? 'standby' : undefined,
     surface: 'browser',
     platform: 'test',
-    status: scenario.has('unconnected') ? '未连接电脑' : 'Connected',
+    status: scenario.has('standby')
+      ? '需要时自动连接'
+      : scenario.has('unconnected')
+        ? '未连接电脑'
+        : 'Connected',
     capabilities: managedMac ? ['macos-accessibility-v1'] : [],
     desktop: managedMac
       ? {

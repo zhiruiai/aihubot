@@ -28,6 +28,8 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 
 ### Guide a grade 7 math session
 
+Every local Bot starts with methods for research, computer use, coding, engineering, and interface design. The math tutor also has original exercises aligned to selected PEP textbook units and guidance on common mistakes. It can draw on both sets of skills to make an interactive exercise for a student who gets stuck expanding brackets. [Foundation and specialist skills](docs/bot-models-and-skills.md#choose-skills)
+
 A parent asks for an attempt first, then a hint. The tutor shares an equation with a missed term in the expansion. The coaching Bot prompts the tutor to revisit distribution, and the tutor checks the corrected approach on another problem. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
 
 ![Parent, tutor, and Bots discuss a grade 7 equation in a shared group](docs/demo/hitl-learning.webp)

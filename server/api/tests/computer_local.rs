@@ -77,6 +77,16 @@ async fn real_local_executor_supports_bounded_readonly_commands_without_host_des
 async fn restarted_default_operation_requires_explicit_new_executor_before_future_commands() {
     let mut f = Fixture::new().await;
     f.bootstrap().await;
+    let (paired, _) = f
+        .request(
+            "POST",
+            &f.path("/computer/connect"),
+            Some(json!({"mode":"local"})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(paired, 200);
     let store = f
         .state
         .workspace
@@ -106,6 +116,11 @@ async fn restarted_default_operation_requires_explicit_new_executor_before_futur
         )
         .await;
     assert_eq!(status["connected"], false);
+    assert_eq!(status["connectionState"], "recoveryRequired");
+    assert!(
+        status["targetRevision"].is_null(),
+        "reading blocked status must not start a replacement worker"
+    );
     assert_eq!(
         f.request(
             "POST",

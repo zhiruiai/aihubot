@@ -191,19 +191,6 @@
   max-height: none;
   overflow: visible;
 }
-.starter-skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 14px;
-}
-.starter-skill-tags span {
-  font-size: 12px;
-  padding: 5px 8px;
-  background: var(--surface-subtle);
-  border-radius: 7px;
-  color: var(--text-secondary);
-}
 .modal.bot-gallery-dialog {
   width: min(1000px, calc(100vw - 48px));
   height: min(720px, calc(100dvh - 48px));

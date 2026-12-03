@@ -106,6 +106,11 @@ pub async fn bootstrap(
         if matches!(table, Table::Conversations) {
             super::unread::project(&mut tx, &grant.user_id, &mut values).await?;
         }
+        if matches!(table, Table::Skills) {
+            for skill in &mut values {
+                skill["isFoundation"] = json!(super::foundation_skills::is_foundation(skill));
+            }
+        }
         data[table.name()] = json!(values);
     }
     data["sidebarRoster"] = super::roster::read(&mut tx, &grant.user_id).await?;

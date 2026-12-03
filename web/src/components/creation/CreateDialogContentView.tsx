@@ -1,3 +1,4 @@
+import { StarterCapabilitySummary } from '../StarterCapabilitySummary';
 import { recommendedStarter } from '../../creationPreview';
 import { currentLanguage } from '../../i18n';
 import { newBotProfileDraft } from '../../botProfiles';
@@ -360,17 +361,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 void create();
               }}
             >
-              {mode === 'bot' && model.starterPacks.length > 0 && (
-                <div
-                  className="starter-skill-tags"
-                  aria-label={uiText('workspace:starterSkillsLabel')}
-                >
-                  <strong>{uiText('workspace:starterSkillsLabel')}</strong>
-                  {model.starterPacks.map((pack) => (
-                    <span key={pack.id}>{pack.name}</span>
-                  ))}
-                </div>
-              )}
+              {mode === 'bot' && <StarterCapabilitySummary skills={model.starterPacks} />}
               {mode === 'bot' ? (
                 <BotProfileFields
                   modelSelection

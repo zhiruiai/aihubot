@@ -11,6 +11,8 @@
 
 ## 课程和技能来源
 
+「人教版数学辅导」岗位在通用技能上增加引导式教学与人教版数学练习。回答教材问题时，老师按题目查章目、错因和提示。需要交付互动网页时，还可以调用通用前端设计与工程方法。技能中的活动和模板可单独读取。[Bot 技能与使用范围](bot-models-and-skills.md#choose-skills)
+
 课程对齐教育部公开章目和人教版新版教材介绍，互动题、图形与讲解为原创。学习流程参考 GitHub 的 `math-teacher`，复用其可视化与分层练习思路。「人教版数学小练习」是多文件 Agent Skills 包，包含 `SKILL.md`、两份互动资产、课程索引、教学提示、复习卡模板与来源许可。维护时修改 `examples/education` 中独立的 HTML、CSS 和 JavaScript，然后运行 `node scripts/sync-learning-assets.mjs` 更新网页和移动端共用的打包内容。[章目与来源](../examples/education/curriculum.md) · [Agent Skills 格式](https://agentskills.io/specification)
 
 教育插件调研还核验了 Anthropic 与 Learning Commons 的 Apache-2.0 K–12 教师插件，其中的课堂诊断技能适合教师制作形成性评估。MIT 许可的 H5P Arithmetic Quiz 可用于已有 H5P 播放器的计算练习。[K–12 教师插件](https://github.com/anthropics/k12-teacher-skills/tree/31fd6dbb0c07cb50bb3ce7f62a4135a393bd0e8c) · [H5P Arithmetic Quiz](https://github.com/h5p/h5p-arithmetic-quiz/tree/d8cbe74b3f6c93190d85577e60200f5450b590b9)

@@ -5,7 +5,12 @@ import { readFileSync } from 'node:fs';
 import { starterTemplates, filterStarterTemplates } from '../../web/src/starterTemplates';
 import { botProfileProblem, type BotProfileDraft } from '../../web/src/botProfiles';
 import { initializeLanguage } from '../../web/src/i18n';
-import { starterBotPacks } from '../../web/src/starterSkillPacks';
+import { isFoundationSkill } from '../../web/src/foundationSkills';
+import {
+  localPacks,
+  starterBotPacks,
+  starterTeamMemberPacks,
+} from '../../web/src/starterSkillPacks';
 import {
   all,
   click,
@@ -95,6 +100,35 @@ test('bilingual role and capability profiles are valid independent starting poin
     }
   } finally {
     language.setLanguage('zh-CN');
+  }
+});
+
+test('starter roles extend the common capabilities with usable role-specific instructions', () => {
+  for (const language of ['en', 'zh-CN'] as const) {
+    const base = localPacks([], language);
+    assert.equal(base.length, 8);
+    for (const [role, ids] of [
+      ['engineering', ['systematic-debugging', 'behavior-first']],
+      ['engineering-lead', ['release-review']],
+      ['frontend-designer', ['website-delivery']],
+    ] as const) {
+      const skills = starterBotPacks(role, language);
+      assert.deepEqual(
+        skills.filter(({ id }) => !isFoundationSkill(id)).map(({ id }) => id),
+        ids,
+      );
+      assert.equal(new Set(skills.map(({ id }) => id)).size, ids.length + base.length);
+      assert.ok(skills.every(({ instructions }) => instructions.trim().length > 0));
+    }
+    const tutor = starterTeamMemberPacks('study', 'guide', language);
+    assert.deepEqual(
+      tutor.filter(({ id }) => !isFoundationSkill(id)).map(({ id }) => id),
+      ['guided-learning', 'pep-math-practice'],
+    );
+    assert.deepEqual(
+      localPacks(['frontend-design', 'frontend-design'], language).map(({ id }) => id),
+      base.map(({ id }) => id),
+    );
   }
 });
 
@@ -208,8 +242,11 @@ test('selecting a starter fills editable profile fields; only the existing confi
     const fields = f.profile();
     assert.equal(fields.props.draft.name, engineering.profile.name);
     assert.equal(fields.props.draft.instructions, engineering.profile.instructions);
-    for (const pack of starterBotPacks(origin.id, origin.language))
-      assert.ok(f.ui.copy.includes(pack.name));
+    const capabilities = component(f.ui.tree, 'StarterCapabilitySummary');
+    assert.deepEqual(
+      Array.from(capabilities.props.skills, (pack: { id: string }) => pack.id),
+      starterBotPacks(origin.id, origin.language).map((pack) => pack.id),
+    );
     assert.equal(writes(f.calls).length, 0);
     fields.props.onChange({ ...fields.props.draft, name: 'My reviewed researcher' });
     await f.ui.flush();

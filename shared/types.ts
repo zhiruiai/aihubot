@@ -193,6 +193,7 @@ export interface AgentSkillPackage {
   files: { path: string; size: number; sha256: string }[];
 }
 export interface Skill {
+  isFoundation?: boolean;
   id: string;
   agentId: string;
   name: string;
@@ -285,6 +286,7 @@ export interface ComputerState {
   };
   savedRemote?: { name: string; url: string };
   executionLocation?: 'server' | 'cloud' | 'remote' | 'none';
+  connectionState?: 'standby' | 'unavailable' | 'recoveryRequired';
   targetRevision?: string;
   connected: boolean;
   name: string;

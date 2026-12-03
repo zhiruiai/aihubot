@@ -3,7 +3,7 @@ mod workspace_support;
 use openbot_backend::workspace::Table;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use workspace_support::Fixture;
+use workspace_support::{FOUNDATION_SKILLS, Fixture};
 
 async fn post(f: &Fixture, path: &str, body: Value) -> (u16, Value) {
     f.request("POST", &f.path(path), Some(body), false, Some(&f.owner))
@@ -137,7 +137,12 @@ async fn starter_install_is_owner_only_idempotent_and_saves_real_package_resourc
     for field in ["agents", "conversations", "skills"] {
         assert_eq!(
             after[field].as_array().unwrap().len(),
-            baseline[field].as_array().unwrap().len() + if field == "skills" { 5 } else { 1 }
+            baseline[field].as_array().unwrap().len()
+                + if field == "skills" {
+                    FOUNDATION_SKILLS.len() + 1
+                } else {
+                    1
+                }
         );
     }
     for field in ["messages", "routines", "apps", "settings"] {
@@ -162,7 +167,7 @@ async fn failed_package_write_rolls_back_everything_and_retry_uses_same_request(
         .unwrap();
     sqlx::query("CREATE TRIGGER fail_starter_checklist BEFORE INSERT ON skill_package_files WHEN NEW.path='references/checklist.md' BEGIN SELECT RAISE(ABORT,'synthetic package failure'); END")
         .execute(&store.pool).await.unwrap();
-    let body = request("engineering", "en");
+    let body = request("research", "en");
     assert_eq!(post(&f, "/starter-bots", body.clone()).await.0, 500);
     let after = f.bootstrap().await;
     for field in ["agents", "conversations", "skills", "messages", "routines"] {
@@ -189,7 +194,7 @@ async fn failed_package_write_rolls_back_everything_and_retry_uses_same_request(
         .unwrap();
     let (status, installed) = post(&f, "/starter-bots", body).await;
     assert_eq!(status, 201, "{installed}");
-    assert_eq!(installed["skills"][0]["name"], "code-delivery");
+    assert_eq!(installed["skills"][0]["name"], "evidence-review");
     f.close().await;
 }
 
@@ -255,7 +260,7 @@ async fn team_commit_provisions_only_reviewed_exact_stock_members() {
     let all_skills = after["skills"].as_array().unwrap();
     assert_eq!(
         all_skills.len(),
-        before["skills"].as_array().unwrap().len() + 9
+        before["skills"].as_array().unwrap().len() + 2 * FOUNDATION_SKILLS.len() + 1
     );
     let skills: Vec<_> = all_skills
         .iter()
@@ -328,7 +333,7 @@ async fn team_requires_review_again_when_the_bound_package_version_changes() {
     assert_eq!(status, 200, "{result}");
     assert_eq!(
         store.list(Table::Skills).await.unwrap().len(),
-        baseline.as_array().unwrap().len() + 15
+        baseline.as_array().unwrap().len() + 3 * (FOUNDATION_SKILLS.len() + 1)
     );
     f.close().await;
 }

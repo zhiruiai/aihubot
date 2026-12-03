@@ -1,5 +1,5 @@
 import { uiText } from '../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { BotBlueprint } from '../../../shared/bot-blueprint';
 import type { BotTemplateSummary } from '../../../shared/bot-templates';
 import { routineScheduleLabel } from '../routineLabels';
@@ -95,11 +95,13 @@ export function BotTemplatePreview({
   workspaceId,
   userId,
   compact = false,
+  skillDetails,
 }: {
   blueprint: BotBlueprint;
   avatarPath?: string;
   routineMode?: RoutineInstallMode;
   compact?: boolean;
+  skillDetails?: ReactNode;
 } & TemplateIdentity) {
   return (
     <section className="bot-template-preview" aria-label={uiText('bots:text_f5144e31acdc')}>
@@ -123,25 +125,27 @@ export function BotTemplatePreview({
         <summary>{uiText('bots:text_f34d18b15b71')}</summary>
         <pre>{blueprint.profile.instructions || uiText('bots:text_8879608cfc51')}</pre>
       </details>
-      <details className="template-detail" open={!compact}>
-        <summary>
-          {uiText('bots:text_54df9705548e')}
-          {blueprint.skills.length}
-          {uiText('bots:text_f9d529eacdf3')}
-        </summary>
-        <p className="field-help">{uiText('bots:text_aa9b5ca20740')}</p>
-        {blueprint.skills.length ? (
-          blueprint.skills.map((skill, index) => (
-            <details className="template-detail" key={index}>
-              <summary>{skill.name}</summary>
-              <p>{skill.description}</p>
-              <pre>{skill.content}</pre>
-            </details>
-          ))
-        ) : (
-          <p className="field-help">{uiText('bots:text_952b6d6d2997')}</p>
-        )}
-      </details>
+      {skillDetails ?? (
+        <details className="template-detail" open={!compact}>
+          <summary>
+            {uiText('bots:text_54df9705548e')}
+            {blueprint.skills.length}
+            {uiText('bots:text_f9d529eacdf3')}
+          </summary>
+          <p className="field-help">{uiText('bots:text_aa9b5ca20740')}</p>
+          {blueprint.skills.length ? (
+            blueprint.skills.map((skill, index) => (
+              <details className="template-detail" key={index}>
+                <summary>{skill.name}</summary>
+                <p>{skill.description}</p>
+                <pre>{skill.content}</pre>
+              </details>
+            ))
+          ) : (
+            <p className="field-help">{uiText('bots:text_952b6d6d2997')}</p>
+          )}
+        </details>
+      )}
       {(!compact || blueprint.routines.length > 0) && (
         <details className="template-detail" open>
           <summary>

@@ -1,3 +1,4 @@
+import { isFoundationSkill } from '../../foundationSkills';
 import { uiText } from '../../i18n';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
@@ -56,7 +57,7 @@ export function SmartTeamMembersView({
         const prior = plan?.draft?.members.find((item) => item.key === member.key);
         const starterSkills =
           prior && matchesTeamStarterMember(prior, member)
-            ? plan?.starterSkills?.[member.key]
+            ? plan?.starterSkills?.[member.key]?.filter(({ id }) => !isFoundationSkill(id))
             : undefined;
         const agent =
           member.kind === 'reuse'
@@ -82,7 +83,7 @@ export function SmartTeamMembersView({
                   </span>
                   {!!starterSkills?.length && (
                     <span className="smart-team-member-skills">
-                      {uiText('workspace:starterIncludedSkills', {
+                      {uiText('workspace:roleSkillNames', {
                         names: starterSkills.map((skill) => skill.name).join(' · '),
                       })}
                     </span>

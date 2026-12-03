@@ -60,7 +60,8 @@ void main() {
             'avatarImageId',
           });
           expect(item.profile['avatarImageId'], isNull);
-          expect(item.skills.length, greaterThanOrEqualTo(4));
+          expect(item.foundationSkills, hasLength(8));
+          expect(item.skills.toSet().length, item.skills.length);
         }
       }
       expect(catalogs.first.first.profile['name'], '研究员');
@@ -73,8 +74,7 @@ void main() {
           'id': 'content-operations',
           'language': i == 0 ? 'zh-CN' : 'en',
         });
-        expect(content.skills, [
-          ...content.skills.take(4),
+        expect(content.specialtySkills, [
           i == 0 ? '内容运营' : 'Content operations',
           i == 0 ? '知乎技术文章' : 'Zhihu technical article',
         ]);

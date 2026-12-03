@@ -1,3 +1,4 @@
+import { StarterCapabilitySummary } from './StarterCapabilitySummary';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { createAppConnectionScope } from '../appConnections';
@@ -199,14 +200,7 @@ export function CreationDraftSummary({ draft }: { draft: CreationPreview }) {
       </div>
       {draft.profile.description && <p>{draft.profile.description}</p>}
       {draft.skillGap && <p>{draft.skillGap}</p>}
-      {!!draft.skills?.length && (
-        <div className="starter-skill-tags" aria-label={uiText('workspace:starterSkillsLabel')}>
-          <strong>{uiText('workspace:starterSkillsLabel')}</strong>
-          {draft.skills.map(({ id, name }) => (
-            <span key={id}>{name}</span>
-          ))}
-        </div>
-      )}
+      <StarterCapabilitySummary skills={draft.skills || []} />
     </div>
   ) : (
     <div className="creation-draft-summary">

@@ -1,4 +1,5 @@
 import packsSource from '../../shared/starter-skill-packs.json';
+import { isFoundationSkill } from './foundationSkills';
 import type { Language } from './i18n/language';
 import { skillWorkflowTemplates } from './skillWorkflowTemplates';
 
@@ -16,7 +17,9 @@ const catalog: {
 
 export function localPacks(ids: string[] | undefined, language: Language) {
   if (!ids) return [];
-  return [...new Set([...ids, ...packsSource.foundation])].map((id) => {
+  return [
+    ...new Set([...ids.filter((id) => !isFoundationSkill(id)), ...packsSource.foundation]),
+  ].map((id) => {
     const starter = catalog.packs[id]?.locales[language];
     if (starter) return { id, ...starter };
     const recipe = skillWorkflowTemplates[language].find((item) => item.id === id);

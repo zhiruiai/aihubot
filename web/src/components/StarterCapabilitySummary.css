@@ -1,0 +1,29 @@
+.starter-capabilities {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.starter-capabilities summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.starter-capabilities strong {
+  color: var(--text);
+}
+.starter-capabilities ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+.starter-capabilities ul[data-detailed='false'] > li {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+}
+.starter-capabilities ul[data-detailed='true'] {
+  display: block;
+}

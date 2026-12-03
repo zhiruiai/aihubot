@@ -143,5 +143,7 @@
   "mobileStarterEmpty": "No original templates match. Try another keyword or category.",
   "mobileStarterReview": "Review standing instructions",
   "mobileStarterReadOnly": "You can browse every template. Creating a Bot requires workspace owner access.",
-  "mobileStarterNotice": "Templates provide a name, role, description, standing instructions, avatar and color. You can add skills, connect apps or schedule work after creation."
+  "mobileFoundationSkills": "Foundation skills",
+  "mobileRoleSkills": "Role skills",
+  "mobileStarterNotice": "Creating a Bot installs its foundation skills and the role skills shown here."
 }

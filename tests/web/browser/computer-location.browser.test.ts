@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { cloudComputerState, computerLocationState } from '../fixtures/browser/computerLocationState';
 
 test(
   'work computer locations are visible first and switch only on explicit owner actions',
@@ -37,45 +38,24 @@ test(
       page.on('pageerror', (error) => errors.push(error.message));
       let configured = false;
       let localConnected = false;
+      let standby = false;
+      let recoveryRequired = false;
       let paired = false;
       let managedMac = false;
       let nativePermission: 'denied' | 'granted' = 'denied';
       let surface = 'browser';
       let accessibilityCaptures = 0;
       let cloudStatusFails = false;
-      const machine = () => ({
-        connected: localConnected || paired,
-        name: 'Synthetic computer',
-        executionLocation: paired ? 'remote' : localConnected ? 'server' : 'none',
-        mode: paired ? 'remote' : 'local',
-        platform: 'test',
-        status: localConnected || paired ? 'Connected' : 'Disconnected',
-        surface,
-        capabilities: paired
-          ? ['macos-accessibility-v1', 'workspace-host-desktop-v1']
-          : managedMac
-            ? ['macos-accessibility-v1', 'macos-app-launch-v1']
-            : [],
-        desktop:
-          paired || managedMac
-            ? {
-                kind: 'host',
-                available: paired,
-                authorized: false,
-                accessibilityAvailable: true,
-                accessibilityPermission: paired ? 'granted' : nativePermission,
-                accessibilityReady: paired || nativePermission === 'granted',
-                enabled: false,
-                width: 1440,
-                height: 900,
-                permissions: { screenRecording: 'denied', accessibility: 'granted' },
-              }
-            : undefined,
-        targetRevision: localConnected || paired ? 'synthetic-target' : undefined,
-        savedRemote: paired
-          ? { name: 'Synthetic paired computer', url: 'https://paired.example.test' }
-          : undefined,
-      });
+      const machine = () =>
+        computerLocationState({
+          localConnected,
+          standby,
+          recoveryRequired,
+          paired,
+          managedMac,
+          nativePermission,
+          surface,
+        });
       const botComputer = () => ({
         ...machine(),
         botScreen: {
@@ -83,15 +63,6 @@ test(
           status: paired || managedMac ? 'ready' : 'unavailable',
           shared: paired || managedMac,
         },
-      });
-      const cloud = (running = false) => ({
-        configured,
-        name: 'Synthetic managed cloud',
-        state: configured ? (running ? 'running' : 'paused') : 'unconfigured',
-        expiresAt: null,
-        observedAt: '2026-11-07T00:00:00Z',
-        worker: { connected: running, reconnectRequired: !running },
-        canStart: configured && !running,
       });
       await page.route('**/*', async (route) => {
         const request = route.request();
@@ -116,6 +87,7 @@ test(
           posts.push({ path: url.pathname, data });
           if (url.pathname === `${root}/computer/connect`) {
             localConnected = data.mode === 'local';
+            recoveryRequired = false;
             paired = data.mode === 'remote';
             return route.fulfill({ json: machine() });
           }
@@ -139,13 +111,13 @@ test(
             return route.fulfill({ json: botComputer() });
           }
           if (url.pathname === `${root}/cloud-computer/start`) {
-            return route.fulfill({ json: cloud(true) });
+            return route.fulfill({ json: cloudComputerState(configured, true) });
           }
         }
         if (url.pathname === `${root}/cloud-computer`)
           return cloudStatusFails
             ? route.fulfill({ json: { error: 'Cloud status unavailable' }, status: 502 })
-            : route.fulfill({ json: cloud() });
+            : route.fulfill({ json: cloudComputerState(configured) });
         if (url.pathname === `${root}/computer/status`) return route.fulfill({ json: machine() });
         if (url.pathname === `${root}/computer/authorization`)
           return route.fulfill({
@@ -196,6 +168,20 @@ test(
         );
         return panel;
       }
+      standby = true;
+      const waiting = await open('&standby');
+      await waiting.getByText('Connects automatically when needed').waitFor();
+      await waiting.getByRole('button', { name: 'Connect now' }).waitFor();
+      assert.equal(
+        await waiting.getByText('Choose a work computer to use computer tools').count(),
+        0,
+      );
+      assert.equal(
+        await waiting.getByText('Mac app control needs Accessibility permission').count(),
+        0,
+      );
+      assert.deepEqual(posts, []);
+      standby = false;
       const owner = await open();
       const dialog = page.getByRole('dialog');
       const screenTab = dialog.getByRole('tab', { name: 'Screen & actions' });
@@ -281,9 +267,9 @@ test(
       await page.goto(`${origin}/w/${workspaceId}?unconnected`);
       await page.locator('#open-workspace-settings').click();
       const settings = page.getByRole('dialog', { name: 'Settings' });
-      const computer = settings.getByRole('button', { name: 'Computer', exact: true });
-      await computer.click();
-      assert.equal(await computer.getAttribute('aria-current'), 'page');
+      const computer = settings.getByRole('combobox', { name: 'Settings categories' });
+      await computer.selectOption('computer');
+      assert.equal(await computer.inputValue(), 'computer');
       await settings.getByRole('heading', { name: 'Bot’s computer', exact: true }).waitFor();
       for (const viewport of [
         { width: 1200, height: 360 },
@@ -451,7 +437,9 @@ test(
           await page.goto(`${origin}/w/${workspaceId}?unconnected&managed-mac`);
           await page.locator('#open-workspace-settings').click();
           dialog = page.getByRole('dialog', { name: 'Settings' });
-          await dialog.getByRole('button', { name: 'Computer', exact: true }).click();
+          await dialog
+            .getByRole('combobox', { name: 'Settings categories' })
+            .selectOption('computer');
           await dialog.getByText(/Execution on this Mac/).waitFor();
           await dialog
             .getByRole('region', { name: 'Default computer permissions' })
@@ -462,6 +450,39 @@ test(
             true,
           );
           assert.equal(posts.length, before, 'restoring the connection never grants authorization');
+        },
+      );
+      await t.test(
+        'an owner can restore the selected local computer without replaying work',
+        async () => {
+          localConnected = false;
+          managedMac = false;
+          paired = false;
+          recoveryRequired = true;
+          const before = posts.length;
+          const observer = await open('&role=member');
+          await observer.getByText(/cleanup/i).waitFor();
+          assert.equal(
+            await observer.getByRole('button', { name: 'Restore local connection' }).count(),
+            0,
+          );
+          const occupied = await open('&busy');
+          assert.equal(
+            await occupied.getByRole('button', { name: 'Restore local connection' }).isDisabled(),
+            true,
+          );
+          const owner = await open();
+          const restore = owner.getByRole('button', { name: 'Restore local connection' });
+          await restore.waitFor();
+          assert.equal(posts.length, before);
+          await restore.click();
+          await owner
+            .getByRole('button', { name: 'Disconnect current connection', exact: true })
+            .waitFor();
+          assert.deepEqual(posts.slice(before), [
+            { path: `${root}/computer/connect`, data: { mode: 'local' } },
+          ]);
+          assert.equal(await restore.count(), 0);
         },
       );
       assert.deepEqual(unexpected, []);

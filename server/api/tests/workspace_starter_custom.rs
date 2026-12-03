@@ -1,7 +1,7 @@
 mod workspace_support;
 
 use serde_json::{Value, json};
-use workspace_support::Fixture;
+use workspace_support::{FOUNDATION_SKILLS, Fixture};
 
 fn request() -> Value {
     json!({"kind":"bot","requestId":uuid::Uuid::new_v4().to_string(),
@@ -43,7 +43,8 @@ async fn custom_starter_creates_edited_profile_and_packages_atomically_and_retri
         .iter()
         .filter(|s| s["agentId"] == bot["id"])
         .collect();
-    assert_eq!(skills.len(), 5);
+    assert_eq!(skills.len(), FOUNDATION_SKILLS.len() + 1);
+    assert!(skills.iter().any(|skill| skill["name"] == "release-review"));
     assert!(skills.iter().all(|s| s["status"] == "active"));
     let engineering = skills
         .iter()

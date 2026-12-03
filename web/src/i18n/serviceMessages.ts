@@ -101,6 +101,10 @@ export const serviceMessages: Readonly<Record<string, string>> = {
   '未能确认应用已打开，请在本机检查后再试。':
     'Opening the app could not be confirmed. Check the Mac before trying again.',
   '本机工作区已连接 · 浏览器尚未打开': 'Local workspace connected · Browser not yet opened',
+  '工作电脑已连接 · 浏览器尚未打开': 'Work computer connected · Browser not yet opened',
+  '无法连接工作电脑，请检查网络和执行服务。':
+    'Could not connect to the work computer. Check the network and the worker service.',
+  本机工作电脑: 'Local work computer',
   未连接电脑: 'No computer connected',
   已连接: 'Connected',
   已断开连接: 'Disconnected',

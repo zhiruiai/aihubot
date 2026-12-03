@@ -6,7 +6,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use openbot_backend::workspace::Table;
 use serde_json::{Value, json};
 use std::{collections::HashSet, sync::Arc};
-use workspace_support::Fixture;
+use workspace_support::{FOUNDATION_SKILLS, Fixture};
 
 const ROLES: [(&str, &str); 3] = [
     ("recruiter", "bot-design"),
@@ -71,7 +71,10 @@ async fn each_role_has_one_persistent_local_bot_chat_and_reviewed_package() {
                     .any(|s| s["name"] == "skill-creation" && s["status"] == "active")
             );
         }
-        assert_eq!(skills.len(), if id == "skill-finder" { 6 } else { 5 });
+        assert_eq!(
+            skills.len(),
+            FOUNDATION_SKILLS.len() + if id == "skill-finder" { 2 } else { 1 }
+        );
         let specialty = skills.iter().find(|s| s["name"] == package).unwrap();
         assert_eq!(specialty["status"], "active");
         assert_eq!(specialty["skillPackage"]["root"], package);

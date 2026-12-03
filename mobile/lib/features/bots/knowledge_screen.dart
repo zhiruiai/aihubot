@@ -153,11 +153,20 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           .items(widget.kind)
           .where((item) => item['agentId'] == widget.agentId)
           .toList();
+      final active = items.where((item) => item['status'] == 'active').toList();
       final groups = skills
           ? <String, List<Json>>{
+              'mobileRoleSkills': [
+                for (final item in active)
+                  if (item['isFoundation'] == false) item,
+              ],
+              'mobileFoundationSkills': [
+                for (final item in active)
+                  if (item['isFoundation'] == true) item,
+              ],
               'mobileBotSkillsEnabled': [
-                for (final item in items)
-                  if (item['status'] == 'active') item,
+                for (final item in active)
+                  if (item['isFoundation'] == null) item,
               ],
               'mobileBotSkillsReview': [
                 for (final item in items)
@@ -241,7 +250,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
                 ),
               for (final section in groups.entries)
                 if (section.value.isNotEmpty ||
-                    section.key == 'mobileBotSkillsEnabled' ||
+                    (section.key == 'mobileBotSkillsEnabled' && active.isEmpty) ||
                     section.key.isEmpty) ...[
                   if (section.key.isNotEmpty)
                     Padding(

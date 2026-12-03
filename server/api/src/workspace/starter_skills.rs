@@ -1,4 +1,4 @@
-use super::knowledge;
+use super::foundation_skills::FOUNDATION_V1;
 use crate::error::{ApiError, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -14,12 +14,20 @@ static CATALOG: LazyLock<Value> = LazyLock::new(|| {
         .expect("The checked-in starter skill catalog is valid JSON")
 });
 
+pub(crate) static FOUNDATION: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+    CATALOG["foundation"]
+        .as_array()
+        .expect("checked-in foundation")
+        .iter()
+        .map(|id| id.as_str().expect("checked-in foundation ID"))
+        .collect()
+});
+
 // Reuse the same package precedence as the starter and team catalogs.
 pub(crate) static SPECIALTIES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(|| {
     super::workflow_skills::catalog("en")
         .iter()
         .filter_map(|recipe| recipe["id"].as_str())
-        .filter(|id| !super::workflow_skills::FOUNDATION.contains(id))
         .chain(
             CATALOG["packs"]
                 .as_object()
@@ -27,6 +35,7 @@ pub(crate) static SPECIALTIES: LazyLock<BTreeSet<&'static str>> = LazyLock::new(
                 .keys()
                 .map(String::as_str),
         )
+        .filter(|id| !FOUNDATION.contains(id))
         .collect()
 });
 
@@ -56,7 +65,15 @@ pub(super) fn specialties(ids: &[String], language: &str) -> Result<Vec<Pack>> {
     let mut seen = HashSet::new();
     ids.iter()
         .map(|id| {
-            let &key = SPECIALTIES.get(id.as_str()).ok_or_else(invalid)?;
+            // Older clients and saved proposals may explicitly select a promoted package.
+            let &key = SPECIALTIES
+                .get(id.as_str())
+                .or_else(|| {
+                    FOUNDATION
+                        .iter()
+                        .find(|&&key| key == id && !FOUNDATION_V1.contains(&key))
+                })
+                .ok_or_else(invalid)?;
             if !seen.insert(key) {
                 return Err(invalid());
             }
@@ -123,7 +140,7 @@ pub(super) fn selected(entry: &'static Value, language: &str) -> Result<Vec<Pack
         .collect()
 }
 
-fn resolve(id: &'static str, language: &str) -> Result<Pack> {
+pub(super) fn resolve(id: &'static str, language: &str) -> Result<Pack> {
     let pack = &CATALOG["packs"][id];
     if pack.is_null() {
         let text = super::workflow_skills::recipe(id, language).ok_or_else(unavailable)?;
@@ -171,18 +188,26 @@ pub(crate) async fn install(
 ) -> Result<Vec<Value>> {
     let mut installed = Vec::with_capacity(packs.len());
     for pack in packs {
-        if pack.workflow {
-            let body = super::workflow_skills::package(
-                pack.id,
-                if pack.chinese { "zh-CN" } else { "en" },
-                agent_id,
-            )?;
+        if !FOUNDATION.contains(&pack.id) {
+            let body = pack.body(agent_id)?;
             installed.push(super::workflow_skills::install(conn, &body).await?);
-            continue;
         }
-        let title = pack.text["name"].as_str().ok_or_else(unavailable)?;
-        let instructions = pack.text["instructions"].as_str().ok_or_else(unavailable)?;
-        let (direction, section) = if pack.chinese {
+    }
+    Ok(installed)
+}
+
+impl Pack {
+    pub(super) fn body(&self, agent_id: &Value) -> Result<Value> {
+        if self.workflow {
+            return super::workflow_skills::package(
+                self.id,
+                if self.chinese { "zh-CN" } else { "en" },
+                agent_id,
+            );
+        }
+        let title = self.text["name"].as_str().ok_or_else(unavailable)?;
+        let instructions = self.text["instructions"].as_str().ok_or_else(unavailable)?;
+        let (direction, section) = if self.chinese {
             (
                 "交付前核对[检查清单](references/checklist.md)，按清单报告已完成项和遗留项。",
                 "交付检查清单",
@@ -193,16 +218,16 @@ pub(crate) async fn install(
                 "Delivery checklist",
             )
         };
-        let artifact_direction = if pack.chinese {
-            format!("使用[工作模板]({})记录交付结果。", pack.artifact_path)
+        let artifact_direction = if self.chinese {
+            format!("使用[工作模板]({})记录交付结果。", self.artifact_path)
         } else {
             format!(
                 "Use the [working template]({}) to record the deliverable.",
-                pack.artifact_path
+                self.artifact_path
             )
         };
         let mut checklist = format!("# {title}\n\n## {section}\n\n");
-        for item in pack.text["checklist"].as_array().ok_or_else(unavailable)? {
+        for item in self.text["checklist"].as_array().ok_or_else(unavailable)? {
             let item = item
                 .as_str()
                 .filter(|item| !item.trim().is_empty())
@@ -210,23 +235,19 @@ pub(crate) async fn install(
             checklist.push_str(&format!("- [ ] {item}\n"));
         }
         let manifest = json!({
-            "root": pack.id,
+            "root": self.id,
             "frontmatter": {
                 "license": "MIT",
                 "metadata": {"title":title,"source":"bambooshift-starter"}
             },
             "files": [
                 {"path":"references/checklist.md","base64":STANDARD.encode(checklist)},
-                {"path":pack.artifact_path,"base64":STANDARD.encode(pack.artifact_content)}
+                {"path":self.artifact_path,"base64":STANDARD.encode(self.artifact_content)}
             ]
         });
-        let body = json!({
-            "agentId":agent_id,"name":pack.id,"description":pack.text["description"],
+        Ok(json!({
+            "agentId":agent_id,"name":self.id,"description":self.text["description"],
             "content":format!("{instructions}\n\n{direction} {artifact_direction}\n"),"skillPackage":manifest
-        });
-        let mut skill = knowledge::stage_skill(conn, &body, None).await?;
-        knowledge::activate_skill(conn, &mut skill, &[], true).await?;
-        installed.push(skill);
+        }))
     }
-    Ok(installed)
 }

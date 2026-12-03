@@ -85,7 +85,7 @@ pub(crate) fn text_language(text: &str) -> &'static str {
 pub(crate) fn recruitment_guidance(language: &str) -> String {
     let catalog = starter_skills::specialty_titles(language);
     format!(
-        "Identify the requested specialty, audience, inputs and deliverable. Write concrete working instructions and a completion check. Select only the most relevant specialist packages in skillIds (usually 1–3, at most 6). Match the subject, curriculum or file type first. If a catalog package addresses that exact need, include it ahead of general coordination or coaching packages. Browser, desktop and search basics are already installed. Use [] if nothing matches. Available specialist packages: {catalog}."
+        "Identify the requested specialty, audience, inputs and deliverable. Write concrete working instructions and a completion check. Select only the most relevant specialist packages in skillIds (usually 1–3, at most 6). Match the subject, curriculum or file type first. If a catalog package addresses that exact need, include it ahead of general coordination or coaching packages. Every local Bot starts with coding, engineering, web research, browser and desktop operation, front-end design and UI review. Use these alongside the selected specialist packages. Use [] if nothing matches. Available specialist packages: {catalog}."
     )
 }
 

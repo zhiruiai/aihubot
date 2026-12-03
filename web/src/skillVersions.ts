@@ -41,6 +41,7 @@ export function skillVersionsInView(skills: Skill[], view: SkillView) {
     .slice()
     .sort(
       (a, b) =>
+        Number(a.isFoundation === true) - Number(b.isFoundation === true) ||
         skillDisplayName(a).localeCompare(skillDisplayName(b), currentLanguage()) ||
         a.agentId.localeCompare(b.agentId) ||
         b.version - a.version,

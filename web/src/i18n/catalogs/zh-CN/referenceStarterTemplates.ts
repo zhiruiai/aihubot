@@ -65,9 +65,11 @@ export default {
   starterUse: '使用模板并编辑',
   starterInstall: '直接使用',
   starterInstalling: '正在创建 Bot…',
-  starterIncludedSkills: '包含技能 · {{names}}',
+  roleSkills: '岗位专长',
+  foundationSkills: '基础能力',
+  roleSkillNames: '岗位专长 · {{names}}',
+  foundationSkillCount: '基础能力 · {{count}} 项',
   starterSkillCount: '自带 {{count}} 项技能',
-  starterSkillsLabel: '包含的技能包',
   starterPages: 'Bot 模板分页',
   starterPrevious: '上一页 Bot',
   starterNext: '下一页 Bot',
@@ -80,6 +82,5 @@ export default {
   starterBack: '返回资料编辑',
   starterChoose: '选择模板',
   starterOwner: '可以浏览模板；只有空间拥有者可以创建 Bot。',
-  starterNotice:
-    '这些是 aihubot 内置的起点，不是社区投稿。模板只包含名称、职责、说明、长期指令、头像和颜色，不带技能、记忆、对话、密钥或例行任务。创建后不会自动工作或连接第三方。',
+  starterNotice: '创建后，Bot 会获得通用基础能力和此处列出的岗位专长。',
 };

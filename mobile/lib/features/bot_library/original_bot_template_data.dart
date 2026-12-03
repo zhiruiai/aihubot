@@ -10,12 +10,14 @@ class OriginalBotTemplate {
     this.category,
     this.profile, {
     required this.language,
-    this.skills = const [],
+    this.foundationSkills = const [],
+    this.specialtySkills = const [],
   });
 
   final String id, category, language;
   final Json profile;
-  final List<String> skills;
+  final List<String> foundationSkills, specialtySkills;
+  List<String> get skills => [...foundationSkills, ...specialtySkills];
   Json get starter => {'id': id, 'language': language};
 }
 
@@ -48,7 +50,8 @@ Future<List<OriginalBotTemplate>> loadOriginalBotTemplates(
         as String;
   }
 
-  final foundation = (packs['foundation'] as List).map(skillName).toList();
+  final foundationIds = (packs['foundation'] as List).cast<String>().toSet();
+  final foundation = foundationIds.map(skillName).toList();
   return catalog.entries.map((entry) {
     final template = entry.value as Json;
     final localized = template['locales'][locale] as Json;
@@ -63,10 +66,13 @@ Future<List<OriginalBotTemplate>> loadOriginalBotTemplates(
         'avatarImageId': null,
       },
       language: locale,
-      skills: [
-        ...foundation,
-        ...((packs['bots'] as Json)[entry.key] as List).map(skillName),
-      ],
+      foundationSkills: foundation,
+      specialtySkills: ((packs['bots'] as Json)[entry.key] as List)
+          .cast<String>()
+          .toSet()
+          .difference(foundationIds)
+          .map(skillName)
+          .toList(),
     );
   }).toList();
 }

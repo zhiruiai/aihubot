@@ -38,6 +38,14 @@ async fn delegated_shared_knowledge_uses_the_source_grant_and_stops_after_revoca
     source["configRevision"] = json!(id());
     shared.source.put(Table::Agents, &source).await.unwrap();
     let skills = seed_long_skills(&shared.f, &shared.agent).await;
+    let source_skill_count = shared
+        .source
+        .list(Table::Skills)
+        .await
+        .unwrap()
+        .iter()
+        .filter(|row| row["agentId"] == shared.agent && row["status"] == "active")
+        .count();
     add_memory(&shared.f, &shared.agent, SOURCE_PRIVATE).await;
     let alias = shared.add().await["agentId"].as_str().unwrap().to_owned();
     let prefix = format!("/api/workspaces/{}", shared.personal);
@@ -126,7 +134,7 @@ async fn delegated_shared_knowledge_uses_the_source_grant_and_stops_after_revoca
                 }
                 (1, 1) if count.load(Ordering::SeqCst) == 1 => {
                     let catalog = result(latest_tool(&body).unwrap());
-                    assert_eq!(catalog["total"], 12);
+                    assert_eq!(catalog["total"], json!(source_skill_count));
                     assert_eq!(catalog["matched"], 1);
                     assert_eq!(catalog["skills"][0]["id"], skill["id"]);
                     call("read_skill", json!({"skillId":skill["id"]}))

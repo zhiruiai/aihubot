@@ -1,3 +1,4 @@
+import { isFoundationSkill } from './foundationSkills';
 import { AVATAR_SHAPES } from './avatarThemeCatalog';
 import { botProfileProblem, type BotProfileDraft } from './botProfiles';
 import {
@@ -20,9 +21,8 @@ export type ReviewedBotDraft = {
 };
 
 export function recommendedStarter(draft: ReviewedBotDraft, language: 'en' | 'zh-CN') {
-  return draft.skills?.length
-    ? { skillIds: draft.skills.map(({ id }) => id), language }
-    : undefined;
+  const skillIds = draft.skills?.map(({ id }) => id).filter((id) => !isFoundationSkill(id));
+  return skillIds?.length ? { skillIds, language } : undefined;
 }
 
 export type CreationPreview =

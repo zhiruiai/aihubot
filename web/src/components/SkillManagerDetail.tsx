@@ -70,6 +70,8 @@ export function SkillManagerDetail({
                 {skillStatusLabel(skill.status)}
               </span>
               <span>
+                {skill.isFoundation !== undefined &&
+                  `${uiText(skill.isFoundation ? 'workspace:foundationSkills' : 'workspace:roleSkills')} · `}
                 v{skill.version} · {agentName}
               </span>
             </p>

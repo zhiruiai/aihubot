@@ -45,8 +45,18 @@ pub async fn create_bot(
     body: &Value,
     owner_id: &str,
 ) -> Result<(Value, Value)> {
+    create_bot_with_language(store, conn, body, owner_id, None).await
+}
+
+pub(crate) async fn create_bot_with_language(
+    store: &WorkspaceStore,
+    conn: &mut SqliteConnection,
+    body: &Value,
+    owner_id: &str,
+    language: Option<&str>,
+) -> Result<(Value, Value)> {
     let (agent, conversation) = create_bot_unprovisioned(store, conn, body, owner_id).await?;
-    super::workflow_skills::ensure_foundation(conn, &agent).await?;
+    super::foundation_skills::ensure(conn, &agent, language).await?;
     Ok((agent, conversation))
 }
 

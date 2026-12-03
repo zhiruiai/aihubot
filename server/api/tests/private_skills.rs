@@ -193,16 +193,16 @@ async fn only_personal_owner_can_pin_a_reviewed_local_skill_and_remove_the_exact
         request(&group, "GET", &format!("/bot-copy-source/{target}"), None).await;
     assert_eq!(status, 200, "{portable}");
     let portable_skills = portable["blueprint"]["skills"].as_array().unwrap();
-    assert_eq!(portable_skills.len(), 4);
-    assert!(portable_skills.iter().all(|skill| {
-        [
-            "web-research",
-            "browser-use",
-            "computer-use",
-            "agent-desktop",
-        ]
-        .contains(&skill["name"].as_str().unwrap())
-    }));
+    assert_eq!(
+        portable_skills.len(),
+        workspace_support::FOUNDATION_SKILLS.len()
+    );
+    for name in workspace_support::FOUNDATION_SKILLS {
+        assert!(
+            portable_skills.iter().any(|skill| skill["name"] == name),
+            "{name}"
+        );
+    }
     let pinned = shelf(&group).await;
     assert!(shelf_entry(&pinned, &installed[0]).is_none());
     assert_eq!(

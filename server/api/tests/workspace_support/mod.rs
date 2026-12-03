@@ -11,6 +11,17 @@ use sqlx::SqlitePool;
 use std::net::SocketAddr;
 use tower::ServiceExt;
 
+pub const FOUNDATION_SKILLS: [&str; 8] = [
+    "web-research",
+    "browser-use",
+    "computer-use",
+    "agent-desktop",
+    "code-delivery",
+    "superpowers-engineering",
+    "frontend-design",
+    "ui-flow-review",
+];
+
 pub struct Fixture {
     pub directory: tempfile::TempDir,
     pub state: State,

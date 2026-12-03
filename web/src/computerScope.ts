@@ -21,6 +21,14 @@ export function supportsMacApps(computer: ComputerState) {
   );
 }
 
+export function macAppStatusLabel(desktop: ComputerState['desktop']) {
+  if (desktop?.accessibilityReady) return uiText('computer:macAppsReady');
+  const permission = desktop?.accessibilityPermission ?? desktop?.permissions?.accessibility;
+  return uiText(
+    permission === 'denied' ? 'computer:macAppsNeedsPermission' : 'computer:macAppsNotReady',
+  );
+}
+
 export function usesEgoBrowser(computer: ComputerState) {
   return (
     (!computer.surface || computer.surface === 'browser') &&

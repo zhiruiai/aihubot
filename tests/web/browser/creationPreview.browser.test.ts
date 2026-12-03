@@ -362,7 +362,7 @@ test(
       await botName.waitFor();
       assert.equal(await botName.inputValue(), 'Chat planning Bot');
       await dialog
-        .getByLabel('Included skill packages')
+        .getByRole('list', { name: 'Role skills' })
         .getByText('Guided learning cycle')
         .waitFor();
       await botName.fill('Edited planning Bot');

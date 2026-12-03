@@ -57,10 +57,12 @@ pub(super) fn prompt(
         )
     });
     let skills = inline_skills.unwrap_or_else(|| {
-        let records = ordered(skills);
+        let mut records = ordered(skills);
+        // The prompt is a preview. Keep ID ordering for list_skills continuation cursors.
+        records.sort_by_cached_key(|(_, skill)| crate::workspace::foundation_skills::is_foundation(skill));
         let catalog = skill_page(&records, None, PROMPT_CATALOG_BYTES, 12);
         format!(
-            "{} approved skills. Partial catalog metadata: {}. Find relevant skills with list_skills and activate one by reading its reviewed instructions with read_skill. Use read_skill_resource for relative files listed by an activated Agent Skill package. Continue with nextCursor or nextOffset when returned. Follow the existing tool permissions and approvals.",
+            "{} approved skills. Partial catalog metadata: {}. Start from the user's goal and this Bot's role. Use relevant specialist knowledge together with general methods when the deliverable calls for both. Find packages with list_skills, read the relevant instructions with read_skill, and open only the reference files you need with read_skill_resource. Continue with nextCursor or nextOffset when returned. Tool access requires the existing permissions and approvals.",
             records.len(), catalog["skills"]
         )
     });

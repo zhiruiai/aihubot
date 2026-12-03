@@ -22,8 +22,8 @@ pub(crate) const TEXT_SOURCE: &str = "workspace-text";
 
 pub(super) async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
     sqlx::query("CREATE TABLE IF NOT EXISTS skill_package_files (skill_id TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE, path TEXT NOT NULL, content BLOB NOT NULL, PRIMARY KEY(skill_id,path))")
-        .execute(conn).await?;
-    Ok(())
+        .execute(&mut *conn).await?;
+    super::foundation_skills::initialize(conn).await
 }
 
 pub(super) async fn backfill_text(conn: &mut SqliteConnection) -> Result<()> {
@@ -114,7 +114,7 @@ pub(super) struct Package {
     pub description: String,
     pub content: String,
     frontmatter: Value,
-    files: BTreeMap<String, Vec<u8>>,
+    pub(super) files: BTreeMap<String, Vec<u8>>,
 }
 
 impl Package {
@@ -331,7 +331,7 @@ pub(crate) async fn verified_files(
     }
     let manifest = package["files"].as_array().ok_or_else(missing)?;
     let files: Vec<(String, Vec<u8>)> = sqlx::query_as(
-        "SELECT path, content FROM skill_package_files WHERE skill_id=? ORDER BY path",
+        "SELECT path, content FROM skill_package_resources WHERE skill_id=? ORDER BY path",
     )
     .bind(id)
     .fetch_all(conn)
@@ -365,6 +365,12 @@ pub(crate) async fn duplicate(
     if let Some(origin) = source.get("skillPackageSource") {
         target["skillPackageSource"] = origin.clone();
     }
+    if let Some(hash) = source["foundationPackageHash"].as_str() {
+        target["foundationPackageHash"] = json!(hash);
+        target["isFoundation"] = json!(true);
+        WorkspaceStore::put_in(conn, Table::Skills, target).await?;
+        return Ok(());
+    }
     WorkspaceStore::put_in(conn, Table::Skills, target).await?;
     save_files(conn, target["id"].as_str().ok_or_else(invalid)?, files).await
 }
@@ -395,13 +401,14 @@ pub(crate) async fn read_resource(
         .as_array()
         .and_then(|files| files.iter().find(|file| file["path"] == path))
         .ok_or_else(missing)?;
-    let bytes: Vec<u8> =
-        sqlx::query_scalar("SELECT content FROM skill_package_files WHERE skill_id=? AND path=?")
-            .bind(id)
-            .bind(path)
-            .fetch_optional(&store.pool)
-            .await?
-            .ok_or_else(missing)?;
+    let bytes: Vec<u8> = sqlx::query_scalar(
+        "SELECT content FROM skill_package_resources WHERE skill_id=? AND path=?",
+    )
+    .bind(id)
+    .bind(path)
+    .fetch_optional(&store.pool)
+    .await?
+    .ok_or_else(missing)?;
     if file["sha256"] != hex::encode(Sha256::digest(&bytes)) {
         return Err(missing());
     }

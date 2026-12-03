@@ -1,3 +1,4 @@
+import { StarterCapabilitySummary } from './StarterCapabilitySummary';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { BotProfileDraft } from '../botProfiles';
@@ -212,6 +213,7 @@ export function StarterTemplateCatalog(props: {
             <div className="starter-selected-scroll">
               <BotTemplatePreview
                 compact
+                skillDetails={<StarterCapabilitySummary skills={included} detailed />}
                 blueprint={{
                   version: 1,
                   profile: item.profile,
@@ -223,16 +225,6 @@ export function StarterTemplateCatalog(props: {
                   routines: [],
                 }}
               />
-              {!!included.length && (
-                <div
-                  className="starter-skill-tags"
-                  aria-label={uiText('workspace:starterSkillsLabel')}
-                >
-                  {included.map((pack) => (
-                    <span key={pack.id}>{pack.name}</span>
-                  ))}
-                </div>
-              )}
             </div>
           </section>
         )}

@@ -83,6 +83,16 @@ async fn draft_publish_edit_revoke_keep_exact_versions_and_one_reaction_preservi
 async fn team_preview_requires_fixed_account_and_import_is_independent_and_restorable_after_revoke()
 {
     let t = Templates::new().await;
+    let mut customized = t
+        .store
+        .list(Table::Skills)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|skill| skill["name"] == "ui-flow-review")
+        .unwrap();
+    customized["content"] = json!("Review only the workspace owner's accessibility checklist.");
+    t.store.put(Table::Skills, &customized).await.unwrap();
     let draft = t.create().await;
     let published = t.publish(&draft, "team").await;
     let link = token(&published);
@@ -119,6 +129,23 @@ async fn team_preview_requires_fixed_account_and_import_is_independent_and_resto
         .unwrap()
         .unwrap();
     assert!(bot.get("sharedBot").is_none());
+    let imported = target_store.list(Table::Skills).await.unwrap();
+    let skill = |name: &str| {
+        imported
+            .iter()
+            .find(|s| s["agentId"] == bot["id"] && s["name"] == name)
+            .unwrap()
+    };
+    let source: Vec<u8> = sqlx::query_scalar("SELECT content FROM skill_package_resources WHERE skill_id=? AND path='references/upstream/test-driven-development/SKILL.md'")
+        .bind(skill("superpowers-engineering")["id"].as_str().unwrap()).fetch_one(&target_store.pool).await.unwrap();
+    assert!(
+        std::str::from_utf8(&source)
+            .unwrap()
+            .contains("Test-Driven Development")
+    );
+    let custom = skill("ui-flow-review");
+    assert_eq!(custom["content"], customized["content"]);
+    assert_eq!(custom["skillPackage"]["files"].as_array().unwrap().len(), 1);
     assert!(target_store.list(Table::Memories).await.unwrap().is_empty());
     assert!(target_store.list(Table::Messages).await.unwrap().is_empty());
     assert_eq!(

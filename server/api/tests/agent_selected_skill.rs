@@ -384,3 +384,105 @@ async fn independent_skill_tasks_survive_a_preceding_error_and_fence_later_input
     group.done().await;
     group.close().await;
 }
+
+#[tokio::test]
+async fn teacher_reads_its_curriculum_and_shared_engineering_method_in_the_same_turn() {
+    let group = Group::new().await;
+    let (status, created) = owner(&group.f, "POST", "/creation-requests", json!({
+        "requestId":uuid::Uuid::new_v4().to_string(), "kind":"bot",
+        "profile":{"name":"数学老师","role":"初中数学教学","instructions":"使用教材引导学生验证答案。"},
+        "starter":{"language":"zh-CN","skillIds":["pep-math-practice"]}
+    })).await;
+    assert_eq!(status, 201, "{created}");
+    let teacher = created["agentIds"][0].as_str().unwrap();
+    let installed = group.store.list(Table::Skills).await.unwrap();
+    let skills: Vec<_> = installed
+        .iter()
+        .filter(|skill| skill["agentId"] == teacher)
+        .collect();
+    assert_eq!(skills.len(), workspace_support::FOUNDATION_SKILLS.len() + 1);
+    assert!(
+        installed
+            .iter()
+            .filter(|skill| skill["name"] == "pep-math-practice")
+            .all(|skill| skill["agentId"] == teacher)
+    );
+    let by_name = |name: &str| skills.iter().find(|s| s["name"] == name).unwrap()["id"].clone();
+    let curriculum = by_name("pep-math-practice");
+    let engineering = by_name("superpowers-engineering");
+    const CURRICULUM: &str = "references/curriculum.md";
+    const TDD: &str = "references/upstream/test-driven-development/SKILL.md";
+    let model = Model::new(Arc::new(move |body| {
+        let (curriculum, engineering) = (curriculum.clone(), engineering.clone());
+        Box::pin(async move {
+            if let Some(receipt) = latest_tool(&body) {
+                let read = result(receipt);
+                match read["path"].as_str() {
+                    Some(CURRICULUM) => {
+                        assert!(
+                            read["content"]
+                                .as_str()
+                                .unwrap()
+                                .contains("人教版数学练习索引")
+                        );
+                        call("read_skill", json!({"skillId":engineering}))
+                    }
+                    Some(TDD) => {
+                        assert!(
+                            read["content"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Test-Driven Development")
+                        );
+                        finish("Curriculum and engineering resources verified.")
+                    }
+                    None if read["id"] == curriculum => call(
+                        "read_skill_resource",
+                        json!({"skillId":curriculum,"path":CURRICULUM}),
+                    ),
+                    None if read["id"] == engineering => call(
+                        "read_skill_resource",
+                        json!({"skillId":engineering,"path":TDD}),
+                    ),
+                    _ => panic!("Unexpected package read: {read}"),
+                }
+            } else {
+                call("read_skill", json!({"skillId":curriculum}))
+            }
+        })
+    }))
+    .await;
+    group.configure(&model).await;
+    let (status, queued) = owner(
+        &group.f,
+        "POST",
+        &format!(
+            "/conversations/{}/messages",
+            created["conversationId"].as_str().unwrap()
+        ),
+        json!({
+            "content":"用人教版教材设计一个互动练习，先核对教材和开发方法。",
+            "clientId":uuid::Uuid::new_v4().to_string(), "agentId":teacher, "mode":"steer"
+        }),
+    )
+    .await;
+    assert_eq!(status, 202, "{queued}");
+    let reply = turn(&group, &queued["message"]).await;
+    assert_eq!(
+        reply["content"],
+        "Curriculum and engineering resources verified."
+    );
+    let used = reply["metadata"]["skillReads"]["packages"]
+        .as_array()
+        .unwrap();
+    for (name, path) in [
+        ("pep-math-practice", CURRICULUM),
+        ("superpowers-engineering", TDD),
+    ] {
+        assert!(
+            used.iter()
+                .any(|entry| entry["name"] == name && entry["files"] == json!([path]))
+        );
+    }
+    group.close().await;
+}

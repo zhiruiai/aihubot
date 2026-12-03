@@ -42,9 +42,12 @@ export default {
   systemSkillPackages: 'Skill packages',
   systemSkillReview: 'Review and install',
   githubSkillSource: 'GitHub source',
-  githubSkillLicenseMissing: 'This repository needs an identifiable open-source license before it can be imported.',
-  githubSkillRateLimit: 'GitHub has temporarily limited downloads. Open this package again after the limit resets.',
-  githubSkillReviewFailed: 'Could not import this directory. Check GitHub access, SKILL.md and the package limits, then retry.',
+  githubSkillLicenseMissing:
+    'This repository needs an identifiable open-source license before it can be imported.',
+  githubSkillRateLimit:
+    'GitHub has temporarily limited downloads. Open this package again after the limit resets.',
+  githubSkillReviewFailed:
+    'Could not import this directory. Check GitHub access, SKILL.md and the package limits, then retry.',
   systemSkillReviewFailed: 'Could not verify this skill package. Try again.',
   starterIntro:
     'Choose a way of working, review its standing instructions, then edit and create your Bot.',
@@ -69,9 +72,11 @@ export default {
   starterUse: 'Use template and edit',
   starterInstall: 'Use directly',
   starterInstalling: 'Creating Bot…',
-  starterIncludedSkills: 'Included skills · {{names}}',
+  roleSkills: 'Role skills',
+  foundationSkills: 'Foundation skills',
+  roleSkillNames: 'Role skills · {{names}}',
+  foundationSkillCount: 'Foundation skills · {{count}}',
   starterSkillCount: '{{count}} skills included',
-  starterSkillsLabel: 'Included skill packages',
   starterPages: 'Bot template pages',
   starterPrevious: 'Previous Bots',
   starterNext: 'Next Bots',
@@ -84,6 +89,5 @@ export default {
   starterBack: 'Back to profile editor',
   starterChoose: 'Choose a template',
   starterOwner: 'You can browse templates. Only the workspace owner can create a Bot.',
-  starterNotice:
-    'These are built-in aihubot starting points, not community submissions. Each contains only a name, role, description, standing instructions, avatar and color. No skills, memories, conversations, credentials or routines are included. Creating a Bot does not start work or connect external services.',
+  starterNotice: 'Creating a Bot installs its foundation skills and the role skills shown here.',
 };

@@ -14,21 +14,18 @@ test('reviewed team templates open the group directly and recover an uncertain c
   const base = `/api/workspaces/${workspaceId}`;
   const starter = catalog.en.find((item) => item.id === 'launch')!;
   const leadSkill = skillPacks.packs['work-coordination'].locales.en;
-  const foundationIds = ['web-research', 'browser-use', 'computer-use', 'agent-desktop'];
-  assert.deepEqual(skillPacks.foundation, foundationIds);
+  const foundationIds = skillPacks.foundation;
   const leadSkills = [
     { id: 'work-coordination', name: leadSkill.name, description: leadSkill.description },
     ...foundationIds.map((id) => {
-      const recipe = workflowRecipes.find((item) => item.id === id);
+      const recipe =
+        skillPacks.packs[id as keyof typeof skillPacks.packs]?.locales.en ??
+        workflowRecipes.find((item) => item.id === id);
       assert.ok(recipe, `Missing foundation skill ${id}`);
       return { id, name: recipe.name, description: recipe.description };
     }),
   ];
-  assert.deepEqual(
-    leadSkills.map(({ name }) => name),
-    ['Work coordination', 'Web research', 'Browser use', 'Computer use', 'Agent Desktop'],
-  );
-  const leadSkillText = `Included skills · ${leadSkills.map(({ name }) => name).join(' · ')}`;
+  const leadSkillText = `Role skills · ${leadSkill.name}`;
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -164,6 +161,26 @@ test('reviewed team templates open the group directly and recover an uncertain c
         await page.getByRole('button', { name: starter.draft.title }).click();
         await page.getByText('Team lead', { exact: true }).waitFor();
         await page.getByText(leadSkillText, { exact: true }).waitFor();
+        const foundation = page.locator('.team-starter-preview .starter-capabilities details');
+        const summary = foundation.locator('summary');
+        assert.equal(await summary.innerText(), 'Foundation skills · 8');
+        await summary.click();
+        assert.equal(await foundation.getByRole('listitem').count(), 8);
+        assert.equal(
+          await foundation
+            .getByText(leadSkills.find(({ id }) => id === 'superpowers-engineering')!.name, {
+              exact: true,
+            })
+            .count(),
+          1,
+        );
+        assert.equal(
+          await page
+            .locator('.team-starter-roles')
+            .getByText('Browser use', { exact: false })
+            .count(),
+          0,
+        );
         assert.deepEqual(writes, []);
         await page
           .getByRole('button', {

@@ -116,13 +116,8 @@ async fn real_pi_reads_all_paged_memories_and_the_captured_approved_skill() {
                                 assert_eq!(row["description"], "Synthetic workflow description.");
                             } else {
                                 assert!(
-                                    [
-                                        "web-research",
-                                        "browser-use",
-                                        "computer-use",
-                                        "agent-desktop"
-                                    ]
-                                    .contains(&row["name"].as_str().unwrap())
+                                    workspace_support::FOUNDATION_SKILLS
+                                        .contains(&row["name"].as_str().unwrap())
                                 );
                             }
                             assert!(row.get("content").is_none());

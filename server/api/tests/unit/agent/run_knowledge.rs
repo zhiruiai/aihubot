@@ -39,6 +39,26 @@ fn prompt_budgets_serialized_escapes_and_tells_how_to_load_each_section() {
 }
 
 #[test]
+fn prompt_keeps_role_skills_visible_and_catalog_cursors_in_id_order() {
+    let mut skills: Vec<_> = (0..12)
+        .map(|i| {
+            let mut entry = skill(&format!("base-{i:02}"), "package instructions");
+            entry["skillPackage"] = json!({"root":"web-research"});
+            entry["foundationPackageHash"] = json!("bundled");
+            entry
+        })
+        .collect();
+    skills.push(skill("tutor-curriculum", "LESSON_BODY"));
+    let output = prompt(&skills, &[], None);
+    assert!(output.lazy_skills);
+    assert!(output.text.contains("tutor-curriculum"));
+    assert!(!output.text.contains("LESSON_BODY") && !output.text.contains("base-11"));
+    let tail = list_skills(&skills, &json!({"cursor":"base-10"})).unwrap();
+    assert_eq!(tail["skills"][0]["id"], "base-11");
+    assert_eq!(tail["skills"][1]["id"], "tutor-curriculum");
+}
+
+#[test]
 fn list_skills_pages_all_scoped_ids_without_including_instructions() {
     let skills: Vec<_> = (0..85)
         .rev()

@@ -57,7 +57,8 @@ pub(super) async fn create_custom(
         starter_skills::bot(id, language)?
     };
     // create_bot validates the full profile whitelist, model binding and avatar.
-    let (agent, conversation) = mutations::create_bot(store, conn, edited, owner_id).await?;
+    let (agent, conversation) =
+        mutations::create_bot_with_language(store, conn, edited, owner_id, Some(language)).await?;
     starter_skills::install(conn, &packs, &agent["id"]).await?;
     Ok((agent, conversation))
 }
@@ -90,7 +91,7 @@ async fn result(
     // rows without reactivating or recreating anything on a read/retry.
     for skill in WorkspaceStore::list_in(conn, Table::Skills).await? {
         if skill["agentId"] == agent_id
-            && super::workflow_skills::FOUNDATION.contains(&skill["name"].as_str().unwrap_or(""))
+            && starter_skills::FOUNDATION.contains(&skill["name"].as_str().unwrap_or(""))
             && !skills.iter().any(|saved| saved["id"] == skill["id"])
         {
             skills.push(skill);
@@ -144,8 +145,14 @@ pub async fn post(
             }
             let profile = profile(starter, language).ok_or_else(invalid)?;
             let packs = starter_skills::bot(starter, language)?;
-            let (agent, conversation) =
-                mutations::create_bot(&store, &mut tx, &profile, &grant.user_id).await?;
+            let (agent, conversation) = mutations::create_bot_with_language(
+                &store,
+                &mut tx,
+                &profile,
+                &grant.user_id,
+                Some(language),
+            )
+            .await?;
             let skills = starter_skills::install(&mut tx, &packs, &agent["id"]).await?;
             let mut skill_ids: Vec<_> = skills.iter().map(|skill| skill["id"].clone()).collect();
             for skill in WorkspaceStore::list_in(&mut tx, Table::Skills).await? {

@@ -2,7 +2,7 @@ mod workspace_support;
 
 use openbot_backend::{db::State, workspace::Table};
 use serde_json::{Value, json};
-use workspace_support::Fixture;
+use workspace_support::{FOUNDATION_SKILLS, Fixture};
 
 async fn open(f: &Fixture, locale: &str) -> Value {
     let (code, body) = f
@@ -61,7 +61,7 @@ async fn concurrent_first_open_creates_one_local_recruiter_without_messages_or_m
         .iter()
         .filter(|skill| skill["agentId"] == first["agentId"])
         .collect::<Vec<_>>();
-    assert_eq!(recruiter_skills.len(), 5);
+    assert_eq!(recruiter_skills.len(), FOUNDATION_SKILLS.len() + 1);
     let recruiter_skills: Vec<_> = recruiter_skills
         .into_iter()
         .filter(|skill| skill["name"] == "bot-design")

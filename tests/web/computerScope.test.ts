@@ -408,3 +408,11 @@ test('screen picker renders real task and capacity state, keeps selection explic
   });
   assert.match(noCapacity, /尚未配置独立画面/);
 });
+
+test('Mac app status requests permission only when the OS reports a denial', async () => {
+  const { macAppStatusLabel } = await scopeModule;
+  assert.match(macAppStatusLabel({ accessibilityReady: true }), /已就绪/);
+  assert.match(macAppStatusLabel({ accessibilityPermission: 'denied' }), /需要辅助功能权限/);
+  assert.match(macAppStatusLabel({ permissions: { accessibility: 'unknown' } }), /尚未就绪/);
+  assert.doesNotMatch(macAppStatusLabel(undefined), /权限/);
+});

@@ -202,12 +202,33 @@ class _OriginalBotReview extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(profile['description'] as String),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
+                      if (template.specialtySkills.isNotEmpty) ...[
+                        Text(
+                          context.tr('mobileRoleSkills'),
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final name in template.specialtySkills)
+                              Chip(label: Text(name)),
+                          ],
+                        ),
+                      ],
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        expandedAlignment: Alignment.centerLeft,
+                        title: Text(
+                          "${context.tr('mobileFoundationSkills')} · ${template.foundationSkills.length}",
+                        ),
                         children: [
-                          for (final name in template.skills)
-                            Chip(label: Text(name))
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final name in template.foundationSkills)
+                                Chip(label: Text(name)),
+                            ],
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),

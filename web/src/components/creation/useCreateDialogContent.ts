@@ -1,4 +1,4 @@
-import { uiText } from '../../i18n';
+import { currentLanguage, uiText } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { createAppConnectionScope } from '../../appConnections';
@@ -272,7 +272,7 @@ export function useCreateDialogContent(props: Props & { avatarBodyColor?: string
       ? 'id' in starter
         ? starterBotPacks(starter.id, starter.language)
         : localPacks(starter.skillIds, starter.language)
-      : [],
+      : localPacks([], currentLanguage()),
     canEditManual,
     setDraft,
     manualLocked,

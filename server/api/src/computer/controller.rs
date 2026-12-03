@@ -67,6 +67,7 @@ pub struct Controller {
     pub(crate) saved: Mutex<Option<SavedConnection>>,
     pub(crate) target: Mutex<Option<Arc<Target>>>,
     pub(crate) local: Mutex<Option<super::local_executor::LocalExecutor>>,
+    local_start_error: Mutex<Option<String>>,
     pub(crate) screen_targets: Mutex<HashMap<String, Arc<Target>>>,
     pub(crate) bindings: Mutex<super::screen_bindings::Journal>,
     pub(crate) jobs: Mutex<HashMap<String, Arc<super::approvals::Job>>>,
@@ -87,10 +88,8 @@ impl Controller {
         let saved = private_config::read(&store.directory)?.or_else(|| {
             runtime
                 .local_desktop
-                .as_ref()?
-                .accessibility_helper
-                .as_ref()?;
-            Some(SavedConnection::local(None))
+                .as_ref()
+                .map(|_| SavedConnection::local(None))
         });
         let authorization = super::authorization::load(&store)?;
         let bindings = super::screen_bindings::load(&store)?;
@@ -110,6 +109,7 @@ impl Controller {
             saved: Mutex::new(saved),
             target: Mutex::new(None),
             local: Mutex::new(None),
+            local_start_error: Mutex::new(None),
             screen_targets: Mutex::new(HashMap::new()),
             bindings: Mutex::new(bindings),
             jobs: Mutex::new(HashMap::new()),
@@ -150,7 +150,8 @@ impl Controller {
             let target = self.target.lock().await;
             (target.clone(), self.saved.lock().await.clone())
         };
-        let mut value = match target {
+        let cold = target.is_none();
+        let mut value = match &target {
             Some(t) => t.state().await,
             None => model::disconnected(),
         };
@@ -167,6 +168,16 @@ impl Controller {
         }
         if selection == Some("local") {
             value["mode"] = json!("local");
+            if cold {
+                value["name"] = json!("本机工作电脑");
+                if let Some(message) = self.local_start_error.lock().await.as_deref() {
+                    value["connectionState"] = json!("unavailable");
+                    value["status"] = json!(message);
+                } else if !self.tasks.blocked(None) {
+                    value["connectionState"] = json!("standby");
+                    value["status"] = json!("需要时自动连接");
+                }
+            }
         }
         value["executionLocation"] = json!(match selection {
             Some("local") => "server",
@@ -174,6 +185,11 @@ impl Controller {
             Some("remote") => "remote",
             _ => "none",
         });
+        if selection == Some("local")
+            && (self.tasks.blocked(None) || target.is_some_and(|worker| worker.is_blocked()))
+        {
+            value["connectionState"] = json!("recoveryRequired");
+        }
         if self.tasks.blocked(None) {
             value["connected"] = json!(false);
             value["status"] = json!("原电脑操作清理尚未确认，请维护后重新连接。");
@@ -190,24 +206,7 @@ impl Controller {
         }
         let selection = self.saved.lock().await.clone();
         if selection.as_ref().is_some_and(|s| s.selection == "local") {
-            let executor = super::local_executor::LocalExecutor::start(
-                &self.runtime,
-                &self.store.directory,
-                &self.store.workspace_id,
-                self.origin.as_deref(),
-            )
-            .await?;
-            let target = Target::discover(
-                &executor.url,
-                &executor.token,
-                &self.store.workspace_id,
-                self.origin.as_deref(),
-                None,
-                None,
-                authorize.clone(),
-            )
-            .await?;
-            super::local_surface::restore(self, &target, authorize.clone()).await?;
+            let (executor, target) = self.discover_local(authorize.clone()).await?;
             authorize().await?;
             self.active()?;
             *self.local.lock().await = Some(executor);
@@ -238,11 +237,32 @@ impl Controller {
         *current = Some(target.clone());
         Ok(target)
     }
-    pub async fn refresh(self: &Arc<Self>, authorize: Authority) -> Value {
-        if let Ok(target) = self.target(authorize.clone()).await {
-            let _ = target.request(Request::get("/health"), authorize).await;
+    pub async fn refresh(self: &Arc<Self>, authorize: Authority) -> Result<Value> {
+        if self.tasks.blocked(None) {
+            authorize().await?;
+            return Ok(self.state().await);
         }
-        self.state().await
+        let health = match self.target(authorize.clone()).await {
+            Ok(target) => target
+                .request(Request::get("/health"), authorize.clone())
+                .await
+                .map(|_| ()),
+            Err(error) => Err(error),
+        };
+        authorize().await?;
+        let mut state = self.state().await;
+        if let Err(error) = health {
+            // A disconnected choice or a blocked worker already has its own state.
+            // A failed discovery has no target yet and would otherwise look disconnected.
+            if state["executionLocation"] != "none"
+                && state["targetRevision"].is_null()
+                && !self.tasks.blocked(None)
+            {
+                state["connectionState"] = json!("unavailable");
+                state["status"] = json!(error.message);
+            }
+        }
+        Ok(state)
     }
     pub async fn connect(
         self: &Arc<Self>,
@@ -283,6 +303,34 @@ impl Controller {
         self.changed();
         Ok(self.state().await)
     }
+    async fn discover_local(
+        self: &Arc<Self>,
+        authorize: Authority,
+    ) -> Result<(super::local_executor::LocalExecutor, Arc<Target>)> {
+        let started = super::local_executor::LocalExecutor::start(
+            &self.runtime,
+            &self.store.directory,
+            &self.store.workspace_id,
+            self.origin.as_deref(),
+        )
+        .await;
+        *self.local_start_error.lock().await =
+            started.as_ref().err().map(|error| error.message.clone());
+        let executor = started?;
+        let target = Target::discover(
+            &executor.url,
+            &executor.token,
+            &self.store.workspace_id,
+            self.origin.as_deref(),
+            None,
+            None,
+            authorize.clone(),
+        )
+        .await?;
+        super::local_surface::restore(self, &target, authorize.clone()).await?;
+        Ok((executor, target))
+    }
+
     pub async fn connect_local(self: &Arc<Self>, authorize: Authority) -> Result<Value> {
         let _guard = self.management.lock().await;
         self.active()?;
@@ -296,24 +344,7 @@ impl Controller {
         }
         let mut current = self.target.lock().await;
         self.retire_local(&mut current).await?;
-        let executor = super::local_executor::LocalExecutor::start(
-            &self.runtime,
-            &self.store.directory,
-            &self.store.workspace_id,
-            self.origin.as_deref(),
-        )
-        .await?;
-        let target = Target::discover(
-            &executor.url,
-            &executor.token,
-            &self.store.workspace_id,
-            self.origin.as_deref(),
-            None,
-            None,
-            authorize.clone(),
-        )
-        .await?;
-        super::local_surface::restore(self, &target, authorize.clone()).await?;
+        let (executor, target) = self.discover_local(authorize.clone()).await?;
         authorize().await?;
         let saved = SavedConnection::local(self.configured_remote().await);
         private_config::write(&self.store.directory, &saved)?;

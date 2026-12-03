@@ -245,7 +245,7 @@ pub async fn status(
     require_agent(&controller.store, agent).await?;
     authorize().await?;
     if controller.uses_shared_screen().await {
-        let mut value = controller.refresh(authorize).await;
+        let mut value = controller.refresh(authorize).await?;
         value["botScreen"] = shared_screen(&value, agent, &controller.tasks.state("default"))?;
         return Ok(value);
     }
@@ -267,15 +267,20 @@ pub async fn status(
         if operation.is_none() {
             match controller.bound_target(binding, authorize.clone()).await {
                 Ok(target) => {
-                    let refresh = target.request(Request::get("/health"), authorize).await;
+                    let refresh = target
+                        .request(Request::get("/health"), authorize.clone())
+                        .await;
                     cleanup_unknown = target.is_blocked();
                     let location = value["executionLocation"].clone();
                     value = target.state().await;
                     value["executionLocation"] = location;
                     available = refresh.is_ok() && value["connected"] == true;
                 }
-                Err(_) => {
-                    screen["reason"] = json!("画面暂不可用，请检查连接。");
+                Err(error) => {
+                    authorize().await?;
+                    value["connectionState"] = json!("unavailable");
+                    value["status"] = json!(error.message);
+                    screen["reason"] = value["status"].clone();
                 }
             }
         }
@@ -298,6 +303,8 @@ pub async fn status(
         } else if cleanup_unknown {
             screen["task"]["status"] = json!("blocked");
         }
+    } else if value["executionLocation"] == "none" {
+        screen["reason"] = json!("请先连接工作电脑。");
     } else {
         screen["reason"] = json!("尚未分配独立画面。请选择准备此 Bot 画面。");
     }
@@ -312,7 +319,7 @@ pub async fn list(controller: &Arc<Controller>, authorize: Authority) -> Result<
     if controller.uses_shared_screen().await {
         // One health request and one task snapshot represent the shared screen,
         // regardless of how many Bot summaries this workspace contains.
-        let state = controller.refresh(authorize.clone()).await;
+        let state = controller.refresh(authorize.clone()).await?;
         let task = controller.tasks.state("default");
         let mut bots = vec![];
         for agent in controller.store.list(Table::Agents).await? {
@@ -362,7 +369,12 @@ fn validate_shared_state(value: &Value) -> Result<()> {
     }
     Ok(())
 }
-fn shared_reason(value: &Value) -> &'static str {
+fn shared_reason(value: &Value) -> &str {
+    if value["connected"] == false {
+        if let Some(reason) = value["status"].as_str() {
+            return reason;
+        }
+    }
     match (value["mode"].as_str(), value["surface"].as_str()) {
         (_, Some("accessibility")) => "所有 Bot 共用这台 Mac 的本机应用，任务按顺序执行。",
         (_, Some("desktop")) => "所有 Bot 共用这台电脑的桌面，任务按顺序执行。",

@@ -3,7 +3,7 @@
     "research": ["evidence-review"],
     "writing": ["editorial-review"],
     "coordination": ["work-coordination"],
-    "engineering": ["code-delivery", "superpowers-engineering"],
+    "engineering": ["systematic-debugging", "behavior-first"],
     "organization": ["knowledge-index"],
     "briefing": ["decision-brief"],
     "support": ["issue-triage"],
@@ -11,8 +11,8 @@
     "recruitment": ["bot-design"],
     "skill-curator": ["skill-discovery", "skill-creation"],
     "connector-builder": ["connector-development"],
-    "engineering-lead": ["superpowers-engineering"],
-    "frontend-designer": ["frontend-design"],
+    "engineering-lead": ["release-review"],
+    "frontend-designer": ["website-delivery"],
     "feishu-assistant": ["connector-development"],
     "dingtalk-assistant": ["connector-development"],
     "wecom-assistant": ["connector-development"],
@@ -35,9 +35,9 @@
       "docs": ["editorial-review"]
     },
     "study": {
-      "guide": ["guided-learning"],
-      "lab": ["guided-learning"],
-      "review": ["editorial-review"]
+      "guide": ["guided-learning", "pep-math-practice"],
+      "lab": ["guided-learning", "pep-math-practice"],
+      "review": ["editorial-review", "pep-math-practice"]
     },
     "creator": {
       "producer": ["content-production"],
@@ -569,5 +569,14 @@
       }
     }
   },
-  "foundation": ["web-research", "browser-use", "computer-use", "agent-desktop"]
+  "foundation": [
+    "web-research",
+    "browser-use",
+    "computer-use",
+    "agent-desktop",
+    "code-delivery",
+    "superpowers-engineering",
+    "frontend-design",
+    "ui-flow-review"
+  ]
 }

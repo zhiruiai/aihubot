@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 #[path = "../workspace_support/mod.rs"]
-mod workspace_support;
+pub mod workspace_support;
 use openbot_backend::workspace::{Table, WorkspaceStore};
 use serde_json::{Value, json};
 use std::sync::Arc;

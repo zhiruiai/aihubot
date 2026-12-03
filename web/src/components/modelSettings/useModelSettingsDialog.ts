@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type {
   AppSettings,
   ModelProfile,
+  MediaModelRoutes,
   ModelProfileMutationResult,
   ModelProfilesResponse,
 } from '../../../../shared/types';
@@ -43,7 +44,7 @@ export function useModelSettingsDialog({
   // Existing credentials are never returned by the API or copied into these drafts.
   const [drafts, setDrafts] = useState<Record<string, ProfileDraft>>({});
   const [loading, setLoading] = useState(true);
-  const [pending, setPending] = useState<'save' | 'activate' | null>(null);
+  const [pending, setPending] = useState<'save' | 'activate' | 'media' | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const requestSequence = useRef(0);
@@ -171,6 +172,7 @@ export function useModelSettingsDialog({
   }
   function updateResult(profile: ModelProfile, nextSettings: AppSettings) {
     setList((previous) => ({
+      ...previous,
       activeProfileId: nextSettings.profileId,
       profiles: previous?.profiles.some((item) => item.id === profile.id)
         ? previous.profiles.map((item) => (item.id === profile.id ? profile : item))
@@ -254,6 +256,12 @@ export function useModelSettingsDialog({
 
   return {
     visible,
+    setMediaSaving: (saving: boolean) => {
+      pendingRef.current = saving;
+      setPending(saving ? 'media' : null);
+    },
+    onMediaSaved: (mediaModels: MediaModelRoutes) =>
+      setList((previous) => previous && { ...previous, mediaModels }),
     pendingRef,
     scope,
     onClose,

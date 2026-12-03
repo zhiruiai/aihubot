@@ -298,6 +298,9 @@ async fn execute_authorized(
     if name.starts_with("routine_") {
         return super::routine_tools::execute(state, access, store, context, name, args).await;
     }
+    if let Some(kind) = super::media_generation::kind(name) {
+        return super::media_generation::execute(state, access, store, context, kind, args).await;
+    }
     if name.starts_with("workspace_") {
         return super::workspace_tools::execute(state, access, store, context, name, args).await;
     }
@@ -445,6 +448,7 @@ pub(super) async fn run_definitions(
             ));
         system.push_str("\nWhen the owner asks for a new Bot or avatar theme, offer a reviewable draft using propose_bot or propose_avatar_theme. Match the owner's language. The tool creates a review card only. Wait for the owner to review and confirm before claiming a Bot was created or a theme was saved.");
     }
+    super::media_generation::offer(store, grant, active, &mut definitions, system).await?;
     system.push_str(&super::run_context::current_research_guidance(
         definitions.as_array().unwrap(),
     ));

@@ -248,7 +248,13 @@ export interface ModelProfile {
   configured: boolean;
   credentialSource: 'saved' | 'environment' | 'pi' | 'none';
 }
+export type MediaModelRoute =
+  | { protocol: 'openai' | 'xai'; profileId: string; model: string }
+  | { protocol: 'huggingface-space'; profileId?: never; model: string };
+export type MediaModelRoutes = Record<'image' | 'video', MediaModelRoute | null>;
 export interface ModelProfilesResponse {
+  mediaModels?: MediaModelRoutes;
+  mediaPublicModels?: Record<keyof MediaModelRoutes, string>;
   activeProfileId: string;
   profiles: ModelProfile[];
 }

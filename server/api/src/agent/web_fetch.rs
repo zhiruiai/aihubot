@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 
 #[path = "web_fetch_url.rs"]
 mod url_policy;
-pub(super) use url_policy::public_domain;
 pub(crate) use url_policy::validate_url;
+pub(super) use url_policy::{public_address, public_domain};
 pub(crate) const MAX_URL: usize = 2048;
 pub(crate) const MIN_CHARACTERS: usize = 1000;
 pub(crate) const MAX_CHARACTERS: usize = 20_000;

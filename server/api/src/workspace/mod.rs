@@ -21,6 +21,7 @@ pub(crate) mod human_voice_calls;
 pub(crate) mod knowledge;
 mod library_links;
 mod library_pins;
+mod media_models;
 pub mod model;
 pub(crate) mod mutations;
 mod overview;
@@ -190,6 +191,10 @@ pub fn router() -> axum::Router<crate::db::State> {
             get(library_pins::get).put(library_pins::put),
         )
         .route("/api/workspaces/{wid}/settings", put(model::put_settings))
+        .route(
+            "/api/workspaces/{wid}/media-models",
+            get(media_models::get).put(media_models::put),
+        )
         .route(
             "/api/workspaces/{wid}/model-profiles",
             get(model::get).post(model::post),

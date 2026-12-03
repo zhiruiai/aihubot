@@ -31,19 +31,9 @@ pub(crate) async fn deliver(
     let key = json!([context.active.run_id, name, expected]).to_string();
     let message_id = format!("delivery-{}", hex::encode(Sha256::digest(key.as_bytes())));
     let mut tx = store.begin().await?;
-    if let Some(message) = WorkspaceStore::get_in(&mut tx, Table::Messages, &message_id).await? {
-        if WorkspaceStore::get_in(
-            &mut tx,
-            Table::Files,
-            message["metadata"]["fileId"].as_str().unwrap_or(""),
-        )
-        .await?
-        .is_none()
-        {
-            return Err(ApiError::new(409, "文件不存在。"));
-        }
+    if let Some(receipt) = existing(&mut tx, &message_id).await? {
         authorize().await?;
-        return Ok(result(&message));
+        return Ok(receipt);
     }
     let source: String =
         sqlx::query_scalar("SELECT data FROM files WHERE json_extract(data,'$.name')=? LIMIT 1")
@@ -79,18 +69,62 @@ pub(crate) async fn deliver(
         .and_then(|name| name.to_str())
         .filter(|name| !name.chars().any(char::is_control) && name.encode_utf16().count() <= 160)
         .ok_or_else(|| ApiError::bad("文件名称或大小无效。"))?;
+    let origin = json!({"kind":"workspace_delivery","fileId":source["id"],"sha256":expected});
+    publish(
+        store,
+        context,
+        authorize,
+        tx,
+        &message_id,
+        public_name,
+        source["type"]
+            .as_str()
+            .unwrap_or("application/octet-stream"),
+        &bytes,
+        origin,
+    )
+    .await
+}
+
+pub(super) async fn existing(conn: &mut sqlx::SqliteConnection, id: &str) -> Result<Option<Value>> {
+    let Some(message) = WorkspaceStore::get_in(conn, Table::Messages, id).await? else {
+        return Ok(None);
+    };
+    let file_id = message["metadata"]["fileId"].as_str().unwrap_or_default();
+    if WorkspaceStore::get_in(conn, Table::Files, file_id)
+        .await?
+        .is_none()
+    {
+        return Err(ApiError::new(409, "文件不存在。"));
+    }
+    Ok(Some(result(&message)))
+}
+
+// Both workspace delivery and model generation use the same immutable attachment and receipt.
+pub(super) async fn publish(
+    store: &WorkspaceStore,
+    context: &ToolContext<'_>,
+    authorize: crate::apps::Authority,
+    mut tx: sqlx::Transaction<'_, sqlx::Sqlite>,
+    message_id: &str,
+    public_name: &str,
+    mime: &str,
+    bytes: &[u8],
+    origin: Value,
+) -> Result<Value> {
+    let directory = Directory::open(&store.directory, true)?;
     let id = uuid::Uuid::new_v4().to_string();
     // Reuse exclusive file publication so subsequent source edits do not change this delivery.
-    let (saved_name, uploaded) = directory.upload(public_name, &bytes, &id)?;
-    let file = json!({"id":id,"name":saved_name,"downloadName":public_name,"size":bytes.len(),"type":source["type"],
+    let (saved_name, uploaded) = directory.upload(public_name, bytes, &id)?;
+    let file = json!({"id":id,"name":saved_name,"downloadName":public_name,"size":bytes.len(),"type":mime,
         "createdAt":iso(now()),"conversationId":context.active.conversation_id,
-        "source":{"kind":"workspace_delivery","fileId":source["id"],"sha256":expected}});
+        "source":origin});
     let mut message = json!({"id":message_id,"conversationId":context.active.conversation_id,
         "agentId":context.active.agent_id,"role":"assistant","kind":"file","status":"done",
         "content":public_name,"createdAt":file["createdAt"],
-        "metadata":{"fileId":id,"name":public_name,"size":bytes.len(),"sha256":expected,"mimeType":file["type"],
+        "metadata":{"fileId":id,"name":public_name,"size":bytes.len(),"sha256":origin["sha256"],"mimeType":file["type"],
             "runId":context.active.run_id,"inputMessageId":context.input["id"],
-            "fileDelivery":{"sourceFileId":source["id"],"toolCallId":context.call_id}}});
+            "fileDelivery":{"sourceFileId":origin["fileId"],"toolCallId":context.call_id}}});
     super::threads::stamp(&mut message, context.active.thread_root_id.as_deref());
     WorkspaceStore::put_in(&mut tx, Table::Files, &file).await?;
     WorkspaceStore::put_in(&mut tx, Table::Messages, &message).await?;

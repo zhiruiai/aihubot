@@ -5,6 +5,7 @@ import { KILO_FREE_PROFILE } from '../../../../shared/free-model';
 import { workspaceUrl } from '../../workspace-scope';
 import '../SettingsDialog.css';
 import { Dialog, IconButton } from '../UI';
+import { MediaModelSettings } from './MediaModelSettings';
 import {
   credentialLabel,
   credentialPlaceholder,
@@ -395,6 +396,17 @@ export function ModelSettingsDialogView(model: ModelSettingsDialogModel) {
           <p className="model-settings-note">{uiText('settings:text_0514eee587cf')}</p>
         </div>
       </section>
+      {list?.mediaModels && (
+        <MediaModelSettings
+          scope={scope}
+          routes={list.mediaModels}
+          publicModels={list.mediaPublicModels}
+          profiles={list.profiles}
+          locked={locked}
+          onSaving={model.setMediaSaving}
+          onSaved={model.onMediaSaved}
+        />
+      )}
     </Dialog>
   );
 }

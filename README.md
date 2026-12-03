@@ -48,6 +48,7 @@ Recorded in a local desktop build using sample projects and test accounts. For c
 
 ## Deliver, inspect, and revise
 
+- **Ask a tutor for a diagram and a short film.** Enable image and video generation in Model configuration, then mention the tutor in a group. Each finished file appears in the conversation for everyone to view or download. [Media model setup](docs/bot-models-and-skills.md#generate-images-and-videos-in-chat)
 - **Open the result where the work happened.** Open an image or play a video right in the conversation, including media a Bot delivers as a workspace file. When a message links to public media, select the preview to load it from the source. For website deliveries, open an earlier version, compare file changes, and continue with **Revise this version**. [Image and video delivery](docs/demo/chat-media-delivery.webp) · [File previews](docs/file-previews.md)
 - **Find the right Bot for the job.** Tell the Recruiter who the Bot will help and what it should deliver. Review its role and recommended skill packages, then create it and open the chat. The Skill Assistant can find, review and install a package for an existing Bot, including packages from GitHub. [Bot templates](docs/bot-templates.md)
 - **Review tools before granting access.** Inspect a skill package's instructions, scripts, and supporting files before enabling it. Connect apps through MCP and review the tools each connection exposes. [Skills and models](docs/bot-models-and-skills.md) · [App connections](docs/app-connections.md)

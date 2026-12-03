@@ -21,6 +21,21 @@ removed. Shared Bots use the executing workspace's default model; their source
 workspace's profile identifiers and credentials are not transferred. Published
 templates do not carry model bindings.
 
+## Generate images and videos in chat
+
+In the desktop or web client, open **Settings → Model configuration → Image and
+video generation**. Choose a service for each format. A saved connection uses
+its own endpoint and credential. Select its API protocol and enter the provider’s
+generation model ID. Your conversation model can stay the same.
+
+The **Public model demo** option sends generation prompts to the model provider’s
+public Hugging Face Space. It works without a key and is subject to the Space’s
+queue and availability. Each format starts turned off. Once enabled, mention a
+Bot in a group and ask it to generate an image or short video. Completed media
+appears as an attachment in the conversation. The two public demos run
+[Z-Image-Turbo](https://huggingface.co/spaces/Tongyi-MAI/Z-Image-Turbo) and
+[LTX-Video](https://huggingface.co/spaces/Lightricks/ltx-video-distilled).
+
 ## Choose skills
 
 Every local Bot starts with four complete packages: **Web research**, **Browser

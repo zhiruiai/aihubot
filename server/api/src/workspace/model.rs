@@ -11,6 +11,8 @@ use axum::{
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
 
+pub use super::media_models::{media_enabled, media_profile};
+
 const PREFIX: &str = "model-profile:";
 const SECRET: &str = "model-profile-secret:";
 pub async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
@@ -47,7 +49,11 @@ async fn profile(conn: &mut SqliteConnection, id: &str) -> Result<Value> {
         .await?
         .ok_or_else(|| ApiError::new(404, "模型配置不存在。"))
 }
-async fn public(store: &WorkspaceStore, conn: &mut SqliteConnection, id: &str) -> Result<Value> {
+pub(super) async fn public(
+    store: &WorkspaceStore,
+    conn: &mut SqliteConnection,
+    id: &str,
+) -> Result<Value> {
     let saved = profile(conn, id).await?;
     let mut p = json!({"id":id,"name":saved["name"],"provider":saved["provider"],"model":saved["model"],"baseUrl":saved["baseUrl"],"vision":saved["vision"]==true});
     let has = !super::credentials::key(store, id, &saved)?.is_empty();
@@ -151,7 +157,10 @@ async fn listing(store: &WorkspaceStore, conn: &mut SqliteConnection) -> Result<
             profiles.push(public(store, conn, id).await?);
         }
     }
-    Ok(json!({"activeProfileId":active["profileId"],"profiles":profiles}))
+    let media_models = super::media_models::read(conn).await?;
+    Ok(
+        json!({"activeProfileId":active["profileId"],"profiles":profiles,"mediaModels":media_models,"mediaPublicModels":super::media_models::public_models()}),
+    )
 }
 fn endpoint(value: &Value) -> Result<String> {
     let text = value
@@ -410,6 +419,7 @@ pub async fn remove(
                 .with_code("MODEL_PROFILE_IN_USE"),
         );
     }
+    super::media_models::ensure_unassigned(&mut tx, &id).await?;
     WorkspaceStore::delete_in(&mut tx, Table::Settings, &format!("{PREFIX}{id}")).await?;
     WorkspaceStore::delete_in(&mut tx, Table::Settings, &format!("{SECRET}{id}")).await?;
     let value = json!({"ok":true});

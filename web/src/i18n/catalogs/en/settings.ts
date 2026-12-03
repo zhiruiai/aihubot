@@ -1,5 +1,18 @@
 import type zh from '../zh-CN/settings';
 export default {
+  mediaModels: 'Image and video generation',
+  generateImage: 'Image model',
+  generateVideo: 'Video model',
+  mediaConnection: 'Service connection',
+  mediaProtocol: 'API protocol',
+  publicMediaDemo: 'Public model demo',
+  publicMediaHelp:
+    'The model provider’s public Space receives generation prompts. Queue times and usage limits apply.',
+  mediaModelId: 'Generation model ID',
+  mediaModelsHelp: 'Choose a service separately for images and videos.',
+  mediaDisabled: 'Off',
+  mediaSaved: 'Generation settings saved',
+  applyMedia: 'Save generation settings',
   botModelLabel: 'Model for this Bot',
   botModelDefault: 'Use workspace default',
   botModelLoading: 'Loading selected model…',

@@ -97,7 +97,7 @@ pub(super) fn validate_addresses(addresses: &[IpAddr]) -> Result<()> {
     }
     Ok(())
 }
-fn public_address(address: IpAddr) -> bool {
+pub(in crate::agent) fn public_address(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(address) => {
             let [a, b, c, _] = address.octets();

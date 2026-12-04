@@ -80,7 +80,7 @@ export function SidebarRosterList(props: ListProps) {
     const messages = conversationMessages.get(conversation.id) || [];
     const working = !conversation.isHumanDirect && props.working(conversation.id);
     const activity = conversationAvatarActivity(messages, working, actor, data.runningRequests);
-    const coverBotActive = !activity.agentId || activity.agentId === agents[0]?.id;
+
     const waiting = activity.motion === 'attention';
     const status = waiting
       ? uiText('collaboration:sidebarBotWaiting')
@@ -143,15 +143,16 @@ export function SidebarRosterList(props: ListProps) {
           onClick={() => props.onOpen(conversation)}
         >
           <span className="conversation-avatar">
-            {kind === 'direct' || kind === 'human-group' ? (
+            {kind === 'direct' ||
+            kind === 'human-group' ||
+            (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
               <ConversationTypeAvatar
                 kind={kind}
                 title={conversation.title}
                 visualId={conversation.id}
                 avatarPeople={conversation.avatarPeople}
-                avatarBot={agents[0]}
-                motion={coverBotActive ? activity.motion : undefined}
-                sustain={working && coverBotActive}
+                avatarMembers={conversation.avatarMembers}
+                avatarBots={agents}
               />
             ) : conversation.isGroup && agents.length ? (
               <GroupAvatar
@@ -171,15 +172,6 @@ export function SidebarRosterList(props: ListProps) {
           <span className="conversation-copy">
             <span className="conversation-heading">
               <span title={conversation.title}>{conversation.title}</span>
-              {(kind === 'direct' || kind === 'human-group') && preview !== kindLabel && (
-                <small className="conversation-human-label">
-                  {uiText(
-                    kind === 'direct'
-                      ? 'collaboration:humanDirectMarker'
-                      : 'collaboration:humanGroupMarker',
-                  )}
-                </small>
-              )}
               {!conversation.isGroup && isSharedBot(agents[0]) && (
                 <small className="primary-bot-badge">{uiText('common:text_4d6a4bc105dd')}</small>
               )}
@@ -293,6 +285,9 @@ export function SidebarRosterList(props: ListProps) {
                 group={item.group}
                 selected={props.joinedSelected === groupPath(item.group)}
                 working={props.joinedSelected === groupPath(item.group) && props.joinedWorking}
+                preview={
+                  props.joinedSelected === groupPath(item.group) ? props.joinedPreview : undefined
+                }
                 onNavigate={props.onOpenJoined}
               />
             ),

@@ -7,6 +7,7 @@ import {
   type AvatarTheme,
 } from '../avatarThemes';
 import type { AvatarThemeFinish } from '../avatarThemeCatalog';
+import type { AppearancePreferences } from '../appearance';
 import { uiText } from '../i18n';
 import { AvatarArtwork } from './AvatarArtwork';
 import { AVATAR_ROLE_COLORS } from '../../../shared/avatar-palette';
@@ -18,18 +19,22 @@ const family = (theme: AvatarTheme) =>
 export function AvatarThemeChoices({
   value,
   finish,
+  ribbonStyle,
   custom = false,
   disabled = false,
   onChange,
 }: {
   value: AvatarTheme;
   finish: AvatarThemeFinish;
+  ribbonStyle?: AppearancePreferences['avatarRibbonStyle'];
   custom?: boolean;
   disabled?: boolean;
   onChange: (theme: AvatarTheme) => void;
 }) {
   const [group, setGroup] = useState(() => family(value));
   const [page, setPage] = useState(0);
+  const [hovered, setHovered] = useState<AvatarTheme>();
+  const [focused, setFocused] = useState<AvatarTheme>();
   useEffect(() => setGroup(family(value)), [value]);
   const groups = [
     {
@@ -51,6 +56,11 @@ export function AvatarThemeChoices({
         );
   const pages = Math.ceil(themes.length / 8);
   const currentPage = Math.min(page, pages - 1);
+  const visibleThemes = themes.slice(currentPage * 8, currentPage * 8 + 8);
+  const preview =
+    [hovered, focused, custom ? undefined : value].find(
+      (theme) => theme !== undefined && visibleThemes.some((item) => item === theme),
+    ) ?? visibleThemes[0];
   useEffect(() => {
     const choices =
       group === 'originals'
@@ -71,7 +81,12 @@ export function AvatarThemeChoices({
             type="button"
             disabled={disabled}
             aria-pressed={group === item.id}
-            onClick={() => setGroup(item.id)}
+            onClick={() => {
+              if (item.id !== group) {
+                setPage(0);
+                setGroup(item.id);
+              }
+            }}
           >
             {item.name}
             <span>{item.count}</span>
@@ -90,9 +105,10 @@ export function AvatarThemeChoices({
         className="appearance-avatar-options avatar-theme-catalog-grid"
         data-collection={group}
         role="group"
+        onPointerLeave={() => setHovered(undefined)}
         aria-label={groups.find((item) => item.id === group)!.name}
       >
-        {themes.slice(currentPage * 8, currentPage * 8 + 8).map((theme) => (
+        {visibleThemes.map((theme) => (
           <button
             key={theme}
             type="button"
@@ -101,19 +117,33 @@ export function AvatarThemeChoices({
             aria-label={AVATAR_THEME_NAMES[theme]}
             aria-pressed={!custom && value === theme}
             disabled={disabled}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') setHovered(theme);
+            }}
+            onFocus={() => {
+              setHovered(undefined);
+              setFocused(theme);
+            }}
+            onBlur={() => setFocused(undefined)}
             onClick={() => onChange(theme)}
           >
             <span className="appearance-avatar-preview" aria-hidden="true">
               <AvatarArtwork
+                key={ribbonStyle}
                 {...finish}
                 theme={theme}
                 shape="orb"
                 color={AVATAR_ROLE_COLORS.orb}
                 size={46}
                 faceMotion={
-                  ['classic', 'colorful'].includes(theme) && !custom && value === theme
-                    ? { state: 'idle', sustain: true }
-                    : undefined
+                  !disabled && group !== 'originals' && preview === theme
+                    ? { state: 'working', sustain: true, preview: true, ribbonStyle }
+                    : !disabled &&
+                        ['classic', 'colorful'].includes(theme) &&
+                        !custom &&
+                        value === theme
+                      ? { state: 'idle', sustain: true }
+                      : undefined
                 }
               />
               {group === 'originals' && (

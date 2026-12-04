@@ -328,3 +328,101 @@ async fn shared_bot_appearance_tracks_its_owner_after_joining() {
     assert_eq!(agent["avatarEyeColor"], "#123abc");
     s.close().await;
 }
+
+#[tokio::test]
+async fn published_avatar_of_a_shared_alias_honors_the_same_audience_in_a_room() {
+    let mut s = Shared::new().await;
+    let asset = id();
+    sqlx::query("INSERT INTO avatar_assets(id,data,bytes,published) VALUES(?,?,?,0)")
+        .bind(&asset)
+        .bind(json!({"id":asset,"width":512,"height":512,"mimeType":"image/webp"}).to_string())
+        .bind(b"RIFF0000WEBPchecked-avatar".to_vec())
+        .execute(&s.source.pool)
+        .await
+        .unwrap();
+    let (status, updated) =
+        s.f.request(
+            "PATCH",
+            &s.f.path(&format!("/agents/{}", s.agent)),
+            Some(json!({"avatarImageId":asset})),
+            false,
+            Some(&s.f.owner),
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    let imported = s.add().await;
+    let bot = imported["agentId"].as_str().unwrap();
+    let base = format!("/api/workspaces/{}", s.personal);
+    let (status, room) =
+        s.f.request(
+            "POST",
+            &format!("{base}/conversations"),
+            Some(json!({"isGroup":true,"agentIds":[bot],"title":"Alias review"})),
+            true,
+            Some(&s.f.member),
+        )
+        .await;
+    assert_eq!(status, 201, "{room}");
+    let root = format!("{base}/conversations/{}", room["id"].as_str().unwrap());
+    let f = &s.f;
+    let request =
+        |path: String| async move { f.request("GET", &path, None, true, Some(&f.member)).await };
+    let (status, picture) = request(format!("{root}/bot-avatars/{bot}")).await;
+    assert_eq!(status, 200, "{picture}");
+    assert!(
+        picture["invalid"]
+            .as_str()
+            .unwrap()
+            .ends_with("WEBPchecked-avatar")
+    );
+    let (_, snapshot) = request(format!("{root}/shared")).await;
+    assert_eq!(snapshot["agents"][0]["hasAvatarImage"], true);
+    let (_, list) = request(format!("{base}/conversations")).await;
+    let row = list["conversations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == room["id"])
+        .unwrap();
+    assert_eq!(
+        row["avatarBot"]["avatarRevision"],
+        snapshot["agents"][0]["avatarRevision"]
+    );
+    let (_, local) = request(format!("{base}/bootstrap")).await;
+    let local_bot = local["agents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == bot)
+        .unwrap();
+    assert!(
+        local_bot["sharedBot"]["avatarPath"]
+            .as_str()
+            .unwrap()
+            .starts_with("/api/shared-bots/")
+    );
+    assert!(!snapshot.to_string().contains(&asset));
+    s.update(json!({"audience":"selected","memberIds":[s.f.owner]}))
+        .await;
+    let (status, _) =
+        s.f.request(
+            "GET",
+            &format!("{root}/bot-avatars/{bot}"),
+            None,
+            true,
+            Some(&s.f.member),
+        )
+        .await;
+    assert_eq!(status, 403);
+    let (_, snapshot) =
+        s.f.request(
+            "GET",
+            &format!("{root}/shared"),
+            None,
+            true,
+            Some(&s.f.member),
+        )
+        .await;
+    assert!(snapshot["agents"][0].get("hasAvatarImage").is_none());
+    s.close().await;
+}

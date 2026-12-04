@@ -98,6 +98,42 @@
   outline-color: var(--avatar-selection-ink);
   outline-offset: -3px;
 }
+
+.avatar-motion-setting {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.avatar-motion-setting legend {
+  padding: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.avatar-motion-setting > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.avatar-motion-setting label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.avatar-motion-setting input {
+  margin: 0;
+  accent-color: var(--avatar-selection-ink);
+}
+.avatar-motion-setting label:has(:checked) {
+  background: var(--avatar-selection-soft);
+  border-color: var(--avatar-selection-border);
+}
 .appearance-avatar-option[aria-pressed='true'] {
   border-color: var(--avatar-selection-border);
   background: var(--avatar-selection-soft);

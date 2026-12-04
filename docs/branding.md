@@ -1,6 +1,6 @@
 # Product icon
 
-The Ai-HuBot icon shows a navy orca turning upward on a tangerine-to-coral tile. The tall dorsal fin and split tail define the silhouette. An ivory eye patch and belly stay distinct even in the small window icon.
+The Ai-HuBot icon shows an ink-blue orca on a holographic foil tile. A diagonal reflection shifts from mint through pearl to lilac. The dorsal fin, split tail and pale eye patch stay distinct at small sizes.
 
 [The SVG master](../web/public/favicon.svg) is the editable source. It has no fonts, external images or filters. Do not edit generated PNGs independently.
 

@@ -16,6 +16,8 @@ use sqlx::{FromRow, SqliteConnection};
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Contact {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avatar_version: Option<String>,
     user_id: String,
     name: String,
 }
@@ -66,7 +68,7 @@ async fn directory(conn: &mut SqliteConnection, user: &str) -> Result<Directory>
     let enabled = enabled(conn, user).await?;
     let contacts = if enabled {
         sqlx::query_as::<_, Contact>(
-            "SELECT u.id AS user_id,u.name FROM user_contacts c JOIN users u ON u.id=c.contact_id \
+            "SELECT u.id AS user_id,u.name,a.version AS avatar_version FROM user_contacts c JOIN users u ON u.id=c.contact_id LEFT JOIN user_avatars a ON a.user_id=u.id \
              WHERE c.owner_id=? AND u.status='active' ORDER BY u.name COLLATE NOCASE,u.id",
         )
         .bind(user)

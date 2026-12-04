@@ -1,15 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="coral" x1="0" y1="0" x2="0.85" y2="1">
-      <stop stop-color="#FFAC54"/>
-      <stop offset="1" stop-color="#F85642"/>
+    <linearGradient id="foil" gradientUnits="userSpaceOnUse" x1="30" y1="44" x2="490" y2="448">
+      <stop stop-color="#8791D6"/>
+      <stop offset=".17" stop-color="#B2CFF6"/>
+      <stop offset=".29" stop-color="#B6F2E6"/>
+      <stop offset=".38" stop-color="#F3F3CF"/>
+      <stop offset=".45" stop-color="#ECDCF1"/>
+      <stop offset=".62" stop-color="#9CB1EA"/>
+      <stop offset=".74" stop-color="#A9CAF5"/>
+      <stop offset=".83" stop-color="#E9CCF1"/>
+      <stop offset=".94" stop-color="#D0A1D6"/>
+      <stop offset="1" stop-color="#9B96CB"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="160" y1="99" x2="291" y2="363">
+      <stop stop-color="#192C51"/>
+      <stop offset=".31" stop-color="#273D61"/>
+      <stop offset=".49" stop-color="#172941"/>
+      <stop offset=".78" stop-color="#0B203B"/>
+      <stop offset="1" stop-color="#354269"/>
+    </linearGradient>
+    <linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="137" y1="309" x2="390" y2="169">
+      <stop stop-color="#AAD7E5"/>
+      <stop offset=".32" stop-color="#EFF7EF"/>
+      <stop offset=".63" stop-color="#FFFAF2"/>
+      <stop offset="1" stop-color="#E4EAFE"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="0" y1="1" x2=".85" y2=".1">
+      <stop stop-color="#526287"/>
+      <stop offset=".44" stop-color="#193153"/>
+      <stop offset="1" stop-color="#14253D"/>
     </linearGradient>
   </defs>
-  <rect id="tile" width="512" height="512" rx="112" fill="url(#coral)"/>
+  <rect id="tile" width="512" height="512" rx="112" fill="url(#foil)"/>
   <g id="orca" transform="translate(11 -1)">
-    <path fill="#142A35" d="M452 214c-10-46-51-76-104-78-22-1-45 2-68 7-18-38-48-70-85-82-7-2-13 2-10 10 12 30 16 61 11 87-54 17-95 51-116 97-18 39-18 75-4 108-20-2-37 2-53 12 17 16 40 23 68 18 10 19 29 32 55 35-2-25-13-45-35-59-11-17-10-36 3-49 19-20 51-18 78-10 32 9 67 12 101 8 35-5 64-14 94-31 38-22 70-46 65-73Z"/>
-    <path fill="#FFF9EB" d="M452 214c5 27-27 51-65 73-30 17-59 26-94 31-34 4-69 1-101-8-27-8-59-10-78 10-13 13-14 32-3 49-23-18-29-53-8-83 22-32 61-39 99-33 40 6 70 8 111-2 43-11 76-35 108-40 15-3 23-2 31 3Z"/>
-    <path fill="#142A35" d="M305 242c-1 39-22 79-51 104-15 13-32 24-41 19-9-4-9-22-3-42 9-31 33-65 59-85 13-10 29-11 36 4Z"/>
-    <path fill="#FFF9EB" d="M281 208c-8-6-5-18 6-30 16-17 41-29 62-28 11 0 17 6 13 15-6 15-29 34-52 42-14 5-24 6-29 1Z"/>
+    <path fill="url(#ink)" d="M452 214c-10-46-51-76-104-78-22-1-45 2-68 7-18-38-48-70-85-82-7-2-13 2-10 10 12 30 16 61 11 87-54 17-95 51-116 97-18 39-18 75-4 108-20-2-37 2-53 12 17 16 40 23 68 18 10 19 29 32 55 35-2-25-13-45-35-59-11-17-10-36 3-49 19-20 51-18 78-10 32 9 67 12 101 8 35-5 64-14 94-31 38-22 70-46 65-73Z"/>
+    <path fill="url(#pearl)" d="M452 214c5 27-27 51-65 73-30 17-59 26-94 31-34 4-69 1-101-8-27-8-59-10-78 10-13 13-14 32-3 49-23-18-29-53-8-83 22-32 61-39 99-33 40 6 70 8 111-2 43-11 76-35 108-40 15-3 23-2 31 3Z"/>
+    <path fill="url(#fin)" d="M305 242c-1 39-22 79-51 104-15 13-32 24-41 19-9-4-9-22-3-42 9-31 33-65 59-85 13-10 29-11 36 4Z"/>
+    <path fill="url(#pearl)" d="M281 208c-8-6-5-18 6-30 16-17 41-29 62-28 11 0 17 6 13 15-6 15-29 34-52 42-14 5-24 6-29 1Z"/>
   </g>
 </svg>

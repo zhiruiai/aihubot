@@ -39,6 +39,11 @@ export interface BotAgent {
   /** Immutable workspace avatar asset; null explicitly restores the generated shape. */
   avatarImageId?: string | null;
   instructions: string;
+  /** Projected availability of a Bot image for a member of this chat. */
+  hasAvatarImage?: boolean;
+  /** Conversation that owns this local projection of a colleague's Bot. */
+  groupMemberBot?: string;
+  avatarRevision?: string;
   /** Workspace-local model choice; null or absent inherits the execution workspace default. */
   modelProfileId?: string | null;
   /** Read-only availability of this Bot's effective model in the current execution workspace. */
@@ -64,13 +69,25 @@ export type EditableBotProfile = Pick<
   | 'modelProfileId'
 >;
 
+export type ConversationBotCover = Pick<
+  BotAgent,
+  | 'color'
+  | 'avatar'
+  | 'avatarMaterial'
+  | 'avatarBodyColor'
+  | 'avatarEyeColor'
+  | 'hasAvatarImage'
+  | 'avatarRevision'
+> &
+  Partial<Pick<BotAgent, 'id'>>;
+
 export interface ConversationCover {
-  /** First two visible participants in roster order. */
+  /** Visible members in roster order, capped per kind for compact chat covers. */
   avatarPeople?: string[];
-  avatarBot?: Pick<
-    BotAgent,
-    'color' | 'avatar' | 'avatarMaterial' | 'avatarBodyColor' | 'avatarEyeColor'
-  > | null;
+  avatarMembers?: { id: string; name: string; avatarVersion?: string }[];
+  avatarBots?: ConversationBotCover[];
+  /** Legacy services return only the first Bot. */
+  avatarBot?: ConversationBotCover | null;
 }
 export interface Conversation extends ConversationCover {
   id: string;

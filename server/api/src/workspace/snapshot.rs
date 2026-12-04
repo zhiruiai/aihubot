@@ -15,8 +15,7 @@ struct ConversationSummary {
     title: String,
     is_group: bool,
     updated_at: String,
-    #[sqlx(flatten)]
-    avatar: super::profiles::AvatarPreview,
+    bots: String,
 }
 
 pub async fn conversations(
@@ -28,56 +27,61 @@ pub async fn conversations(
     let store = grant.store(&state).await?;
     // Match the sidebar's target: a one-Bot chat uses its Bot's roster entry.
     // Human direct chats are already returned by the collaboration memberships API.
-    let rows = sqlx::query_as::<_, ConversationSummary>(
+    let cover_bots = super::profiles::COVER_BOTS;
+    let rows = sqlx::query_as::<_, ConversationSummary>(&format!(
         "WITH sidebar AS (
              SELECT json_extract(entry.value,'$.target.kind') AS kind,
                     json_extract(entry.value,'$.target.id') AS target_id
              FROM sidebar_rosters AS roster, json_each(roster.data,'$.entries') AS entry
              WHERE roster.actor_id=? AND json_extract(entry.value,'$.hidden')=1
          ), chats AS (
-             SELECT id, COALESCE(json_extract(data,'$.title'),'') AS title,
+             SELECT id, data, COALESCE(json_extract(data,'$.title'),'') AS title,
                     COALESCE(json_extract(data,'$.isGroup'),0) AS is_group,
                     COALESCE(json_extract(data,'$.updatedAt'),'') AS updated_at,
-                    json_extract(data,'$.agentIds[0]') AS first_agent,
                     CASE WHEN json_extract(data,'$.isGroup') IS NOT 1
                          AND json_array_length(data,'$.agentIds') = 1
                          THEN json_extract(data,'$.agentIds[0]') END AS bot_id
              FROM conversations WHERE json_extract(data,'$.isHumanDirect') IS NOT 1
          )
-         SELECT chats.id,title,is_group,updated_at,
-                json_extract(a.data,'$.color') AS bot_color,
-                json_extract(a.data,'$.avatar') AS bot_avatar,
-                json_extract(a.data,'$.avatarMaterial') AS bot_material,
-                json_extract(a.data,'$.avatarBodyColor') AS bot_body_color,
-                json_extract(a.data,'$.avatarEyeColor') AS bot_eyes
-         FROM chats LEFT JOIN agents a ON a.id=chats.first_agent
-         WHERE CASE WHEN chats.bot_id IS NULL
-             THEN chats.id NOT IN (SELECT target_id FROM sidebar WHERE kind='conversation' AND target_id IS NOT NULL)
-             ELSE chats.bot_id NOT IN (SELECT target_id FROM sidebar WHERE kind='bot' AND target_id IS NOT NULL)
+         SELECT c.id,title,is_group,updated_at,{cover_bots} AS bots
+         FROM chats c
+         WHERE CASE WHEN c.bot_id IS NULL
+             THEN c.id NOT IN (SELECT target_id FROM sidebar WHERE kind='conversation' AND target_id IS NOT NULL)
+             ELSE c.bot_id NOT IN (SELECT target_id FROM sidebar WHERE kind='bot' AND target_id IS NOT NULL)
          END
-         ORDER BY julianday(updated_at) DESC,chats.id LIMIT 200",
-    )
+         ORDER BY julianday(updated_at) DESC,c.id LIMIT 200"
+    ))
     .bind(format!("user:{}", grant.user_id))
     .fetch_all(&store.pool)
     .await?;
     let mut room_previews =
         super::collaboration::navigation::workspace_people(&state, &grant).await?;
-    let conversations: Vec<_> = rows
-        .into_iter()
-        .map(|chat| {
-            let names = room_previews.remove(&chat.id);
-            let bot = chat.avatar.into_json();
-            json!({
-                "id": chat.id,
-                "title": chat.title,
-                "isGroup": chat.is_group,
-                "updatedAt": chat.updated_at,
-                "hasOtherPeople": names.is_some(),
-                "avatarPeople": names.unwrap_or_default(),
-                "avatarBot": bot,
-            })
-        })
-        .collect();
+    let mut conversations = Vec::with_capacity(rows.len());
+    for chat in rows {
+        let preview = room_previews.remove(&chat.id).unwrap_or_default();
+        let has_people = preview.has_other_people;
+        let members = preview.members;
+        let allow_images = chat.is_group && (!has_people || grant.is_owner || !members.is_empty());
+        let bots = super::profiles::cover_bots(
+            &state,
+            &store,
+            &chat.id,
+            &chat.bots,
+            allow_images.then_some(grant.user_id.as_str()),
+        )
+        .await?;
+        conversations.push(json!({
+            "id": chat.id,
+            "title": chat.title,
+            "isGroup": chat.is_group,
+            "updatedAt": chat.updated_at,
+            "hasOtherPeople": has_people,
+            "avatarPeople": super::collaboration::navigation::cover_names(&members),
+            "avatarMembers": members,
+            "avatarBot": bots.first(),
+            "avatarBots": bots,
+        }));
+    }
     grant.authorize(&state).await?;
     Ok(Json(json!({ "conversations": conversations })))
 }
@@ -168,9 +172,14 @@ pub async fn bootstrap(
         super::collaboration::navigation::workspace_people(&state, &grant).await?;
     if let Some(conversations) = data["conversations"].as_array_mut() {
         for chat in conversations {
-            let preview = chat["id"].as_str().and_then(|id| room_previews.remove(id));
-            chat["hasOtherPeople"] = json!(preview.is_some());
-            chat["avatarPeople"] = json!(preview.unwrap_or_default());
+            let preview = chat["id"]
+                .as_str()
+                .and_then(|id| room_previews.remove(id))
+                .unwrap_or_default();
+            chat["hasOtherPeople"] = json!(preview.has_other_people);
+            let members = preview.members;
+            chat["avatarPeople"] = json!(super::collaboration::navigation::cover_names(&members));
+            chat["avatarMembers"] = json!(members);
         }
     }
     data["computer"] = state
@@ -179,6 +188,7 @@ pub async fn bootstrap(
         .await?
         .state()
         .await;
+    super::avatars::bootstrap_member_images(&state, &store, &headers, &mut data).await?;
     crate::shared_bots::project_snapshot(&state, &grant, &mut data).await?;
     for agent in data["agents"].as_array_mut().unwrap() {
         if agent.get("sharedBot").is_some() {

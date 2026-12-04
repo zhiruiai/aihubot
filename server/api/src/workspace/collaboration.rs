@@ -25,6 +25,10 @@ pub(super) fn router() -> Router<State> {
     Router::new()
         .merge(followups::router())
         .merge(member_bots::router())
+        .route(
+            "/api/workspaces/{wid}/conversations/{cid}/bot-avatars/{id}",
+            get(super::avatars::room_bot),
+        )
         .route("/api/group-memberships", get(navigation::joined))
         .route(
             "/api/group-invitations/{token}",
@@ -88,6 +92,7 @@ async fn group(store: &WorkspaceStore, id: &str) -> Result<Value> {
 
 #[derive(FromRow)]
 struct Participant {
+    avatar_version: Option<String>,
     user_id: String,
     name: String,
     role: String,
@@ -95,15 +100,22 @@ struct Participant {
 
 async fn roster(state: &State, wid: &str, cid: &str) -> Result<Vec<Value>> {
     let people = sqlx::query_as::<_, Participant>(
-        "SELECT p.user_id,u.name,CASE WHEN g.created_by=p.user_id THEN 'owner' ELSE 'member' END AS role
+        "SELECT p.user_id,u.name,a.version AS avatar_version,CASE WHEN g.created_by=p.user_id THEN 'owner' ELSE 'member' END AS role
          FROM collaboration_people p JOIN users u ON u.id=p.user_id AND u.status='active'
+         LEFT JOIN user_avatars a ON a.user_id=u.id
          JOIN collaboration_groups g USING(workspace_id,conversation_id)
          WHERE p.workspace_id=? AND p.conversation_id=?
          ORDER BY CASE WHEN g.created_by=p.user_id THEN 0 ELSE 1 END,p.joined_at,p.user_id",
     ).bind(wid).bind(cid).fetch_all(&state.pool).await?;
     Ok(people
         .into_iter()
-        .map(|p| json!({"userId":p.user_id,"name":p.name,"role":p.role}))
+        .map(|p| {
+            let mut member = json!({"userId":p.user_id,"name":p.name,"role":p.role});
+            if let Some(version) = p.avatar_version {
+                member["avatarVersion"] = json!(version);
+            }
+            member
+        })
         .collect())
 }
 
@@ -112,7 +124,16 @@ async fn roster_view(state: &State, grant: &WorkspaceAccess, cid: &str) -> Resul
     let shared = exists(state, &grant.workspace_id, cid).await?;
     let can_manage = state.config.local_desktop.is_none() && grant.is_owner;
     if members.is_empty() && grant.is_owner {
-        members.push(json!({"userId":grant.user_id,"name":grant.user_name,"role":"owner"}));
+        let mut owner = json!({"userId":grant.user_id,"name":grant.user_name,"role":"owner"});
+        if let Some(version) =
+            sqlx::query_scalar::<_, String>("SELECT version FROM user_avatars WHERE user_id=?")
+                .bind(&grant.user_id)
+                .fetch_optional(&state.pool)
+                .await?
+        {
+            owner["avatarVersion"] = json!(version);
+        }
+        members.push(owner);
     }
     grant.authorize(state).await?;
     Ok(
@@ -201,69 +222,17 @@ async fn snapshot(
         let calls = super::human_voice_calls::history(&state, &wid, &cid, &grant.user_id).await?;
         data["voiceCalls"] = json!(calls);
     }
-    let legacy_owner: Option<(String, String)> = sqlx::query_as(
-        "SELECT u.id,u.name FROM memberships m JOIN users u ON u.id=m.user_id
-         WHERE m.workspace_id=? AND m.role='owner' AND u.status='active'",
-    )
-    .bind(&wid)
-    .fetch_optional(&state.pool)
-    .await?;
-    let mut agents = Vec::new();
-    for id in chat["agentIds"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-    {
-        if let Some(bot) = store.get(Table::Agents, id).await? {
-            let mut projected = fields(
-                &bot,
-                &[
-                    "id",
-                    "name",
-                    "role",
-                    "description",
-                    "avatar",
-                    "avatarMaterial",
-                    "avatarBodyColor",
-                    "avatarEyeColor",
-                    "color",
-                    "status",
-                ],
-            );
-            let recorded = bot["ownerUserId"].as_str();
-            if bot.get("groupMemberBot").is_some() {
-                let Some(member) = data["members"].as_array().and_then(|items| {
-                    items
-                        .iter()
-                        .find(|person| person["userId"].as_str() == recorded)
-                }) else {
-                    continue;
-                };
-                if let Err(error) = member_bots::require_active(&state, &store, &cid, &bot).await {
-                    if error.code == "GROUP_BOT_UNAVAILABLE" {
-                        continue;
-                    }
-                    return Err(error);
-                }
-                projected["ownership"] =
-                    json!({"userId":member["userId"],"name":member["name"],"source":"recorded"});
-                agents.push(projected);
-                continue;
-            }
-            if let Some((owner_id, name)) = legacy_owner
-                .as_ref()
-                .filter(|(id, _)| recorded.is_none_or(|owner| owner == id))
-            {
-                projected["ownership"] = json!({
-                    "userId":owner_id,"name":name,
-                    "source":if recorded.is_some() {"recorded"} else {"workspace"}
-                });
-            }
-            agents.push(projected);
-        }
-    }
-    data["agents"] = json!(agents);
+    data["agents"] = json!(
+        member_bots::projected_agents(
+            &state,
+            &store,
+            &cid,
+            &chat["agentIds"],
+            &data["members"],
+            &grant.user_id
+        )
+        .await?
+    );
     data["followUp"] = followups::current(&store, &cid)
         .await?
         .unwrap_or(Value::Null);

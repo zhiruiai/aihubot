@@ -1,4 +1,8 @@
 {
+  "avatarChange": "Change photo",
+  "avatarRemove": "Remove photo",
+  "avatarFormat": "Choose a PNG, JPEG, or WebP image up to 12 MB.",
+  "avatarSaved": "Profile photo updated.",
   "text_00fb2bb1c9d8": " skills. Chat will not start automatically.",
   "text_023513878fc0": "Remove team member",
   "text_02a6b4f28de4": "Available to original team members only",

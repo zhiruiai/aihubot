@@ -4,6 +4,7 @@ mod references;
 mod request;
 mod resources;
 mod resources_http;
+mod room_avatar;
 mod routes;
 mod runtime;
 mod source;
@@ -18,6 +19,7 @@ pub use runtime::{
 };
 pub use store::{Share, SharedBots};
 
+pub(crate) use room_avatar::room_avatar;
 pub(crate) use runtime::resolve_owner;
 
 pub use source_apps::{tool_revision, tool_revision_with_schema};

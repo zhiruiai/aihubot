@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { personAvatarIdentity, type PersonPortrait } from '../personAvatarIdentity';
 import './PersonInitial.css';
@@ -10,7 +11,22 @@ const hair: Record<PersonPortrait, string> = {
   coil: 'M15 33Q9 30 13 24Q9 19 15 16Q14 10 21 11Q23 5 29 9Q35 4 39 10Q47 8 47 15Q50 21 42 22Q38 20 34 23Q30 22 27 28L25 31Q20 28 20 33Q20 35 24 36L22 40Q16 39 15 33Z',
 };
 
-export function PersonInitial({ name = '', className }: { name?: string; className?: string }) {
+export function PersonInitial({
+  name = '',
+  userId,
+  avatarVersion,
+  className,
+}: {
+  name?: string;
+  userId?: string;
+  avatarVersion?: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState('');
+  const photo =
+    userId && avatarVersion
+      ? `/api/account/avatars/${encodeURIComponent(userId)}/${encodeURIComponent(avatarVersion)}`
+      : '';
   const { portrait, tone, mirrored } = personAvatarIdentity(name);
   return (
     <span
@@ -18,7 +34,9 @@ export function PersonInitial({ name = '', className }: { name?: string; classNa
       data-person-tone={tone}
       aria-hidden="true"
     >
-      {portrait ? (
+      {photo && failed !== photo ? (
+        <img src={photo} alt="" draggable={false} onError={() => setFailed(photo)} />
+      ) : portrait ? (
         <svg viewBox="0 0 64 64" data-portrait={portrait} focusable="false">
           <g transform={mirrored ? 'translate(64) scale(-1 1)' : undefined}>
             <path

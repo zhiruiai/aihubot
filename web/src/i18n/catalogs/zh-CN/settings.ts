@@ -1,4 +1,7 @@
 export default {
+  avatarMotionStyle: '工作动效',
+  avatarOpenMotion: 'Open Bot Avatar · 光带',
+  avatarMausMotion: 'OpenMausBot · 彩色彗尾',
   mediaModels: '图片与视频生成',
   generateImage: '图片模型',
   generateVideo: '视频模型',

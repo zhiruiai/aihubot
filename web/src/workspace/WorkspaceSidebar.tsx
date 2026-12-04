@@ -61,6 +61,7 @@ export function WorkspaceSidebar({
   sharedGroup,
   sharedWorking,
   sharedUpdatedAt,
+  sharedPreview,
   onOpenJoined,
 }: Pick<
   WorkspaceModel,
@@ -96,6 +97,7 @@ export function WorkspaceSidebar({
   sharedGroup?: GroupAccess;
   sharedWorking?: boolean;
   sharedUpdatedAt?: string;
+  sharedPreview?: string;
   onOpenJoined?: () => void;
 }) {
   const [picker, setPicker] = useState<{ scope: string; ticket: number }>();
@@ -267,6 +269,7 @@ export function WorkspaceSidebar({
             joinedChatsLoaded={view === 'bots' || (joined.loaded && !joined.failed)}
             joinedSelected={sharedAddress}
             joinedWorking={sharedWorking}
+            joinedPreview={sharedPreview}
             onOpenJoined={onOpenJoined}
             selected={localSelected}
             now={clockNow}

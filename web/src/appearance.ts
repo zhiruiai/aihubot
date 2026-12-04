@@ -15,6 +15,7 @@ export type AppearancePreferences = AvatarThemeFinish & {
   font: 'alibaba' | 'system' | 'serif';
   spellCheck: boolean;
   avatarTheme: AvatarTheme;
+  avatarRibbonStyle?: 'open-avatar' | 'openmausbot';
   customAvatarTheme?: GeneratedAvatarTheme;
   useCustomAvatarTheme?: boolean;
 };
@@ -71,6 +72,9 @@ function preferences(value: unknown): AppearancePreferences | undefined {
       data.font !== 'system' &&
       data.font !== 'serif') ||
     typeof data.spellCheck !== 'boolean' ||
+    (data.avatarRibbonStyle !== undefined &&
+      data.avatarRibbonStyle !== 'open-avatar' &&
+      data.avatarRibbonStyle !== 'openmausbot') ||
     (data.avatarTheme !== undefined && !AVATAR_THEMES.includes(data.avatarTheme as AvatarTheme))
   )
     return;
@@ -81,6 +85,7 @@ function preferences(value: unknown): AppearancePreferences | undefined {
     font: data.font ?? defaults.font,
     spellCheck: data.spellCheck,
     avatarTheme: avatarTheme(data.avatarTheme),
+    ...(data.avatarRibbonStyle === 'openmausbot' && { avatarRibbonStyle: data.avatarRibbonStyle }),
     ...(custom
       ? { customAvatarTheme: custom, useCustomAvatarTheme: data.useCustomAvatarTheme === true }
       : {}),
@@ -109,6 +114,7 @@ function validStored(raw: string): boolean {
           'font',
           'spellCheck',
           'avatarTheme',
+          'avatarRibbonStyle',
           'avatarMaterial',
           'avatarBodyColor',
           'avatarEyeColor',
@@ -196,6 +202,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
       next.avatarBodyColor === snapshot.avatarBodyColor &&
       next.avatarEyeColor === snapshot.avatarEyeColor &&
       next.avatarTheme === snapshot.avatarTheme &&
+      next.avatarRibbonStyle === snapshot.avatarRibbonStyle &&
       next.useCustomAvatarTheme === snapshot.useCustomAvatarTheme &&
       JSON.stringify(next.customAvatarTheme) === JSON.stringify(snapshot.customAvatarTheme) &&
       next.resolvedTheme === snapshot.resolvedTheme &&
@@ -256,6 +263,7 @@ export function createAppearanceStore(environment: AppearanceEnvironment = {}) {
               'font',
               'spellCheck',
               'avatarTheme',
+              'avatarRibbonStyle',
               'avatarMaterial',
               'avatarBodyColor',
               'avatarEyeColor',

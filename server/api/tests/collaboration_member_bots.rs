@@ -1,3 +1,5 @@
+#[path = "collaboration_member_bots/avatar_images.rs"]
+mod avatar_images;
 mod workspace_media_support;
 mod workspace_support;
 
@@ -34,7 +36,7 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
         201,
     )
     .await;
-    let b=post(&f,&format!("{guest}/agents"),json!({"name":"Delivery desk","role":"Delivery review","instructions":"private-source-instructions"}),true,201).await;
+    let b=post(&f,&format!("{guest}/agents"),json!({"name":"Delivery desk","role":"Delivery review","avatarMaterial":"glass","avatarEyeColor":"#070708","instructions":"private-source-instructions"}),true,201).await;
     let group = post(
         &f,
         &format!("{host}/conversations"),
@@ -108,6 +110,7 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
         .iter()
         .find(|agent| agent["id"] == link["agentId"])
         .unwrap();
+    avatar_images::check(&f, &room, &a, &b, link["agentId"].as_str().unwrap()).await;
     assert_eq!(projected["ownership"]["userId"], f.member);
     assert_eq!(projected["role"], "Delivery review");
     assert!(!snapshot.to_string().contains("private-source-instructions"));
@@ -139,6 +142,15 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
         )
         .await;
     assert_eq!(status, 200);
+    let path = format!("{room}/bot-avatars/{}", link["agentId"].as_str().unwrap());
+    assert_eq!(
+        f.request("GET", &path, None, false, Some(&f.owner)).await.0,
+        404
+    );
+    assert_eq!(
+        f.request("GET", &path, None, true, Some(&f.member)).await.0,
+        403
+    );
     let (_, snapshot) = f
         .request(
             "GET",

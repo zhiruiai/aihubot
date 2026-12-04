@@ -1,6 +1,7 @@
 import { Bot, Layers2, MessagesSquare } from 'lucide-react';
 import type { ConversationCover } from '../../../shared/types';
-import { Avatar, type AvatarMotion } from './Avatar';
+import { Avatar } from './Avatar';
+import { useAccount } from '../AccountContext';
 import type { ConversationKind } from '../groupCollaboration';
 import { PersonInitial } from './PersonInitial';
 import './ConversationTypeAvatar.css';
@@ -27,50 +28,65 @@ export function ConversationTypeAvatar({
   title,
   visualId = title,
   avatarPeople = [],
+  avatarMembers,
+  workspaceId,
+  viewerId,
   avatarBot,
-  motion,
-  sustain,
+  avatarBots = avatarBot ? [avatarBot] : [],
 }: ConversationCover & {
   kind: ConversationKind;
   title: string;
   visualId?: string;
-  motion?: AvatarMotion;
-  sustain?: boolean;
+  workspaceId?: string;
+  viewerId?: string;
 }) {
+  const account = useAccount();
+  const actor = viewerId ?? account?.session.user?.id;
+  const workspace = workspaceId ?? account?.workspace.id;
+  const room = workspace ? { workspaceId: workspace, conversationId: visualId } : undefined;
+  const people =
+    avatarMembers ?? avatarPeople.map((name) => ({ id: '', name, avatarVersion: undefined }));
+  const direct = kind === 'direct' ? avatarMembers?.find((p) => p.id !== actor) : undefined;
   const group = kind === 'bot-group' || kind === 'human-group';
-  const first = avatarPeople[0];
-  if (kind === 'human-group' && first && (avatarBot || avatarPeople[1])) {
-    return (
-      <span
-        className="conversation-type-avatar conversation-member-pair"
-        data-kind={kind}
-        data-mixed={avatarBot ? '' : undefined}
-        aria-hidden="true"
-      >
-        <span className="conversation-member-back">
-          <PersonInitial name={first} />
-        </span>
-        <span className="conversation-member-front">
-          {avatarBot ? (
-            <Avatar
-              agent={{
-                avatar: avatarBot.avatar,
-                color: avatarBot.color,
-                avatarMaterial: avatarBot.avatarMaterial,
-                avatarBodyColor: avatarBot.avatarBodyColor,
-                avatarEyeColor: avatarBot.avatarEyeColor,
-              }}
-              groupMark
-              size={32}
-              motion={motion}
-              sustain={sustain}
+  if (group) {
+    // Interleave both rosters so a large team can see people and Bots at a glance.
+    const tiles = [];
+    for (
+      let index = 0;
+      tiles.length < 9 && index < Math.max(people.length, avatarBots.length);
+      index++
+    ) {
+      const person = people[index];
+      if (person)
+        tiles.push(
+          <span key={`person-${person.id || index}`}>
+            <PersonInitial
+              name={person.name}
+              userId={person.id}
+              avatarVersion={person.avatarVersion}
             />
-          ) : (
-            <PersonInitial name={avatarPeople[1]} />
-          )}
+          </span>,
+        );
+      const bot = avatarBots[index];
+      if (bot && tiles.length < 9) {
+        tiles.push(
+          <span className="conversation-mosaic-bot" key={`bot-${bot.id || index}`}>
+            <Avatar agent={bot} group={room} userId={actor} still />
+          </span>,
+        );
+      }
+    }
+    if (tiles.length)
+      return (
+        <span
+          className="conversation-type-avatar conversation-mosaic"
+          data-count={tiles.length}
+          data-kind={kind}
+          aria-hidden="true"
+        >
+          {tiles}
         </span>
-      </span>
-    );
+      );
   }
   const monogram = kind === 'bot-group' ? groupMonogram(title) : '';
   const Icon = kind === 'direct' ? undefined : icons[kind];
@@ -81,7 +97,16 @@ export function ConversationTypeAvatar({
       data-group-tone={group ? groupTone(visualId) : undefined}
       aria-hidden="true"
     >
-      {monogram || (Icon ? <Icon size={19} /> : <PersonInitial name={title} />)}
+      {monogram ||
+        (Icon ? (
+          <Icon size={19} />
+        ) : (
+          <PersonInitial
+            name={direct?.name ?? title}
+            userId={direct?.id}
+            avatarVersion={direct?.avatarVersion}
+          />
+        ))}
     </span>
   );
 }

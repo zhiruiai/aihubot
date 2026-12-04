@@ -75,3 +75,21 @@
     min-height: 44px;
   }
 }
+
+.account-avatar-field {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 14px;
+  --person-avatar-size: 48px;
+}
+.account-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.account-avatar-field p {
+  grid-column: 1 / -1;
+  margin: 0;
+}

@@ -140,8 +140,8 @@ test(
     await page.getByRole('menuitemradio', { name: 'All', exact: true }).click();
     const contractLink = sidebar.getByRole('link', { name: /Contract review/ });
     await contractLink.waitFor();
-    await contractLink.locator('.conversation-member-back .group-person-initial').waitFor();
-    await contractLink.locator('.conversation-member-front .avatar').waitFor();
+    await contractLink.locator('.conversation-mosaic .group-person-initial').first().waitFor();
+    await contractLink.locator('.conversation-mosaic-bot svg').waitFor();
     await list.evaluate((element) => (element.scrollTop = 160));
     const previousScroll = await scroll();
     assert.ok(previousScroll > 0);
@@ -151,14 +151,18 @@ test(
     await contractLink.press('Enter');
     await page.waitForURL(origin + groupPath(contract));
     await heading(contract.title).waitFor();
-    const roomCover = page.locator('.shared-group-chat .chat-header .conversation-member-pair');
-    const botOutline = roomCover.locator('.conversation-member-front .avatar > svg > path');
-    await botOutline.waitFor();
-    assert.equal(await botOutline.evaluate((path) => getComputedStyle(path).fill), 'none');
-    assert.notEqual(await botOutline.evaluate((path) => getComputedStyle(path).stroke), 'none');
-    assert.equal(
-      await roomCover.locator('.group-person-initial').getAttribute('data-person-tone'),
-      await contractLink.locator('.group-person-initial').getAttribute('data-person-tone'),
+    const roomCover = page.locator('.shared-group-chat .chat-header .conversation-mosaic');
+    const memberTile = roomCover.locator('.conversation-mosaic-bot .avatar > svg > path');
+    await memberTile.waitFor();
+    assert.notEqual(await memberTile.evaluate((path) => getComputedStyle(path).fill), 'none');
+    assert.equal(await roomCover.getAttribute('data-count'), '3');
+    assert.deepEqual(
+      await roomCover
+        .locator('.group-person-initial')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-person-tone'))),
+      await contractLink
+        .locator('.group-person-initial')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-person-tone'))),
     );
     assert.equal(await witness(), firstDocument, 'opening an invited chat preserves the document');
     assert.equal(await sidebarWitness(), 'same');
@@ -177,7 +181,7 @@ test(
     );
     await details.waitFor();
     await details
-      .locator('.detail-identity .conversation-member-front [data-avatar-shape="leaf"]')
+      .locator('.detail-identity .conversation-mosaic-bot [data-avatar-shape="leaf"]')
       .waitFor();
     await hideDetails.click();
     await details.waitFor({ state: 'detached' });
@@ -369,119 +373,4 @@ test('dismissing primary Bot setup preserves an invited group and its unsent dra
   await primarySettings.waitFor({ state: 'detached' });
   await heading(contract.title).waitFor();
   assert.equal(await roomComposer.inputValue(), 'Private draft for the contract room');
-});
-
-test('a mixed room uses its first Bot on the home rail, in the header and in details', async (t) => {
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1440, height: 880 } });
-  page.setDefaultTimeout(5000);
-  const first = {
-    id: 'first-in-room',
-    name: 'Reviewer',
-    role: 'Review',
-    description: '',
-    instructions: '',
-    avatar: 'leaf' as const,
-    color: '#247653',
-    avatarMaterial: 'glass' as const,
-    avatarEyeColor: '#C8AB51',
-    status: 'idle' as const,
-    avatarImageId: '1faaf778-4cc2-4a76-ba02-35e3bb9dcea0',
-  };
-  const second = {
-    ...first,
-    id: 'first-in-workspace',
-    avatar: 'orb' as const,
-    avatarImageId: null,
-    avatarMaterial: 'matte' as const,
-    avatarEyeColor: '#110055',
-  };
-  const conversation = {
-    id: 'chat-0',
-    title: 'Local review room',
-    isGroup: true,
-    hasOtherPeople: true,
-    agentIds: [first.id, second.id],
-    avatarPeople: cover.avatarPeople,
-    unread: 0,
-    pinned: false,
-    updatedAt: '2026-11-25T10:00:00Z',
-  };
-  const home = await workspaceViewportFixture(page, undefined, {
-    agents: [second, first],
-    conversations: [
-      conversation,
-      ...[first, second].map((agent) => ({
-        ...conversation,
-        id: agent.id,
-        title: agent.id,
-        isGroup: false,
-        hasOtherPeople: false,
-        agentIds: [agent.id],
-      })),
-    ],
-  });
-  await page.route('**/bot-avatars/*', (route) =>
-    route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><circle cx="2" cy="2" r="2"/></svg>',
-    }),
-  );
-  await page.addInitScript(() => {
-    sessionStorage.setItem('aihubot:conversation-view:user:owner', 'all');
-    localStorage.setItem(
-      'openbot-appearance',
-      JSON.stringify({
-        version: 1,
-        theme: 'dark',
-        accent: 'neutral',
-        spellCheck: true,
-        avatarTheme: 'pandas',
-        useCustomAvatarTheme: true,
-        customAvatarTheme: {
-          name: 'Test theme',
-          motif: 'pandas',
-          colors: ['#447733', '#332255', '#115599'],
-          badge: 'star',
-          backdrop: 'solid',
-        },
-      }),
-    );
-  });
-  await page.goto(home);
-  const mark = '.conversation-member-front .avatar > svg';
-  const row = page.locator('.roster-conversation').filter({ hasText: conversation.title });
-  const header = page.locator('.chat-header');
-  const details = page.locator('.detail-identity');
-  for (const container of [row, header, details]) {
-    const svg = container.locator(mark);
-    await svg.waitFor();
-    assert.equal(await svg.getAttribute('data-avatar-shape'), 'leaf');
-    assert.equal(await svg.getAttribute('data-avatar-material'), 'glass');
-    assert.equal(
-      await svg
-        .locator('[data-avatar-eye]')
-        .first()
-        .evaluate((p) => getComputedStyle(p).fill),
-      'rgb(200, 171, 81)',
-    );
-    assert.match(
-      await svg.locator(':scope > path').evaluate((p) => getComputedStyle(p).stroke),
-      /url\(/,
-    );
-    assert.equal(
-      await svg.locator(':scope > path').evaluate((p) => getComputedStyle(p).fill),
-      'none',
-    );
-  }
-  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
-  await row.locator(mark).waitFor();
-  assert.equal(await row.locator(mark).getAttribute('data-avatar-shape'), 'leaf');
-  const botRow = (id: string) => page.locator('.roster-conversation').filter({ hasText: id });
-  await botRow(first.id).locator('img.avatar-image').waitFor();
-  const secondAvatar = botRow(second.id).locator('svg svg[data-avatar-theme="pandas"]');
-  await secondAvatar.waitFor();
-  assert.equal(await secondAvatar.getAttribute('data-avatar-material'), 'matte');
-  assert.equal(await secondAvatar.getAttribute('data-avatar-eye-color'), '#110055');
 });

@@ -1,5 +1,6 @@
 import type { ApprovalActor } from '../../../shared/approvals';
 import type { BotAgent, Message, RunActivity } from '../../../shared/types';
+import type { GroupAccess } from '../groupCollaboration';
 import { Avatar } from '../components/Avatar';
 import { PersonInitial } from '../components/PersonInitial';
 import { messageAvatarMotion } from '../avatarActivity';
@@ -20,18 +21,22 @@ export function ChatMessageAvatar({
   message,
   agent,
   actor,
+  group,
   streaming,
   active = false,
   grouped,
   teammate,
+  avatarVersion,
 }: {
   message: Message;
   agent?: Partial<BotAgent>;
   actor: ApprovalActor;
+  group?: GroupAccess;
   streaming: boolean;
   active?: boolean;
   grouped: boolean;
   teammate?: string;
+  avatarVersion?: string;
 }) {
   const state = messageAvatarMotion(message, streaming, actor);
   const motion = !active && (state === 'working' || state === 'thinking') ? undefined : state;
@@ -40,6 +45,8 @@ export function ChatMessageAvatar({
       {!grouped && message.role === 'assistant' && (
         <Avatar
           agent={agent}
+          group={group}
+          userId={actor.userId}
           size={32}
           motion={motion}
           sustain={active && (motion === 'working' || motion === 'thinking')}
@@ -51,7 +58,9 @@ export function ChatMessageAvatar({
           }
         />
       )}
-      {!grouped && teammate !== undefined && <PersonInitial name={teammate} />}
+      {!grouped && teammate !== undefined && (
+        <PersonInitial name={teammate} userId={message.userId} avatarVersion={avatarVersion} />
+      )}
     </div>
   );
 }
@@ -60,11 +69,13 @@ export function ChatWorkingAvatar({
   agent,
   last,
   actor,
+  group,
   activity,
 }: {
   agent?: BotAgent;
   last?: Message;
   actor: ApprovalActor;
+  group?: GroupAccess;
   activity?: RunActivity;
 }) {
   const label =
@@ -79,6 +90,8 @@ export function ChatWorkingAvatar({
     <div className="working-line" role="status" data-tool-active={label ? '' : undefined}>
       <Avatar
         key={agent?.id}
+        group={group}
+        userId={actor.userId}
         agent={agent}
         size={32}
         motion={label ? 'working' : 'thinking'}

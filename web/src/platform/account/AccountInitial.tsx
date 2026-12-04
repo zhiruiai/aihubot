@@ -1,5 +1,5 @@
 import { PersonInitial } from '../../components/PersonInitial';
 
-export function AccountInitial({ name }: { name?: string }) {
-  return <PersonInitial name={name} className="account-initial" />;
+export function AccountInitial(props: { name?: string; userId?: string; avatarVersion?: string }) {
+  return <PersonInitial {...props} className="account-initial" />;
 }

@@ -19,9 +19,10 @@ pub(super) async fn check_owner(app: &Fixture, conversation_id: &Value, expected
         let names = if expected {
             json!(["owner@example.test", "member@example.test"])
         } else {
-            json!([])
+            json!(["owner@example.test"])
         };
         assert_eq!(chat["avatarPeople"], names, "{chat}");
+        assert_eq!(chat["avatarMembers"][0]["id"], app.owner);
     }
 }
 

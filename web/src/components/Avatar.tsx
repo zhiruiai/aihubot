@@ -5,9 +5,11 @@ import { isSharedBot } from '../../../shared/shared-bots';
 import { sharedAvatarPath } from '../sharedBots';
 import { useAccount } from '../AccountContext';
 import { avatarImageUrl } from '../avatarImages';
+import { groupApiPath, type GroupAccess } from '../groupCollaboration';
 import { currentWorkspaceId } from '../workspace-scope';
 import './AvatarPicker.css';
 import { useAvatarAppearance } from '../avatarAppearance';
+import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
 import { AvatarArtwork } from './AvatarArtwork';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
@@ -28,34 +30,48 @@ export function Avatar({
   agent,
   size = 38,
   className = '',
-  groupMark = false,
   motion,
   awaitingCompletion = false,
   sustain = false,
   userId,
+  group,
+  still = false,
 }: {
   agent?: Partial<BotAgent>;
   size?: number;
   className?: string;
-  groupMark?: boolean;
   motion?: AvatarMotion;
   awaitingCompletion?: boolean;
   sustain?: boolean;
   userId?: string;
+  group?: GroupAccess;
+  still?: boolean;
 }) {
   const account = useAccount();
   const appearance = useAvatarAppearance();
   const avatarMaterial = agent?.avatarMaterial ?? appearance.avatarMaterial;
   const avatarBodyColor = agent?.avatarBodyColor ?? undefined;
   const avatarEyeColor = agent?.avatarEyeColor ?? appearance.avatarEyeColor;
-  const avatarTheme = groupMark ? 'colorful' : appearance.avatarTheme;
-  const customAvatarTheme =
-    !groupMark && appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
-  const character = ['classic', 'colorful'].includes(customAvatarTheme?.motif ?? avatarTheme);
-  const actor = userId || account?.session.user?.id;
-  const sharedPath = isSharedBot(agent)
-    ? sharedAvatarPath(agent?.sharedBot?.avatarPath)
+  const avatarTheme = appearance.avatarTheme;
+  const customAvatarTheme = appearance.useCustomAvatarTheme
+    ? appearance.customAvatarTheme
     : undefined;
+  const character = !isOriginalAvatarTheme(customAvatarTheme?.motif ?? avatarTheme);
+  const actor = userId || account?.session.user?.id;
+  const room =
+    group ??
+    (agent?.groupMemberBot && account?.workspace.id
+      ? { workspaceId: account.workspace.id, conversationId: agent.groupMemberBot }
+      : undefined);
+  const revision = agent?.avatarRevision ?? agent?.avatarImageId;
+  const groupImage =
+    room &&
+    agent?.id &&
+    (agent.hasAvatarImage || agent.avatarImageId || agent.sharedBot?.avatarPath)
+      ? `/api${groupApiPath(room)}/bot-avatars/${encodeURIComponent(agent.id)}${revision ? '?v=' + encodeURIComponent(revision) : ''}`
+      : undefined;
+  const sharedPath =
+    groupImage ?? (isSharedBot(agent) ? sharedAvatarPath(agent?.sharedBot?.avatarPath) : undefined);
   const sharedKey = `${actor || ''}:${sharedPath || ''}`;
   const latest = useRef(sharedKey);
   latest.current = sharedKey;
@@ -80,7 +96,8 @@ export function Avatar({
         if (
           !active ||
           latest.current !== sharedKey ||
-          (typeof window === 'undefined' ? '' : window.location.pathname) !== pathname
+          (!groupImage &&
+            (typeof window === 'undefined' ? '' : window.location.pathname) !== pathname)
         )
           return;
         objectUrl = URL.createObjectURL(blob);
@@ -92,12 +109,13 @@ export function Avatar({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [sharedPath, actor]);
-  const url = isSharedBot(agent)
-    ? sharedImage?.key === sharedKey
-      ? sharedImage.url
-      : undefined
-    : avatarImageUrl(agent?.avatarImageId, account?.workspace.id || currentWorkspaceId());
+  }, [sharedPath, groupImage, actor]);
+  const url =
+    room || isSharedBot(agent)
+      ? sharedImage?.key === sharedKey
+        ? sharedImage.url
+        : undefined
+      : avatarImageUrl(agent?.avatarImageId, account?.workspace.id || currentWorkspaceId());
   const [failed, setFailed] = useState<string>();
   const image = url && failed !== url;
   const shape = agent?.avatar || 'orb';
@@ -133,13 +151,19 @@ export function Avatar({
     : continuing;
   const element = useRef<HTMLSpanElement>(null);
   // Keep the eye layer mounted during the gap before a streamed result is finalized.
-  const expression = terminalMotion(motion) ? motion : effect;
+  const previewing = effect === 'preview' && character;
+  const expression = previewing ? 'working' : terminalMotion(motion) ? motion : effect;
   const sustained = sustain && runningMotion(expression);
   const faceMotion: AvatarFaceMotion | undefined =
-    !uploaded && (sustain || expression || character) && expression !== 'preview'
+    !still && !uploaded && (sustain || expression || character) && expression !== 'preview'
       ? {
           state: expression ?? 'idle',
-          sustain: sustained || (character && sustain && (!expression || expression === 'idle')),
+          preview: previewing,
+          ribbonStyle: appearance.avatarRibbonStyle,
+          sustain:
+            previewing ||
+            sustained ||
+            (character && sustain && (!expression || expression === 'idle')),
           animate: !terminalMotion(motion) || followsActiveTask || completion !== 'none',
           blinkWhenIdle: character && (!expression || expression === 'idle'),
         }
@@ -177,7 +201,7 @@ export function Avatar({
       data-avatar-motion={effect}
       data-avatar-sustained={sustained ? '' : undefined}
       onAnimationEnd={terminalMotion(effect) ? () => setCompletion('settled') : undefined}
-      style={{ width: size, height: size }}
+      style={still ? { width: '100%', height: '100%' } : { width: size, height: size }}
       aria-hidden="true"
     >
       {image ? (

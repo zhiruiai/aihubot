@@ -2,8 +2,6 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Message } from '../../../../shared/types';
 import { fileBase64 } from '../../api';
-import { conversationAvatarActivity } from '../../avatarActivity';
-import { GroupAvatar } from '../../components/Avatar';
 import { ConversationDetailsPane, ConversationHeader } from '../../components/ConversationHeader';
 import { ConversationTypeAvatar } from '../../components/ConversationTypeAvatar';
 import { GroupPeopleDialog } from '../../components/GroupPeopleDialog';
@@ -18,6 +16,7 @@ import {
   type SharedGroup,
 } from '../../groupCollaboration';
 import { uiText } from '../../i18n';
+import { sidebarMessagePreview } from '../../sidebarRoster';
 import { websiteProjectFor, websiteProjectHistory } from '../../websiteProjects';
 import { WorkspaceWebsite } from '../../workspace/WorkspaceWebsite';
 import { platformApi, PlatformApiError } from '../platformApi';
@@ -30,6 +29,7 @@ import '../SharedGroupPage.css';
 export type RoomLayout = {
   address: string;
   updatedAt?: string;
+  preview?: string;
   working: boolean;
   previewing: boolean;
   unavailable: boolean;
@@ -132,15 +132,6 @@ export function SharedGroupRoom({
 
   const active = snapshot?.messages.find((message) => message.id === opened);
   const botWorking = !!snapshot?.runningRequests?.length;
-  const botActivity =
-    snapshot && botWorking
-      ? conversationAvatarActivity(
-          snapshot.messages,
-          true,
-          { userId, isOwner: snapshot.canManage },
-          snapshot.runningRequests,
-        )
-      : undefined;
   const project = active && websiteProjectFor(active);
   const address = groupPath(group);
   const humanCallActive = useHumanVoiceCallActive();
@@ -151,11 +142,12 @@ export function SharedGroupRoom({
     deliveryTarget: () => ({ current, upload: (recording) => post('/files', recording) }),
   });
   const updatedAt = snapshot?.conversation.updatedAt;
+  const preview = snapshot && sidebarMessagePreview(snapshot.messages);
   const previewing = !!project;
   const unavailable = !snapshot && !!error;
   useLayoutEffect(() => {
-    onRoomLayout({ address, updatedAt, working: botWorking, previewing, unavailable });
-  }, [address, botWorking, onRoomLayout, previewing, unavailable, updatedAt]);
+    onRoomLayout({ address, updatedAt, preview, working: botWorking, previewing, unavailable });
+  }, [address, botWorking, onRoomLayout, preview, previewing, unavailable, updatedAt]);
   const direct = snapshot?.conversation.isHumanDirect;
   const kind =
     snapshot &&
@@ -175,40 +167,23 @@ export function SharedGroupRoom({
           },
         ));
   const memberAction = snapshot && !direct ? () => setPeople(true) : undefined;
-  function avatar(size: number, animate = false) {
-    if (!snapshot || !kind) return;
-    const coverBotActive =
-      animate && (!botActivity?.agentId || botActivity.agentId === snapshot.agents[0]?.id);
-    return (
-      <span className="conversation-identity-avatar">
-        {kind === 'human-group' || kind === 'direct' ? (
-          <ConversationTypeAvatar
-            kind={kind}
-            title={snapshot.conversation.title}
-            visualId={snapshot.conversation.id}
-            avatarPeople={snapshot.members.map((member) => member.name)}
-            avatarBot={snapshot.agents[0]}
-            motion={coverBotActive ? botActivity?.motion : undefined}
-            sustain={coverBotActive && botWorking}
-          />
-        ) : snapshot.agents.length ? (
-          <GroupAvatar
-            agents={snapshot.agents}
-            size={size}
-            motion={animate ? botActivity?.motion : undefined}
-            activeAgentId={botActivity?.agentId}
-            sustain={animate && botWorking}
-          />
-        ) : (
-          <ConversationTypeAvatar
-            kind={kind}
-            title={snapshot.conversation.title}
-            visualId={snapshot.conversation.id}
-          />
-        )}
-      </span>
-    );
-  }
+  const avatar = snapshot && kind && (
+    <span className="conversation-identity-avatar">
+      <ConversationTypeAvatar
+        kind={kind}
+        title={snapshot.conversation.title}
+        visualId={snapshot.conversation.id}
+        workspaceId={group.workspaceId}
+        viewerId={userId}
+        avatarMembers={snapshot.members.map(({ userId: id, name, avatarVersion }) => ({
+          id,
+          name,
+          avatarVersion,
+        }))}
+        avatarBots={snapshot.agents}
+      />
+    </span>
+  );
   function locate(id: string) {
     if (window.innerWidth <= 760) setDetails(false);
     requestAnimationFrame(() => {
@@ -231,7 +206,7 @@ export function SharedGroupRoom({
       <section className="chat-panel shared-group-chat" aria-label={snapshot?.conversation.title}>
         <ConversationHeader
           title={snapshot?.conversation.title}
-          avatar={avatar(36, true)}
+          avatar={avatar}
           subtitle={
             botWorking
               ? uiText('collaboration:sidebarBotWorking')
@@ -293,6 +268,7 @@ export function SharedGroupRoom({
               </p>
             )}
             <SharedGroupComposer
+              group={group}
               agents={snapshot.agents}
               members={snapshot.members}
               userId={userId}
@@ -358,7 +334,7 @@ export function SharedGroupRoom({
             group={group}
             snapshot={snapshot}
             userId={userId}
-            avatar={avatar(46)}
+            avatar={avatar}
             subtitle={subtitle}
             onClose={() => setDetails(false)}
             onOpenPeople={memberAction}

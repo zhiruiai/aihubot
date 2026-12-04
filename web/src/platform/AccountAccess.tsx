@@ -48,7 +48,11 @@ export function WorkspaceChooser({
   return (
     <section className="account-workspace-chooser" aria-label={uiText('account:text_135488633bd6')}>
       <div className="account-person">
-        <AccountInitial name={session.user?.name} />
+        <AccountInitial
+          name={session.user?.name}
+          userId={session.user?.id}
+          avatarVersion={session.user?.avatarVersion}
+        />
         <div>
           <strong>
             {session.user?.localOnly ? uiText('account:localWorkspace') : session.user?.name}
@@ -259,7 +263,11 @@ export function AccountMenu({
         disabled={navigationDisabled}
         onClick={() => setOpen((value) => !value)}
       >
-        <AccountInitial name={session.user?.name} />
+        <AccountInitial
+          name={session.user?.name}
+          userId={session.user?.id}
+          avatarVersion={session.user?.avatarVersion}
+        />
         <span>
           <strong>
             {session.user?.localOnly

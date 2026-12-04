@@ -7,6 +7,8 @@ export type AvatarFaceMotion = {
   sustain: boolean;
   animate?: boolean;
   blinkWhenIdle?: boolean;
+  preview?: boolean;
+  ribbonStyle?: 'open-avatar' | 'openmausbot';
 };
 type EyePose = Omit<(typeof face.poses)['idle'], 'duration'>;
 

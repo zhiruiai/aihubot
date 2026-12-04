@@ -22,7 +22,11 @@ export function SettingsAccountCard({
     >
       <h3>{uiText('workspace:settingsAccount')}</h3>
       <div className="settings-account-card workspace-settings-card">
-        {user ? <AccountInitial name={user.name} /> : <UserRound size={28} aria-hidden="true" />}
+        {user ? (
+          <AccountInitial name={user.name} userId={user.id} avatarVersion={user.avatarVersion} />
+        ) : (
+          <UserRound size={28} aria-hidden="true" />
+        )}
         <div className="settings-account-copy">
           <strong>{user?.name || uiText('workspace:settingsLocalAccount')}</strong>
           <span>{user?.email || uiText('workspace:settingsLocalAccountHint')}</span>

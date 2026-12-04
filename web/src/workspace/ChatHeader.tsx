@@ -106,7 +106,7 @@ export function ChatHeader({
     { isOwner: canManage, userId: currentUserId },
     data.runningRequests,
   );
-  const coverBotActive = !activity.agentId || activity.agentId === members[0]?.id;
+
   const avatarMotion = online ? activity.motion : undefined;
   const kind =
     conversation &&
@@ -163,15 +163,16 @@ export function ChatHeader({
           working={working && online}
           avatar={
             <span className="conversation-identity-avatar">
-              {kind === 'direct' || kind === 'human-group' ? (
+              {kind === 'direct' ||
+              kind === 'human-group' ||
+              (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
                 <ConversationTypeAvatar
                   kind={kind}
                   title={conversation.title}
                   visualId={conversation.id}
                   avatarPeople={conversation.avatarPeople}
-                  avatarBot={members[0]}
-                  motion={coverBotActive ? avatarMotion : undefined}
-                  sustain={online && working && coverBotActive}
+                  avatarMembers={conversation.avatarMembers}
+                  avatarBots={members}
                 />
               ) : !conversation.isGroup ? (
                 <Avatar

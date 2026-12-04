@@ -140,15 +140,30 @@ pub(crate) async fn device_workspace(
             .bind(&store.workspace_id).bind(user_id).fetch_one(&state.pool).await?;
         return Ok(host_owner.then_some(personal.id));
     }
+    Ok(
+        bound_source(state, store, cid, agent_id, user_id, &personal)
+            .await?
+            .map(|_| personal.id),
+    )
+}
+
+async fn bound_source(
+    state: &State,
+    store: &WorkspaceStore,
+    cid: &str,
+    id: &str,
+    owner: &str,
+    personal: &Personal,
+) -> Result<Option<(Arc<WorkspaceStore>, Value)>> {
     let binding = sqlx::query_as::<_, Binding>(
         "SELECT * FROM group_member_bots WHERE conversation_id=? AND agent_id=?",
     )
     .bind(cid)
-    .bind(agent_id)
+    .bind(id)
     .fetch_optional(&store.pool)
     .await?;
     let Some(binding) = binding.filter(|b| {
-        b.owner_id == user_id
+        b.owner_id == owner
             && b.joined_at == personal.joined_at
             && b.source_workspace == personal.id
     }) else {
@@ -161,30 +176,45 @@ pub(crate) async fn device_workspace(
     Ok(source
         .get(Table::Agents, &binding.source_agent)
         .await?
-        .filter(|a| owned_in_personal(a, user_id))
-        .map(|_| personal.id))
+        .filter(|a| owned_in_personal(a, owner))
+        .map(|bot| (source, bot)))
 }
 
-// A member may talk to another person's Bot in its group. Only its owning
-// participant can route private device operations through device_workspace.
+// A member may see a fellow participant's published Bot avatar and talk to
+// the Bot in its group. Device routing still requires the acting owner.
+pub(crate) async fn active_source(
+    state: &State,
+    store: &WorkspaceStore,
+    cid: &str,
+    agent: &Value,
+) -> Result<(Arc<WorkspaceStore>, Value)> {
+    let denied =
+        || ApiError::new(403, "这位群成员的 Bot 已不可用。").with_code("GROUP_BOT_UNAVAILABLE");
+    let owner = agent["ownerUserId"].as_str().ok_or_else(denied)?;
+    let id = agent["id"].as_str().ok_or_else(denied)?;
+    if agent["groupMemberBot"] != cid
+        || !store
+            .get(Table::Conversations, cid)
+            .await?
+            .is_some_and(|c| c["isGroup"] == true && c["isHumanDirect"] != true && contains(&c, id))
+    {
+        return Err(denied());
+    }
+    let personal = personal(state, &store.workspace_id, cid, owner)
+        .await?
+        .ok_or_else(denied)?;
+    bound_source(state, store, cid, id, owner, &personal)
+        .await?
+        .ok_or_else(denied)
+}
+
 pub(crate) async fn require_active(
     state: &State,
     store: &WorkspaceStore,
     cid: &str,
     agent: &Value,
 ) -> Result<()> {
-    let owner = agent["ownerUserId"].as_str().ok_or_else(unavailable)?;
-    let id = agent["id"].as_str().ok_or_else(unavailable)?;
-    if agent["groupMemberBot"] != cid
-        || device_workspace(state, store, cid, id, owner)
-            .await?
-            .is_none()
-    {
-        return Err(
-            ApiError::new(403, "这位群成员的 Bot 已不可用。").with_code("GROUP_BOT_UNAVAILABLE")
-        );
-    }
-    Ok(())
+    active_source(state, store, cid, agent).await.map(|_| ())
 }
 
 pub(super) async fn remove_person(store: &WorkspaceStore, cid: &str, user: &str) -> Result<()> {
@@ -360,4 +390,90 @@ async fn add(
         },
         Json(json!({"agentId":id,"added":true})),
     ))
+}
+
+pub(super) async fn projected_agents(
+    state: &State,
+    store: &WorkspaceStore,
+    cid: &str,
+    agent_ids: &Value,
+    members: &Value,
+    viewer: &str,
+) -> Result<Vec<Value>> {
+    let legacy_owner: Option<(String, String)> = sqlx::query_as(
+        "SELECT u.id,u.name FROM memberships m JOIN users u ON u.id=m.user_id
+         WHERE m.workspace_id=? AND m.role='owner' AND u.status='active'",
+    )
+    .bind(&store.workspace_id)
+    .fetch_optional(&state.pool)
+    .await?;
+    let mut agents = Vec::new();
+    for id in agent_ids
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if let Some(bot) = store.get(Table::Agents, id).await? {
+            let mut projected = fields(
+                &bot,
+                &[
+                    "id",
+                    "name",
+                    "role",
+                    "description",
+                    "avatar",
+                    "avatarMaterial",
+                    "avatarBodyColor",
+                    "avatarEyeColor",
+                    "color",
+                    "status",
+                ],
+            );
+            let recorded = bot["ownerUserId"].as_str();
+            if bot.get("groupMemberBot").is_some() {
+                let Some(member) = members.as_array().and_then(|items| {
+                    items
+                        .iter()
+                        .find(|person| person["userId"].as_str() == recorded)
+                }) else {
+                    continue;
+                };
+                let (source, source_bot) = match active_source(state, store, cid, &bot).await {
+                    Ok(source) => source,
+                    Err(error) if error.code == "GROUP_BOT_UNAVAILABLE" => continue,
+                    Err(error) => return Err(error),
+                };
+                profiles::refresh_room_appearance(&source_bot, &mut projected);
+                if let Some(image) =
+                    crate::workspace::avatars::published_id(&source, &source_bot).await?
+                {
+                    crate::workspace::avatars::project_room_image(&mut projected, cid, id, &image);
+                }
+                projected["ownership"] =
+                    json!({"userId":member["userId"],"name":member["name"],"source":"recorded"});
+                agents.push(projected);
+                continue;
+            }
+            let image = if bot.get("sharedBot").is_some() {
+                crate::workspace::avatars::shared_image_id(state, store, viewer, id).await?
+            } else {
+                crate::workspace::avatars::published_id(store, &bot).await?
+            };
+            if let Some(image) = image {
+                crate::workspace::avatars::project_room_image(&mut projected, cid, id, &image);
+            }
+            if let Some((owner_id, name)) = legacy_owner
+                .as_ref()
+                .filter(|(id, _)| recorded.is_none_or(|owner| owner == id))
+            {
+                projected["ownership"] = json!({
+                    "userId":owner_id,"name":name,
+                    "source":if recorded.is_some() {"recorded"} else {"workspace"}
+                });
+            }
+            agents.push(projected);
+        }
+    }
+    Ok(agents)
 }

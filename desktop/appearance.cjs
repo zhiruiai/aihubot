@@ -12,6 +12,7 @@ const fields = [
   'font',
   'spellCheck',
   'avatarTheme',
+  'avatarRibbonStyle',
   'avatarMaterial',
   'avatarBodyColor',
   'avatarEyeColor',
@@ -53,6 +54,8 @@ function validAppearance(raw) {
       !['bot', 'neutral'].includes(value.accent) ||
       (value.font !== undefined && !['alibaba', 'system', 'serif'].includes(value.font)) ||
       typeof value.spellCheck !== 'boolean' ||
+      (value.avatarRibbonStyle !== undefined &&
+        !['open-avatar', 'openmausbot'].includes(value.avatarRibbonStyle)) ||
       (value.avatarTheme !== undefined && !themeId(value.avatarTheme)) ||
       (value.avatarMaterial !== undefined && !avatarMaterials.has(value.avatarMaterial)) ||
       [value.avatarBodyColor, value.avatarEyeColor].some(

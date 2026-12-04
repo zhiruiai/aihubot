@@ -45,6 +45,67 @@
   height: 44px;
   color: var(--text-muted);
 }
+
+@media (min-width: 761px) {
+  .conversation-sidebar:not([data-sidebar-collapsed='true'])
+    .conversation-row:is(
+      [data-conversation-kind='human-group'],
+      [data-conversation-kind='direct']
+    ) {
+    --conversation-type-size: 40px;
+    gap: 10px;
+    min-height: 58px;
+    padding: 8px;
+  }
+  .conversation-row:is([data-conversation-kind='human-group'], [data-conversation-kind='direct'])
+    .conversation-heading {
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+    line-height: 1.35;
+  }
+  .conversation-row time {
+    font-variant-numeric: tabular-nums;
+  }
+  .conversation-row:has(> .unread-badge) .roster-conversation-detail {
+    padding-inline-end: 24px;
+  }
+}
+
+/* The desktop overflow button occupies the timestamp slot only while it's in use. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .roster-conversation:is([data-conversation-kind='human-group'], [data-conversation-kind='direct'])
+    + .roster-more {
+    top: 3px;
+    right: 4px;
+    width: 30px;
+    height: 27px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .roster-action-host:is(:hover, :focus-within)
+    > .roster-conversation:is(
+      [data-conversation-kind='human-group'],
+      [data-conversation-kind='direct']
+    )
+    + .roster-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .roster-action-host:is(:hover, :focus-within)
+    > .roster-conversation:is(
+      [data-conversation-kind='human-group'],
+      [data-conversation-kind='direct']
+    )
+    time {
+    opacity: 0;
+  }
+}
+@media (min-width: 761px) and (hover: none), (min-width: 761px) and (pointer: coarse) {
+  .conversation-sidebar:not([data-sidebar-collapsed='true']) .conversation-row.roster-conversation {
+    padding-inline-end: 44px;
+  }
+}
 .roster-menu {
   z-index: 1100;
   width: 226px;

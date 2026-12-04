@@ -132,7 +132,11 @@ export function ComposerInput(props: ComposerInputProps) {
                   </>
                 ) : mention.kind === 'personMention' ? (
                   <>
-                    <PersonInitial name={mention.person.name} />
+                    <PersonInitial
+                      name={mention.person.name}
+                      userId={mention.person.userId}
+                      avatarVersion={mention.person.avatarVersion}
+                    />
                     <span>{mention.person.name}</span>
                     <small>{uiText('collaboration:person')}</small>
                   </>

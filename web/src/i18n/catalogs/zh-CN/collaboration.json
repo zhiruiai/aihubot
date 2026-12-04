@@ -83,8 +83,6 @@
   "directMessagePrompt": "发消息给同事",
   "botGroupConversation": "Bot 群聊",
   "humanGroupConversation": "协作群聊",
-  "humanGroupMarker": "协作",
-  "humanDirectMarker": "同事",
   "botConversation": "Bot 会话",
   "conversationLoadFailed": "部分会话暂时无法加载。",
   "sidebarFilterLabel": "会话类型",

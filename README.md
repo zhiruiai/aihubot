@@ -10,7 +10,7 @@ Sales and delivery disagree about when a customer should pay. In Ai-HuBot, they 
 
 ## Work with colleagues and Bots in one group
 
-Start in a personal workspace with one Bot. When colleagues need to take part, invite them to a group on a shared service. Each person joins with their own account. Mention a colleague for a decision or a Bot for the next revision. Group details show who owns each Bot and who is responsible for a follow-up.
+Start in a personal workspace with one Bot. When colleagues need to take part, invite them to a group on a shared service. Each person joins with their own account. Mention a colleague for a decision or a Bot for the next revision. The group picture combines the profile photos and Bot avatars of up to nine members. Group details show who owns each Bot and who is responsible for a follow-up.
 
 ### Review a contract and deliver the Word revision
 
@@ -64,7 +64,11 @@ Recorded in a local desktop build using sample projects and test accounts. For c
 - **Use your own computer in a shared group.** Each colleague chooses a folder in the desktop client and brings their Bot into the group. Sales can ask their Bot to read a quote while delivery checks dates on their own device. The reply identifies whose computer completed the operation. [How device routing works](docs/architecture.md#personal-folders-in-shared-groups)
 - **Choose where it runs.** On a self-hosted service, workspace data and delivered files are stored on the server you operate. The macOS personal workspace preview starts the bundled service on your computer without a separate sign-up. Shared groups use a service that all participants can reach. [Desktop client](docs/desktop-client.md) · [Deployment](server/api/deployment/README.md#install-and-configure)
 - **Choose the model and its access.** Configure your provider and model in workspace settings, and assign a saved profile to a Bot when it needs a different model. Model requests go to your configured provider. Access to connected apps and computers follows the permissions you grant. [Model configuration](docs/bot-models-and-skills.md) · [Computer access](docs/computer.md)
-- **Personalize each Bot.** Choose from 12 avatar materials, preview the finish, and set any body and eye color with the color picker or a hex value. [See the appearance settings](docs/demo/bot-appearance-studio.webp)
+- **Personalize each Bot.** Choose from 12 avatar materials, preview the finish, and set any body and eye color with the color picker or a hex value. In avatar settings, preview community characters with the original Open Bot Avatar ribbons or the multicolor OpenMausBot comets, then choose which plays on this device while a Bot works. [See the appearance settings](docs/demo/bot-appearance-studio.webp)
+
+| Open Bot Avatar · working ribbons | OpenMausBot · multicolor comets |
+| :---: | :---: |
+| <img src="docs/demo/open-bot-avatar-ribbons.webp" width="96" alt="Open Bot Avatar · working ribbons"> | <img src="docs/demo/openmausbot-comets.webp" width="96" alt="OpenMausBot · multicolor comets"> |
 
 ## Develop with a Bot or a team
 

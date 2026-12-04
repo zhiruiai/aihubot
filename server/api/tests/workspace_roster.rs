@@ -161,9 +161,24 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
         .await
         .unwrap();
     let latest = "2100-01-02T10:00:00Z";
+    let mut ids = vec![json!("removed-bot")];
+    let mut covers = Vec::new();
+    for index in 0..10 {
+        let id = format!("cover-{index}");
+        let color = format!("#0000{index:02x}");
+        let cover = json!({"avatar":"leaf","color":color,"avatarMaterial":"glass"});
+        let mut agent = cover.clone();
+        agent["id"] = json!(id);
+        agent["instructions"] = json!("Private instructions that must never appear on the cover");
+        store.put(Table::Agents, &agent).await.unwrap();
+        ids.push(json!(id));
+        if index < 9 {
+            covers.push(cover);
+        }
+    }
     let room = json!({
         "id":"group-for-summary","title":"Newest shared work","updatedAt":latest,
-        "isGroup":true,"agentIds":initial["agentIds"],"unread":1,"pinned":false,
+        "isGroup":true,"agentIds":ids,"unread":1,"pinned":false,
         "teamBrief":{"goal":"Internal details not needed for sidebar"},"demo":true
     });
     let direct = json!({
@@ -191,7 +206,7 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
     let bot = &boot["agents"][0];
     let cover = json!({"avatar":bot["avatar"],"color":bot["color"]});
     let expected = json!({"id":room["id"],"title":room["title"],"updatedAt":latest,"isGroup":true,
-        "hasOtherPeople":false,"avatarPeople":[],"avatarBot":cover});
+        "hasOtherPeople":false,"avatarPeople":[],"avatarMembers":[],"avatarBot":covers[0],"avatarBots":covers});
     let (status, summaries) = f.request("GET", &path, None, true, Some(&f.member)).await;
     assert_eq!(status, 200, "{summaries}");
     assert_eq!(summaries, json!({"conversations":[expected]}));
@@ -201,7 +216,7 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
         owner["conversations"],
         json!([expected,{"id":initial["id"],"title":initial["title"],
             "updatedAt":initial["updatedAt"],"isGroup":false,"hasOtherPeople":false,
-            "avatarPeople":[],"avatarBot":cover}])
+            "avatarPeople":[],"avatarMembers":[],"avatarBot":cover,"avatarBots":[cover]}])
     );
     assert_eq!(
         f.request("GET", &path, None, true, Some(&f.owner)).await.0,

@@ -91,6 +91,7 @@ export default function SharedGroupPage({
             view={sidebarView}
             working={metadata?.working ?? false}
             updatedAt={metadata?.updatedAt}
+            preview={metadata?.preview}
           />
         </div>
         <div className="sidebar-bottom">

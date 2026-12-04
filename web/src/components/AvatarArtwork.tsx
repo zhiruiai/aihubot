@@ -232,6 +232,7 @@ function ResolvedAvatarArtwork({
         displayTheme={selected}
         shape={form}
         color={fill}
+        ribbonColor={base}
         avatarBodyColor={bodyColor}
         avatarMaterial={material}
         avatarEyeColor={eyeColor}

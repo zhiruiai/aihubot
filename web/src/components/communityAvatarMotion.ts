@@ -1,16 +1,23 @@
+import { computePose, type AvatarDefinition } from 'open-bot-avatar';
 import openManifest from '../../../shared/avatar-packs/open-avatar/manifest.json';
 import openExpressions from '../../../shared/avatar-packs/open-avatar/expressions.json';
 import grokManifest from '../../../shared/avatar-packs/grokbot/manifest.json';
 import grokExpressions from '../../../shared/avatar-packs/grokbot/expressions.json';
 import type { CommunityAvatarTheme } from '../avatarThemes';
 import type { AvatarFaceMotion, AvatarFaceState } from './avatarFaceMotion';
+import { characterSeed, grokEntryTurn, projectTurningEye } from './communityAvatarKinetics';
 
 type Point = number[];
 export type EyeRings = Point[][];
 type Shape = {
   body: { path: string; fillRule: string };
+  sourceName: string;
+  nativeEyes?: AvatarDefinition['eyes'];
   eyeTransform: number[];
   eyeScale: number;
+  faceOrigin?: number[];
+  faceRadius?: number;
+  squashOnTurn?: boolean;
   expressions?: Record<string, string>;
 };
 type Pack = {
@@ -48,7 +55,15 @@ const taskStates: Record<AvatarFaceState, string> = {
 export function communityAvatar(theme: CommunityAvatarTheme) {
   const packId = theme.startsWith('open-avatar-') ? 'open-avatar' : 'grokbot';
   const pack = packs[packId];
-  const shape = pack.manifest.shapes[theme.slice(packId.length + 1)];
+  const id = theme.slice(packId.length + 1);
+  const shape = pack.manifest.shapes[id];
+  const definition: AvatarDefinition = {
+    version: 1,
+    id,
+    name: shape.sourceName,
+    body: { path: shape.body.path },
+    eyes: shape.nativeEyes ?? { x: 50, y: 50, spacing: 15, scale: 1 },
+  };
   const expressions = new Map<string, EyeRings>();
   function pose(state: AvatarFaceState, index = 0) {
     const source =
@@ -76,6 +91,8 @@ export function communityAvatar(theme: CommunityAvatarTheme) {
   }
   return {
     packId,
+    definition,
+    seed: characterSeed(id),
     shape,
     eyeColor: pack.manifest.eyeColor,
     pose,
@@ -97,7 +114,7 @@ export function ringPath(ring: Point[]) {
   return `${ring.map(([x, y], index) => `${index ? 'L' : 'M'}${x.toFixed(3)} ${y.toFixed(3)}`).join('')}Z`;
 }
 const mix = (a: EyeRings, b: EyeRings, t: number): EyeRings =>
-  t === 0
+  t === 0 || a === b
     ? a
     : t === 1
       ? b
@@ -105,11 +122,24 @@ const mix = (a: EyeRings, b: EyeRings, t: number): EyeRings =>
           ring.map((p, point) => p.map((value, axis) => value + (b[eye][point][axis] - value) * t)),
         );
 
+export type CommunityFrame = {
+  bodyTransform: string;
+  clipTransform: string;
+  ribbonTime: number | null;
+  hiddenEyes: number;
+};
+const restingFrame: CommunityFrame = {
+  bodyTransform: '',
+  clipTransform: '',
+  ribbonTime: null,
+  hiddenEyes: 0,
+};
+
 /** Native 48-point rings share the product's single visibility-aware animation clock. */
 export function createCommunityMotion(
   avatar: CommunityAvatar,
   initial: AvatarFaceMotion,
-  paint: (rings: EyeRings) => void,
+  paint: (rings: EyeRings, frame: CommunityFrame) => void,
 ) {
   let motion = initial;
   let base = avatar.pose(initial.state),
@@ -124,7 +154,8 @@ export function createCommunityMotion(
       if (
         next.state === motion.state &&
         next.sustain === motion.sustain &&
-        next.blinkWhenIdle === motion.blinkWhenIdle
+        next.blinkWhenIdle === motion.blinkWhenIdle &&
+        next.preview === motion.preview
       )
         return;
       motion = next;
@@ -142,7 +173,7 @@ export function createCommunityMotion(
         transition = avatar.transitionMs;
         elapsed = 0;
         painted = base;
-        paint(painted);
+        paint(painted, restingFrame);
         return false;
       }
       elapsed += dt;
@@ -167,19 +198,78 @@ export function createCommunityMotion(
                 (Math.PI * (blinkTime - blinkSlot + avatar.blinkDuration)) / avatar.blinkDuration,
               )
           : 1;
-      const gaze = sustaining && motion.state !== 'idle' ? Math.sin(elapsed / 650) : 0;
-      // Expression cycling uses base rings so blink/gaze are applied exactly once.
+      const active = sustaining && (motion.state === 'thinking' || motion.state === 'working');
+      const turning =
+        avatar.packId === 'grokbot' && active && motion.state === 'working'
+          ? grokEntryTurn(elapsed)
+          : 0;
+      // 2.45 s falls inside the first sweep for every seed. Starting a picker
+      // here shows the gesture immediately; live tasks keep the native clock.
+      const seconds = elapsed / 1000 + (motion.preview ? 2.45 : 0);
+      const pose =
+        sustaining && (avatar.packId === 'open-avatar' || motion.state === 'working')
+          ? computePose({
+              seed: avatar.seed,
+              time: seconds,
+              stateAge: seconds,
+              state:
+                motion.state === 'attention'
+                  ? 'waiting'
+                  : motion.state === 'error'
+                    ? 'blocked'
+                    : motion.state,
+              reducedMotion: false,
+            })
+          : undefined;
+      const open = avatar.packId === 'open-avatar' ? pose : undefined;
+      const gaze = open
+        ? open.gazeX * Math.min(transition / avatar.transitionMs, 1)
+        : sustaining && motion.state !== 'idle'
+          ? Math.sin(elapsed / 650) * 0.28
+          : 0;
+      const frame: CommunityFrame = {
+        ...restingFrame,
+        ribbonTime: motion.state === 'working' && pose && pose.ribbons > 0.01 ? seconds : null,
+      };
+      if (open) {
+        const amount = transition / avatar.transitionMs;
+        frame.bodyTransform = `translate(0 ${(open.lift * amount).toFixed(3)}) rotate(${(open.roll * amount).toFixed(3)} 50 65) translate(50 80) scale(${(1 + (open.sx - 1) * amount).toFixed(4)} ${(1 + (open.sy - 1) * amount).toFixed(4)}) translate(-50 -80)`;
+      }
+      if (turning && avatar.shape.squashOnTurn) {
+        const scale = Math.max(Math.cos(turning), 0.55);
+        frame.clipTransform = `translate(49.9114 0) scale(${scale.toFixed(4)} 1) translate(-49.9114 0)`;
+      }
+      // A GrokBot turns once on entry. Its eyes and expression remain
+      // readable during each subsequent working ribbon sweep.
       painted =
-        blink === 1 && gaze === 0
+        blink === 1 && gaze === 0 && !turning
           ? base
-          : base.map((ring) => {
-              const centerY = ring.reduce((sum, point) => sum + point[1] / ring.length, 0);
+          : base.map((ring, index) => {
+              let centerX = 0,
+                centerY = 0;
+              for (const [x, y] of ring) {
+                centerX += x;
+                centerY += y;
+              }
+              centerX /= ring.length;
+              centerY /= ring.length;
+              const projection =
+                turning && avatar.shape.faceOrigin && avatar.shape.faceRadius
+                  ? projectTurningEye(
+                      centerX,
+                      avatar.shape.faceOrigin[0],
+                      avatar.shape.faceRadius,
+                      turning,
+                    )
+                  : undefined;
+              if (projection && !projection.visible) frame.hiddenEyes |= 1 << index;
               return ring.map(([x, y]) => [
-                x + gaze * avatar.gazeMax[0] * 0.28,
+                (projection ? projection.centerX + (x - centerX) * projection.scaleX : x) +
+                  gaze * avatar.gazeMax[0],
                 centerY + (y - centerY) * blink,
               ]);
             });
-      paint(painted);
+      paint(painted, frame);
       return sustaining || !!idleBlink || transition < avatar.transitionMs;
     },
   };

@@ -1,4 +1,8 @@
 {
+  "avatarChange": "更换头像",
+  "avatarRemove": "移除头像",
+  "avatarFormat": "请选择不超过 12 MB 的 PNG、JPEG 或 WebP 图片。",
+  "avatarSaved": "头像已更新。",
   "text_00fb2bb1c9d8": " 项技能。聊天不会自动开始。",
   "text_023513878fc0": "移除团队成员",
   "text_02a6b4f28de4": "仅原团队成员可用",

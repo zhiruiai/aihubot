@@ -103,13 +103,16 @@ export function ConversationDetails({
         <ConversationDetailsPane onClose={() => toggleDetails(false)}>
           <div className="detail-identity">
             <span className="conversation-identity-avatar">
-              {kind === 'direct' || kind === 'human-group' ? (
+              {kind === 'direct' ||
+              kind === 'human-group' ||
+              (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
                 <ConversationTypeAvatar
                   kind={kind}
                   title={conversation.title}
                   visualId={conversation.id}
                   avatarPeople={conversation.avatarPeople}
-                  avatarBot={members[0]}
+                  avatarMembers={conversation.avatarMembers}
+                  avatarBots={members}
                 />
               ) : !conversation.isGroup ? (
                 <Avatar agent={lead} size={46} />

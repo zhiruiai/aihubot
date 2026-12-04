@@ -180,7 +180,7 @@ export function ContactDirectoryDialog({
             </div>
             {contacts.length ? (
               <ul className="contact-book-list" role="list">
-                {contacts.map(({ userId: id, name }) => (
+                {contacts.map(({ userId: id, name, avatarVersion }) => (
                   <li key={id}>
                     <div className="contact-book-row">
                       <button
@@ -190,7 +190,7 @@ export function ContactDirectoryDialog({
                         aria-label={uiText('collaboration:direct', { name })}
                         onClick={() => void openContact(id)}
                       >
-                        <PersonInitial name={name} />
+                        <PersonInitial name={name} userId={id} avatarVersion={avatarVersion} />
                         <span className="contact-book-name" dir="auto">
                           {name}
                         </span>

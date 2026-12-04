@@ -182,7 +182,11 @@ export function TeamPageView(model: TeamPageModel) {
                 {data.members.length ? (
                   data.members.map((member) => (
                     <div className="platform-member-row" key={member.userId}>
-                      <AccountInitial name={member.name} />
+                      <AccountInitial
+                        name={member.name}
+                        userId={member.userId}
+                        avatarVersion={member.avatarVersion}
+                      />
                       <div className="platform-member-copy">
                         <strong>
                           {member.name}

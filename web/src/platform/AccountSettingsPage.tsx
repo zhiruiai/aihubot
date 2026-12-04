@@ -6,6 +6,7 @@ import { AppBrandMark } from '../components/AppBrandMark';
 import { AccountShell } from './AccountPages';
 import { platformApi, PlatformApiError } from './platformApi';
 import { passwordProblem, submitPasswordChange, type MutationGate } from './accountActions';
+import { AccountAvatarSettings } from './AccountAvatarSettings';
 import { AccountDevices } from './AccountDevices';
 import './Platform.css';
 import './AccountSettings.css';
@@ -325,6 +326,12 @@ export function AccountSettingsForms({
             }
           }}
         >
+          <AccountAvatarSettings
+            user={user}
+            gate={gate}
+            onProfile={onProfile}
+            onRevalidate={onRevalidate}
+          />
           {!user.localOnly && (
             <label>
               {uiText('account:text_a9eaab0fd837')}

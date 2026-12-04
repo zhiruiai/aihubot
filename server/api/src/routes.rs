@@ -38,6 +38,11 @@ fn product() -> Router<State> {
         .route("/api/account/register", post(accounts::register))
         .route("/api/account/login", post(accounts::login))
         .route("/api/account/logout", post(accounts::logout))
+        .route("/api/account/avatar", patch(crate::account_avatar::update))
+        .route(
+            "/api/account/avatars/{user}/{version}",
+            get(crate::account_avatar::read),
+        )
         .route("/api/account/profile", patch(account_settings::profile))
         .route(
             "/api/account/password",

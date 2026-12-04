@@ -13,7 +13,7 @@ import { quoteText } from '../../components/MessageExtras';
 import { PersonInitial } from '../../components/PersonInitial';
 import type { useVoiceRecording } from '../../components/VoiceRecordingControls';
 import { hasInlineMention } from '../../inlineMentions';
-import type { GroupPerson } from '../../groupCollaboration';
+import type { GroupAccess, GroupPerson } from '../../groupCollaboration';
 import { uiText } from '../../i18n';
 import { mentionToken, replaceCommand, startMention } from '../../workspace/composerCommands';
 import '../../workspace/composerCommands.css';
@@ -32,6 +32,7 @@ export interface SharedGroupSubmission {
 }
 
 export function SharedGroupComposer({
+  group,
   members,
   agents,
   userId,
@@ -43,6 +44,7 @@ export function SharedGroupComposer({
   busy,
   voiceRecording,
 }: {
+  group?: GroupAccess;
   members: GroupPerson[];
   agents: BotAgent[];
   userId: string;
@@ -236,9 +238,13 @@ export function SharedGroupComposer({
                   onClick={() => select(choice)}
                 >
                   {choice.bot ? (
-                    <Avatar agent={choice.bot} size={28} />
+                    <Avatar agent={choice.bot} group={group} userId={userId} size={28} />
                   ) : (
-                    <PersonInitial name={choice.name} />
+                    <PersonInitial
+                      name={choice.name}
+                      userId={choice.person.userId}
+                      avatarVersion={choice.person.avatarVersion}
+                    />
                   )}
                   <span className="shared-group-mention-name">{choice.name}</span>
                   <small>{choice.bot ? 'Bot' : uiText('collaboration:person')}</small>

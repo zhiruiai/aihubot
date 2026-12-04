@@ -117,10 +117,19 @@ pub(crate) async fn issue(
     Ok(state.config.cookie(purpose, &raw))
 }
 pub(crate) async fn account_state(conn: &mut SqliteConnection, user: &User) -> Result<Value> {
+    let mut profile = user.public();
+    if let Some(version) =
+        sqlx::query_scalar::<_, String>("SELECT version FROM user_avatars WHERE user_id=?")
+            .bind(&user.id)
+            .fetch_optional(&mut *conn)
+            .await?
+    {
+        profile["avatarVersion"] = json!(version);
+    }
     let workspaces = sqlx::query_as::<_, Workspace>("SELECT w.*,m.role FROM workspaces w JOIN memberships m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY m.joined_at,w.rowid")
         .bind(&user.id).fetch_all(conn).await?;
     Ok(
-        json!({"authenticated":true,"user":user.public(),"workspaces":workspaces.iter().map(Workspace::public).collect::<Vec<_>>()}),
+        json!({"authenticated":true,"user":profile,"workspaces":workspaces.iter().map(Workspace::public).collect::<Vec<_>>()}),
     )
 }
 pub(crate) fn expected_body(body: &Value, identity: &Identity) -> Result<()> {

@@ -62,7 +62,11 @@ The theme picker includes the complete pinned collections from [Open Bot Avatar]
 
 The source data, unaltered licenses, upstream revision pins, and file hashes are in [shared/avatar-packs](shared/avatar-packs/README.md). Open Bot Avatar's silhouettes and native eye geometry are adapted to the shared task-state renderer; its full volume-based 3D renderer is not bundled. GrokBot's 25 eye expressions and 39 behavior records are retained. Both clients render bundled vectors without requests to a third-party asset service. The MIT license for BambooShift does not replace these component licenses.
 
+The Web and desktop clients also adapt the working-state ribbon geometry from a later MIT-licensed revision of Open Bot Avatar. Ai-HuBot draws two ribbons and layers them behind and in front of the character. [Pinned ribbon source](https://github.com/DominikScholz/open-bot-avatar/blob/e10afe49d46da8ffcc6545f5d6e8ba1de4ea8c5d/packages/core/src/effects.ts)
+
 The original notices are reproduced here so server and desktop distributions retain them:
+
+The selectable OpenMausBot comet effect uses the six seeded three-colour gradients from its public Open Bot Avatar renderer. Ai-HuBot samples each visible ribbon fragment in sRGB. Copyright 2026 Milind Soni and OpenMausBot contributors and Copyright (c) 2026 Dominik Scholz. [Pinned code](https://github.com/milind-soni/OpenMausBot/blob/b73c43d5e4c4f5971b83ddb4cdbe3912c2887cfe/packages/phone-protocol/src/open-bot-avatar/render.ts) · [Notices and licenses](web/public/licenses/openmausbot-avatar.txt)
 
 ### Open Bot Avatar
 

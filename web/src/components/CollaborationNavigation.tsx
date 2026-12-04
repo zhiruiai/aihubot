@@ -145,11 +145,13 @@ export function CollaborationConversationLink({
   group,
   selected,
   working,
+  preview,
   onNavigate,
 }: {
   group: JoinedGroup;
   selected?: boolean;
   working?: boolean;
+  preview?: string;
   onNavigate?: () => void;
 }) {
   return (
@@ -157,6 +159,7 @@ export function CollaborationConversationLink({
       {...joinedLink(group)}
       selected={selected}
       working={working}
+      preview={preview}
       onNavigate={onNavigate}
     />
   );
@@ -165,8 +168,11 @@ export function CollaborationConversationLink({
 function joinedLink(group: JoinedGroup): ConversationLinkProps {
   return {
     href: groupPath(group),
+    workspaceId: group.workspaceId,
+    avatarMembers: group.avatarMembers,
     avatarPeople: group.avatarPeople,
     avatarBot: group.avatarBot,
+    avatarBots: group.avatarBots,
     visualId: group.conversationId,
     title: group.title,
     time: group.updatedAt,
@@ -186,6 +192,7 @@ export function CollaborationConversations({
   homeWorkspaceId,
   working,
   updatedAt,
+  preview,
 }: {
   userId: string;
   query: string;
@@ -194,6 +201,7 @@ export function CollaborationConversations({
   homeWorkspaceId?: string;
   working: boolean;
   updatedAt?: string;
+  preview?: string;
 }) {
   const currentPath = groupPath(selected);
   const groups = useJoinedConversationRows(view === 'bots' ? undefined : userId, query, {
@@ -226,8 +234,11 @@ export function CollaborationConversations({
           ? currentPath
           : `${workspacePath(homeWorkspaceId)}?conversation=${encodeURIComponent(conversation.id)}`,
         visualId: conversation.id,
+        workspaceId: homeWorkspaceId,
+        avatarMembers: conversation.avatarMembers,
         avatarPeople: conversation.avatarPeople,
         avatarBot: conversation.avatarBot,
+        avatarBots: conversation.avatarBots,
         title: conversation.title,
         time: conversation.updatedAt,
         kind: conversationKind(conversation),
@@ -248,8 +259,10 @@ export function CollaborationConversations({
         <ConversationLink
           key={row.href}
           {...row}
+          viewerId={userId}
           selected={row === current}
           working={row === current && working}
+          preview={row === current ? preview : undefined}
         />
       ))}
       {failed && (
@@ -335,30 +348,38 @@ function useNavigationRows<T>(
 
 type ConversationLinkProps = ConversationCover & {
   href: string;
+  viewerId?: string;
+  workspaceId: string;
   visualId: string;
   title: string;
   time?: string;
   kind: ConversationKind;
   selected?: boolean;
   working?: boolean;
+  preview?: string;
   onNavigate?: () => void;
 };
 
 function ConversationLink({
   href,
+  workspaceId,
+  viewerId,
+  avatarMembers,
   visualId,
   avatarPeople,
   avatarBot,
+  avatarBots,
   title,
   time,
   kind,
   selected,
   working,
+  preview,
   onNavigate,
 }: ConversationLinkProps) {
   const label = uiText(conversationKindLabel[kind]);
   const members =
-    kind === 'human-group' && avatarPeople?.length
+    !preview && kind === 'human-group' && avatarPeople?.length
       ? new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(
           avatarPeople.map(personDisplayName),
         )
@@ -379,7 +400,11 @@ function ConversationLink({
           title={title}
           visualId={visualId}
           avatarPeople={avatarPeople}
+          avatarMembers={avatarMembers}
+          workspaceId={workspaceId}
+          viewerId={viewerId}
           avatarBot={avatarBot}
+          avatarBots={avatarBots}
         />
       </span>
       <span className="conversation-copy">
@@ -388,7 +413,7 @@ function ConversationLink({
           {time && <time dateTime={time}>{conversationTime(time)}</time>}
         </span>
         <span className="conversation-preview">
-          {members || label}
+          {preview || members || label}
           {working && (
             <span className="collaboration-working">
               {' '}

@@ -1,3 +1,5 @@
+#[path = "workspace_support/account_avatars.rs"]
+mod account_avatars;
 #[path = "workspace_support/group_cover.rs"]
 mod group_cover;
 #[path = "workspace_support/human_voice.rs"]
@@ -149,6 +151,7 @@ async fn invitation_is_a_group_grant_and_allows_human_mentions_and_private_hando
         cover["avatarPeople"],
         json!(["owner@example.test", "member@example.test"])
     );
+    assert_eq!(cover["avatarBots"], json!([cover["avatarBot"]]));
     assert_eq!(
         cover["avatarBot"],
         json!({"avatar":boot["agents"][0]["avatar"],"color":boot["agents"][0]["color"]})

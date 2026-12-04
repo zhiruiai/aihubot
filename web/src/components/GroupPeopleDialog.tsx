@@ -312,7 +312,11 @@ function GroupPeoplePanel({
                   const saved = savedIds.has(person.userId);
                   return (
                     <li key={person.userId}>
-                      <PersonInitial name={person.name} />
+                      <PersonInitial
+                        name={person.name}
+                        userId={person.userId}
+                        avatarVersion={person.avatarVersion}
+                      />
                       <div className="group-roster-member">
                         <strong title={person.name}>{person.name}</strong>
                         {(self || host) && (

@@ -1,3 +1,4 @@
+mod account_avatar;
 mod account_settings;
 mod accounts;
 pub mod agent;

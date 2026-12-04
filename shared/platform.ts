@@ -6,6 +6,7 @@ export interface PlatformUser {
   id: string;
   email: string;
   localOnly?: boolean;
+  avatarVersion?: string;
   name: string;
   status: AccountStatus;
   createdAt: string;
@@ -34,6 +35,7 @@ export interface AccountDeviceSession {
   current: boolean;
 }
 export interface TeamMember {
+  avatarVersion?: string;
   userId: string;
   name: string;
   email: string;

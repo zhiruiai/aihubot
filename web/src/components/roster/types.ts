@@ -20,6 +20,7 @@ export type ListProps = {
   joinedChatsLoaded?: boolean;
   joinedSelected?: string;
   joinedWorking?: boolean;
+  joinedPreview?: string;
   onOpenJoined?: () => void;
   selected: string;
   now: number;

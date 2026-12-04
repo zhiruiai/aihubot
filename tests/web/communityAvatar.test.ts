@@ -8,9 +8,11 @@ import {
   avatarTheme,
   type CommunityAvatarTheme,
 } from '../../web/src/avatarThemes';
+import { workingRibbonSegments } from '../../web/src/components/communityAvatarRibbons';
 import { AvatarArtwork } from '../../web/src/components/AvatarArtwork';
 import {
   communityAvatar,
+  type CommunityFrame,
   createCommunityMotion,
   ringPath,
 } from '../../web/src/components/communityAvatarMotion';
@@ -122,4 +124,90 @@ test('retargeting during a blink preserves the displayed rings before easing to 
       assert.deepEqual(visible, avatar.pose(state));
     }
   }
+});
+
+test('native work sweeps repeat independently of GrokBot’s one-time face turn', () => {
+  for (const theme of ['grokbot-bean', 'grokbot-blob', 'open-avatar-cat'] as const) {
+    const avatar = communityAvatar(theme);
+    let shown!: CommunityFrame;
+    const motion = createCommunityMotion(
+      avatar,
+      { state: 'working', sustain: true },
+      (_rings, frame) => {
+        shown = frame;
+      },
+    );
+    motion.frame(600, false);
+    if (avatar.packId === 'grokbot') {
+      assert.equal(shown.hiddenEyes, 3, 'both eyes have moved behind the silhouette');
+      assert.equal(shown.clipTransform.includes('0.5500'), theme === 'grokbot-bean');
+    } else {
+      assert.match(shown.bodyTransform, /rotate\(/);
+      assert.equal(shown.hiddenEyes, 0);
+    }
+    assert.equal(shown.ribbonTime, null, 'the first work sweep starts at 1.2–2.4 seconds');
+    motion.frame(1850, false);
+    assert.equal(shown.hiddenEyes, 0);
+    assert.equal(shown.clipTransform, '');
+    assert.equal(shown.ribbonTime, 2.45);
+    motion.frame(2500, false);
+    assert.equal(shown.ribbonTime, null, 'rest between sweeps');
+    let repeated = false;
+    for (let t = 0; t < 7000; t += 80) {
+      motion.frame(80, false);
+      assert.equal(shown.hiddenEyes, 0, 'the head turn does not repeat');
+      repeated ||= shown.ribbonTime !== null;
+    }
+    assert.equal(repeated, true);
+    motion.frame(0, true);
+    assert.equal(shown.ribbonTime, null);
+    assert.equal(shown.bodyTransform, '');
+    motion.set({ state: 'done', sustain: false });
+    motion.frame(500, false);
+    assert.equal(shown.ribbonTime, null);
+  }
+});
+
+test('two native source lanes retain their own geometry, layer and color ramps', () => {
+  for (const pack of COMMUNITY_AVATAR_PACKS) {
+    for (const theme of pack.themes) {
+      const { definition } = communityAvatar(theme.id as CommunityAvatarTheme);
+      let sawBothLayers = false,
+        sawBothLanes = false;
+      for (let tick = 0; tick < 12; tick++) {
+        const segments = workingRibbonSegments(definition, 2.4 + tick * 0.05, '#348bc9');
+        sawBothLanes ||= new Set(segments.map((s) => s.lane)).size === 2;
+        sawBothLayers ||= new Set(segments.map((s) => s.shape.front)).size === 2;
+        for (const { lane, shape } of segments) {
+          assert(lane === 0 || lane === 1);
+          assert(shape.d.startsWith('M') && !shape.d.includes('NaN'));
+          assert.equal(shape.gradient.stops.length, 3);
+        }
+      }
+      assert(sawBothLanes && sawBothLayers, theme.id);
+    }
+  }
+});
+
+test('the OpenMausBot palette keeps the same native working gesture and continuous tail colors', () => {
+  const avatar = communityAvatar('open-avatar-cat');
+  const native = workingRibbonSegments(avatar.definition, 2.45, '#1487ed');
+  const comets = workingRibbonSegments(
+    avatar.definition,
+    2.45,
+    '#1487ed',
+    'openmausbot',
+    avatar.seed,
+  );
+  assert.deepEqual(
+    comets.map(({ shape, lane }) => [shape.d, shape.front, lane]),
+    native.map(({ shape, lane }) => [shape.d, shape.front, lane]),
+  );
+  assert.notDeepEqual(
+    comets.map((s) => s.stops),
+    native.map((s) => s.stops),
+  );
+  for (let i = 1; i < comets.length; i++)
+    if (comets[i].lane === comets[i - 1].lane)
+      assert.equal(comets[i - 1].stops[2], comets[i].stops[0]);
 });

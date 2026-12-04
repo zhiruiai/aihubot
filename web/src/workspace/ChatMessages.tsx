@@ -114,8 +114,8 @@ export function ChatMessages(props: ChatMessagesProps) {
     () => chatTimeline(messages, timelineWorking),
     [messages, timelineWorking],
   );
-  const memberNames = useMemo(
-    () => new Map(people?.map((person) => [person.userId, person.name])),
+  const membersById = useMemo(
+    () => new Map(people?.map((person) => [person.userId, person])),
     [people],
   );
   const peopleChat =
@@ -233,7 +233,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                 ) : null;
                 const teammate =
                   m.role === 'user' && !ownMessage(m)
-                    ? (m.userId && memberNames.get(m.userId)) || userName(m)
+                    ? (m.userId && membersById.get(m.userId)?.name) || userName(m)
                     : undefined;
                 const active = timelineWorking && activeAvatars.has(m.id);
                 const highlight = highlightedMessage === m.id ? 'message-highlighted' : '';
@@ -337,6 +337,9 @@ export function ChatMessages(props: ChatMessagesProps) {
                             : groupedWithNext
                         }
                         teammate={teammate}
+                        avatarVersion={
+                          m.userId ? membersById.get(m.userId)?.avatarVersion : undefined
+                        }
                       />
                       <div
                         className="message-content"
@@ -372,7 +375,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                               showBot={peopleChat && !!liveAgent}
                               ownerName={
                                 liveAgent?.ownerUserId
-                                  ? memberNames.get(liveAgent.ownerUserId)
+                                  ? membersById.get(liveAgent.ownerUserId)?.name
                                   : undefined
                               }
                               removed={!!m.agentId && !!archivedAuthor}

@@ -83,8 +83,6 @@
   "directMessagePrompt": "Message your coworker",
   "botGroupConversation": "Bot group",
   "humanGroupConversation": "Collaboration group",
-  "humanGroupMarker": "Team",
-  "humanDirectMarker": "Coworker",
   "botConversation": "Bot chat",
   "conversationLoadFailed": "Some conversations couldn't load.",
   "sidebarFilterLabel": "Conversation type",

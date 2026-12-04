@@ -72,9 +72,32 @@ pub async fn team(
     let mut tx = state.pool.begin().await?;
     let identity = sessions::require(&mut tx, &state, &headers, "account").await?;
     let workspace = membership(&mut tx, &identity.user.id, &id, false, true).await?;
-    let rows = sqlx::query("SELECT u.id,u.email,u.name,u.status,m.role,m.joined_at FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined_at")
-        .bind(&id).fetch_all(&mut *tx).await?;
-    let members: Vec<Value> = rows.iter().map(|r| json!({"userId":r.get::<String,_>("id"),"email":r.get::<String,_>("email"),"name":r.get::<String,_>("name"),"status":r.get::<String,_>("status"),"role":r.get::<String,_>("role"),"joinedAt":iso(r.get("joined_at"))})).collect();
+    let rows = sqlx::query(
+        "SELECT u.id,u.email,u.name,u.status,m.role,m.joined_at,a.version AS avatar_version
+         FROM memberships m JOIN users u ON u.id=m.user_id
+         LEFT JOIN user_avatars a ON a.user_id=u.id
+         WHERE m.workspace_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined_at",
+    )
+    .bind(&id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let members: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            let mut member = json!({
+                "userId": r.get::<String,_>("id"),
+                "email": r.get::<String,_>("email"),
+                "name": r.get::<String,_>("name"),
+                "status": r.get::<String,_>("status"),
+                "role": r.get::<String,_>("role"),
+                "joinedAt": iso(r.get("joined_at"))
+            });
+            if let Some(version) = r.get::<Option<String>, _>("avatar_version") {
+                member["avatarVersion"] = json!(version);
+            }
+            member
+        })
+        .collect();
     let mut invitations = Vec::new();
     if workspace.role == "owner" {
         for r in sqlx::query("SELECT id,created_at,expires_at,used_at,revoked_at FROM invitations WHERE workspace_id=? ORDER BY created_at DESC LIMIT 100").bind(&id).fetch_all(&mut *tx).await? {

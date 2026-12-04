@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GroupAccess } from './groupCollaboration';
 import { platformApi } from './platform/platformApi';
 
-type Contact = { userId: string; name: string };
+type Contact = { userId: string; name: string; avatarVersion?: string };
 type Directory = { enabled: boolean; contacts: Contact[] };
 type State = { userId: string; directory?: Directory; failure?: 'read' | 'update' };
 const directoryPath = '/account/contacts';

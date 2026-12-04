@@ -9,6 +9,7 @@ import { platformApi } from './platform/platformApi';
 import type { VoiceFile } from './voiceMemo';
 
 export interface GroupPerson {
+  avatarVersion?: string;
   userId: string;
   name: string;
   role: string;

@@ -1,5 +1,8 @@
 import type zh from '../zh-CN/settings';
 export default {
+  avatarMotionStyle: 'Working animation',
+  avatarOpenMotion: 'Open Bot Avatar · Ribbons',
+  avatarMausMotion: 'OpenMausBot · Comets',
   mediaModels: 'Image and video generation',
   generateImage: 'Image model',
   generateVideo: 'Video model',

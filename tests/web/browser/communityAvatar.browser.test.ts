@@ -82,6 +82,16 @@ test(
         await page.getByRole('link', { name: 'License', exact: true }).getAttribute('href'),
         `/licenses/${pack.id}.html`,
       );
+      const choices = page.locator('.avatar-theme-catalog-grid');
+      const demo = choices.locator('button:has([data-avatar-expression="working"])');
+      const hovered = pack.themes[1].id;
+      const focused = pack.themes[2].id;
+      await choices.locator(`[data-theme-choice="${hovered}"]`).hover();
+      assert.equal(await demo.count(), 1);
+      assert.equal(await demo.getAttribute('data-theme-choice'), hovered);
+      await choices.locator(`[data-theme-choice="${focused}"]`).focus();
+      assert.equal(await demo.getAttribute('data-theme-choice'), focused);
+      assert.equal(await choices.locator('button[aria-pressed="true"]').count(), 0);
       for (const theme of [pack.themes[0], pack.themes.at(-1)!]) {
         await choose(theme.id);
         assert.equal(
@@ -112,6 +122,66 @@ test(
     assert.deepEqual(await eyes(), still);
     assert.equal(await page.locator('#historical [data-avatar-motion]').count(), 0);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const theme of ['open-avatar-cat', 'grokbot-bean']) {
+      await choose(theme);
+      const choice = page.locator(`[data-theme-choice="${theme}"]`);
+      const activeCard = page.locator('[data-theme-choice]:has([data-avatar-orbit])');
+      assert.equal(await activeCard.count(), 1);
+      assert.equal(await activeCard.getAttribute('data-theme-choice'), theme);
+      const selector = `[data-theme-choice="${theme}"] svg`;
+      const painted = await page.waitForFunction((selector) => {
+        const svg = document.querySelector(selector);
+        if (!svg) return false;
+        const back = svg.querySelector('[data-avatar-orbit="back"]');
+        const front = svg.querySelector('[data-avatar-orbit="front"]');
+        const eye = svg.querySelector('[data-avatar-eye]');
+        if (!back || !front || !eye) return false;
+        if (!(back.compareDocumentPosition(eye) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+        if (!(eye.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+        const paths = [...svg.querySelectorAll<SVGPathElement>('[data-avatar-orbit-trail]')];
+        const present = paths.filter((path) => path.getAttribute('d') && path.getTotalLength() > 0);
+        if (new Set(present.map((path) => path.dataset.avatarOrbitTrail)).size !== 2) return false;
+        if (!present.some((p) => back.contains(p)) || !present.some((p) => front.contains(p)))
+          return false;
+        return paths.map((path) => path.getAttribute('d') || '').join('|');
+      }, selector);
+      const geometry = await painted.jsonValue();
+      await page.waitForFunction(
+        ({ selector, geometry }) => {
+          const paths = [...document.querySelectorAll(`${selector} [data-avatar-orbit-trail]`)];
+          return (
+            paths.some((p) => p.getAttribute('d')) &&
+            paths.map((p) => p.getAttribute('d') || '').join('|') !== geometry
+          );
+        },
+        { selector, geometry },
+      );
+      const other = page.locator(`[data-theme-choice]:not([data-theme-choice="${theme}"])`).first();
+      await other.hover();
+      assert.equal(
+        await activeCard.getAttribute('data-theme-choice'),
+        await other.getAttribute('data-theme-choice'),
+      );
+      await other.focus();
+      await choice.focus();
+      assert.equal(await activeCard.getAttribute('data-theme-choice'), theme);
+    }
+    const motionStyle = page.getByRole('radio', { name: 'OpenMausBot · Comets' });
+    await motionStyle.check();
+    await page.reload();
+    assert.equal(await motionStyle.isChecked(), true);
+    const livePreview = page.locator('.avatar-finish-preview svg[data-avatar-ribbon-style]');
+    assert.equal(await livePreview.getAttribute('data-avatar-ribbon-style'), 'openmausbot');
+    await state('working');
+    assert.equal(
+      await page
+        .locator('#selected-avatar svg[data-avatar-ribbon-style]')
+        .getAttribute('data-avatar-ribbon-style'),
+      'openmausbot',
+    );
+    await page.getByRole('radio', { name: 'Open Bot Avatar · Ribbons' }).check();
+    assert.equal(await livePreview.getAttribute('data-avatar-ribbon-style'), 'open-avatar');
+    await choose('grokbot-blob');
     await state('working');
     await page.waitForTimeout(170);
     const working = await eyes();
@@ -156,8 +226,13 @@ test(
     await page.locator('#page-end').scrollIntoViewIfNeeded();
     await page.waitForTimeout(140);
     const hidden = await eyes();
+    const taskTrails = page.locator('#selected-avatar [data-avatar-orbit-trail]');
+    const trailPaths = () =>
+      taskTrails.evaluateAll((paths) => paths.map((p) => p.getAttribute('d')));
+    const hiddenPaths = await trailPaths();
     await page.waitForTimeout(220);
     assert.deepEqual(await eyes(), hidden);
+    assert.deepEqual(await trailPaths(), hiddenPaths);
     assert.equal(
       await page
         .locator('#selected-avatar .avatar > svg')
@@ -173,6 +248,19 @@ test(
     await page.waitForTimeout(170);
     assert.deepEqual(await eyes(), reduced);
     assert.equal(await bodyTransform(), 'none');
+    assert.equal(
+      await taskTrails.evaluateAll((paths) =>
+        paths.some(
+          (path) =>
+            path instanceof SVGPathElement &&
+            !!path.getAttribute('d') &&
+            path.getTotalLength() > 0 &&
+            getComputedStyle(path).visibility !== 'hidden' &&
+            path.getBoundingClientRect().width > 0,
+        ),
+      ),
+      false,
+    );
     await page.setViewportSize({ width: 390, height: 844 });
     await chooseGroup('Open Bot Avatar');
     await choose('open-avatar-witch-hat');

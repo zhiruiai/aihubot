@@ -62,6 +62,7 @@ export function WorkspaceLayout({
         openPrimary={guest ? () => setPrimaryRoom(address) : model.openPrimary}
         sharedWorking={room?.working}
         sharedUpdatedAt={room?.updatedAt}
+        sharedPreview={room?.preview}
         onOpenJoined={() => setSharedList(false)}
       />
       {sharedGroup && guest ? (

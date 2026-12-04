@@ -99,7 +99,11 @@ export function SharedGroupDetails({
                 </div>
                 {people.map((person) => (
                   <div className="member-mini" key={person.userId}>
-                    <PersonInitial name={person.name} />
+                    <PersonInitial
+                      name={person.name}
+                      userId={person.userId}
+                      avatarVersion={person.avatarVersion}
+                    />
                     <span>{person.name}</span>
                     {person.userId === userId && (
                       <small>{uiText('workspace:groupRosterSelf')}</small>
@@ -121,7 +125,7 @@ export function SharedGroupDetails({
                 </div>
                 {snapshot.agents.map((agent) => (
                   <div className="member-mini" key={agent.id}>
-                    <Avatar agent={agent} size={28} />
+                    <Avatar agent={agent} group={group} userId={userId} size={28} />
                     <div className="shared-group-bot-person">
                       <span>{agent.name}</span>
                       {agent.ownership && (

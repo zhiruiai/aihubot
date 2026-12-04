@@ -194,6 +194,7 @@ export function SharedGroupTimeline({
                 >
                   {!mine && (
                     <ChatMessageAvatar
+                      group={group}
                       message={message}
                       agent={bot}
                       actor={actor}
@@ -201,6 +202,7 @@ export function SharedGroupTimeline({
                       active={working && activeAvatars.has(message.id)}
                       grouped={groupedWithPrevious && message !== activeMessage}
                       teammate={isBot ? undefined : name}
+                      avatarVersion={person?.avatarVersion}
                     />
                   )}
                   <div className="message-content">
@@ -326,6 +328,7 @@ export function SharedGroupTimeline({
       </div>
       {(timeline.showWorking || (working && run?.activity)) && (
         <ChatWorkingAvatar
+          group={group}
           agent={agents.find((item) => item.id === workerId)}
           last={timeline.rows.findLast(({ message }) => activeAvatars.has(message.id))?.message}
           actor={actor}

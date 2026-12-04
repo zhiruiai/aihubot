@@ -10,7 +10,7 @@
 
 ## 真人与 Bot 在同一个群里工作
 
-一个人可以直接用个人空间和 Bot 开工。需要同事参与时，在共享服务上建群并发出邀请。同事用自己的账号加入，可以 @ 负责人确认，也可以 @ Bot 改稿。群详情里能看到每个 Bot 属于谁、谁负责确认跟进事项。
+一个人可以直接用个人空间和 Bot 开工。需要同事参与时，在共享服务上建群并发出邀请。同事用自己的账号加入，可以 @ 负责人确认，也可以 @ Bot 改稿。群头像由最多九位成员的个人头像和 Bot 形象拼成。群详情里能看到每个 Bot 属于谁、谁负责确认跟进事项。
 
 ### 会审合同，交付可编辑的 Word 修订稿
 
@@ -64,7 +64,11 @@
 - **在同一个群里使用各自的电脑。** 两位同事分别在桌面客户端选好工作文件夹，再把自己的 Bot 带入群。销售可以 @ 自己的 Bot 读报价，交付可以 @ 自己的 Bot 核对工期；群里的回复会标明是哪位成员的电脑完成了操作。[设置我的电脑](docs/computer.md#共享群里的我的电脑)
 - **决定运行位置。** 自托管时，工作区数据和交付文件保存在你部署的服务器。macOS 本机个人空间预览可以直接启动内置服务，免注册使用。真人共享群使用成员都能访问的服务。 [桌面客户端](docs/desktop-client.md) · [自托管部署](server/api/deployment/README.md#install-and-configure)
 - **选择模型并管理工具权限。** 在空间里保存自己的模型配置，也可以为个别 Bot 指定模型。模型请求发往你配置的服务商。连接应用和操作电脑按你授予的权限执行。 [配置模型](docs/bot-models-and-skills.md) · [电脑操作与授权](docs/computer.md)
-- **给每个 Bot 一个专属形象。** 用取色器或 HEX 色值搭配身体和眼睛颜色，直接预览切面水晶、镜面铬等 12 种材质。[查看形象设置实拍](docs/demo/bot-appearance-studio.webp)
+- **给每个 Bot 一个专属形象。** 用取色器或 HEX 色值搭配身体和眼睛颜色，直接预览切面水晶、镜面铬等 12 种材质。在「设置 → Bot 形象」可预览社区角色工作时的两道环绕光带，为这台设备选择 Open Bot Avatar 原色或 OpenMausBot 多色彗尾。[查看形象设置实拍](docs/demo/bot-appearance-studio.webp)
+
+| Open Bot Avatar · 环绕光带 | OpenMausBot · 彩色彗尾 |
+| :---: | :---: |
+| <img src="docs/demo/open-bot-avatar-ribbons.webp" width="96" alt="Open Bot Avatar · 环绕光带"> | <img src="docs/demo/openmausbot-comets.webp" width="96" alt="OpenMausBot · 彩色彗尾"> |
 
 ## 让一个 Bot 或一支团队开发软件
 

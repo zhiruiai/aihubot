@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import type { AppearancePreferences } from '../appearance';
 import { useAvatarAppearance } from '../avatarAppearance';
 import type { AvatarThemePatch } from '../avatarThemeSync';
+import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
 import { AvatarThemeSyncPanel } from './AvatarThemeSyncPanel';
 import { AvatarColorCard } from './AvatarColorCard';
 import { AvatarArtwork } from './AvatarArtwork';
@@ -29,12 +30,28 @@ export function AppearanceSettings({
     avatarMaterial: appearance.avatarMaterial,
     avatarEyeColor: appearance.avatarEyeColor,
   };
-  function renderSample(avatarMaterial: AvatarThemePatch['avatarMaterial'], size: number) {
-    const props = { ...finish, shape: 'orb', size, avatarMaterial };
-    return appearance.useCustomAvatarTheme && appearance.customAvatarTheme ? (
-      <GeneratedAvatarArtwork {...props} theme={appearance.customAvatarTheme} />
+  const custom = appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
+  const character = !isOriginalAvatarTheme(custom?.motif ?? appearance.avatarTheme);
+  function renderSample(
+    avatarMaterial: AvatarThemePatch['avatarMaterial'],
+    size: number,
+    live = false,
+  ) {
+    const faceMotion =
+      active && live && character
+        ? {
+            state: 'working' as const,
+            sustain: true,
+            preview: true,
+            ribbonStyle: appearance.avatarRibbonStyle,
+          }
+        : undefined;
+    const props = { ...finish, shape: 'orb', size, avatarMaterial, faceMotion };
+    const previewKey = live ? appearance.avatarRibbonStyle : undefined;
+    return custom ? (
+      <GeneratedAvatarArtwork key={previewKey} {...props} theme={custom} />
     ) : (
-      <AvatarArtwork {...props} theme={appearance.avatarTheme} />
+      <AvatarArtwork key={previewKey} {...props} theme={appearance.avatarTheme} />
     );
   }
   const visible = useRef(active),
@@ -140,7 +157,7 @@ export function AppearanceSettings({
           )}
           <div className="appearance-avatar-finish">
             <figure className="avatar-finish-preview">
-              {renderSample(appearance.avatarMaterial, 78)}
+              {renderSample(appearance.avatarMaterial, 78, true)}
               <figcaption>{uiText('common:avatarLivePreview')}</figcaption>
             </figure>
             <AvatarFinishFields
@@ -162,7 +179,33 @@ export function AppearanceSettings({
               onEyeColorChange={(avatarEyeColor) => updateAvatar({ avatarEyeColor })}
             />
           </div>
+          {character && (
+            <fieldset className="avatar-motion-setting">
+              <legend>{uiText('settings:avatarMotionStyle')}</legend>
+              <div>
+                {(['open-avatar', 'openmausbot'] as const).map((style) => (
+                  <label key={style}>
+                    <input
+                      type="radio"
+                      name="avatar-ribbon-style"
+                      disabled={!active}
+                      checked={(appearance.avatarRibbonStyle ?? 'open-avatar') === style}
+                      onChange={() => update({ avatarRibbonStyle: style })}
+                    />
+                    <span>
+                      {uiText(
+                        style === 'openmausbot'
+                          ? 'settings:avatarMausMotion'
+                          : 'settings:avatarOpenMotion',
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <AvatarThemeChoices
+            ribbonStyle={appearance.avatarRibbonStyle}
             finish={finish}
             value={appearance.avatarTheme}
             custom={appearance.useCustomAvatarTheme}

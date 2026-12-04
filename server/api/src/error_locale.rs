@@ -72,6 +72,10 @@ pub async fn translate(response: Response) -> Response {
 }
 fn message_en(message: &str, code: &str) -> &'static str {
     match message {
+        "头像图片无效。" => "Choose a valid, square profile image.",
+        "头像图片过大。" => "The profile image is too large.",
+        "头像处理暂不可用。" => "The profile image could not be processed. Try again.",
+        "头像不可用。" => "The profile image is unavailable.",
         "只能带入自己当前拥有的 Bot。" => "Choose a Bot that you currently own.",
         "这位群成员的 Bot 已不可用。" => {
             "This group member’s Bot is no longer available."
@@ -94,7 +98,9 @@ fn message_en(message: &str, code: &str) -> &'static str {
         "客户端操作已开始，未收到回执，请先检查资料夹。" => {
             "The operation started but no receipt arrived. Check the desktop folder before trying again."
         }
-        "请在本人的个人空间连接客户端资料夹。" => "Connect the desktop folder from your own personal workspace.",
+        "请在本人的个人空间连接客户端资料夹。" => {
+            "Connect the desktop folder from your own personal workspace."
+        }
         "客户端资料夹连接已失效。" => "The desktop folder connection expired.",
         "客户端资料夹任务已变化。" => "The desktop folder task is no longer available.",
         "只能使用本人 Bot 的客户端资料夹。" => {

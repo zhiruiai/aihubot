@@ -225,6 +225,21 @@ impl WorkspaceStore {
             .await?;
         row.map(|r| decode(table, r.get("data"))).transpose()
     }
+    pub(super) async fn agents_in_order(
+        conn: &mut SqliteConnection,
+        ids: &Value,
+    ) -> Result<Vec<Value>> {
+        let rows = sqlx::query(
+            "SELECT a.data FROM json_each(?) AS requested
+             JOIN agents AS a ON a.id = requested.value ORDER BY requested.key",
+        )
+        .bind(ids.to_string())
+        .fetch_all(conn)
+        .await?;
+        rows.into_iter()
+            .map(|r| decode(Table::Agents, r.get("data")))
+            .collect()
+    }
     pub async fn list_in(conn: &mut SqliteConnection, table: Table) -> Result<Vec<Value>> {
         let rows = sqlx::query(&format!("SELECT data FROM {} ORDER BY rowid", table.name()))
             .fetch_all(conn)

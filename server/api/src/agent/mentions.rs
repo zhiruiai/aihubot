@@ -84,8 +84,10 @@ pub(super) fn resolve(intent: &Intent<'_>, conversation: &Value) -> Result<Value
                     .ok_or_else(unavailable)?;
                 if !recipients.contains(&id) {
                     if recipients.len() == MAX_RECIPIENTS {
-                        return Err(ApiError::bad("此旧群聊超过六位 Bot，请单独选择收件人。")
-                            .with_code("CHAT_MENTIONS_TOO_MANY"));
+                        return Err(ApiError::bad(
+                            "此群有超过六位 Bot，请为本条消息单独选择收件人。",
+                        )
+                        .with_code("CHAT_MENTIONS_TOO_MANY"));
                     }
                     recipients.push(id);
                 }

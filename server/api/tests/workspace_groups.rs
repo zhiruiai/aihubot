@@ -154,3 +154,90 @@ async fn imported_shared_primary_dm_and_bot_definition_cannot_be_overwritten() {
     );
     f.close().await;
 }
+
+#[tokio::test]
+async fn seven_bot_creation_receipt_and_larger_roster_survive_reopening() {
+    let f = Fixture::new().await;
+    let mut ids = Vec::new();
+    for number in 1..=8 {
+        let (status, agent) = f
+            .request(
+                "POST",
+                &f.path("/agents"),
+                Some(json!({"name": format!("Tutor {number}")})),
+                false,
+                Some(&f.owner),
+            )
+            .await;
+        assert_eq!(status, 201, "{agent}");
+        ids.push(agent["id"].clone());
+    }
+    let request = json!({"kind":"group","requestId": uuid::Uuid::new_v4().to_string(),"title":"Multidisciplinary tutors","agentIds":&ids[..7]});
+    let (status, receipt) = f
+        .request(
+            "POST",
+            &f.path("/creation-requests"),
+            Some(request.clone()),
+            true,
+            Some(&f.member),
+        )
+        .await;
+    assert_eq!(status, 201, "{receipt}");
+    assert_eq!(receipt["conversation"]["agentIds"], json!(&ids[..7]));
+    let (_, replayed) = f
+        .request(
+            "POST",
+            &f.path("/creation-requests"),
+            Some(request),
+            true,
+            Some(&f.member),
+        )
+        .await;
+    assert_eq!(replayed["conversationId"], receipt["conversationId"]);
+
+    let path = f.path(&format!(
+        "/conversations/{}/settings",
+        receipt["conversationId"].as_str().unwrap()
+    ));
+    let (_, original) = f.request("GET", &path, None, true, Some(&f.member)).await;
+    let update = json!({"expectedRevision":original["revision"],"title":"Whole tutoring team", "agentIds": &ids});
+    let (status, updated) = f
+        .request("PATCH", &path, Some(update), true, Some(&f.member))
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    let (_, reopened) = f.request("GET", &path, None, true, Some(&f.member)).await;
+    assert_eq!(reopened["conversation"]["agentIds"], json!(ids));
+    f.close().await;
+}
+
+#[tokio::test]
+async fn batch_membership_lookup_returns_every_profile_in_selected_order() {
+    let f = Fixture::new().await;
+    let example = &f.bootstrap().await["agents"][0];
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let ids: Vec<_> = (0..600)
+        .rev()
+        .map(|i| format!("large-roster-{i}"))
+        .collect();
+    sqlx::query(
+        "INSERT INTO agents(id,data) SELECT value,json_set(?, '$.id', value) FROM json_each(?)",
+    )
+    .bind(example.to_string())
+    .bind(json!(ids).to_string())
+    .execute(&store.pool)
+    .await
+    .unwrap();
+    let (status, receipt) = f.request("POST", &f.path("/creation-requests"), Some(json!({"kind":"group","title":"Large roster","requestId":uuid::Uuid::new_v4().to_string(),"agentIds":ids})), true, Some(&f.member)).await;
+    assert_eq!(status, 201, "{}", receipt["error"]);
+    let profiles = receipt["agents"].as_array().unwrap();
+    assert_eq!(profiles.len(), ids.len());
+    for (profile, id) in profiles.iter().zip(&ids) {
+        assert_eq!(profile["id"], id.as_str());
+    }
+    f.close().await;
+}

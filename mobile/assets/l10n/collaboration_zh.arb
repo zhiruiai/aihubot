@@ -7,7 +7,7 @@
   "mobileCollaborationTitle": "智能组队",
   "mobileCollaborationIntro": "根据目标规划 Bot 协作团队。先核对、编辑方案，再确认创建；不会自动开始任务。",
   "mobileCollaborationInvalid": "方案内容暂不可用，请重新核对。",
-  "mobileCollaborationCount": "确认创建需要 2–6 个 Bot。",
+  "mobileCollaborationCount": "确认创建至少需要两位 Bot。",
   "mobileCollaborationBotMissing": "Bot 暂不可用",
   "mobileCollaborationDuplicate": "成员名字不能重复，请调整后再创建。",
   "mobileCollaborationLead": "请选择一位负责人。",

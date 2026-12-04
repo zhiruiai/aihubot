@@ -1,9 +1,7 @@
 import type { Conversation } from './types.js';
-import { GROUP_MAX_MEMBERS } from './group-members.js';
 
 export const GROUP_SETTINGS_LIMITS = Object.freeze({
   title: 100,
-  members: GROUP_MAX_MEMBERS,
   goal: 6000,
   summary: 2000,
   assignment: 2000,

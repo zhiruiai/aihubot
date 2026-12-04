@@ -10,6 +10,8 @@ import type { WorkspaceModel } from './types';
 import type { Skill } from '../../../shared/types';
 import type { ConfirmedBotInstall } from '../botTemplates';
 
+const FirstModelSetup = lazy(() => import('../components/modelSettings/FirstModelSetup'));
+
 const AppsDialog = lazy(() =>
   import('../components/AppsDialog').then(({ AppsDialog }) => ({ default: AppsDialog })),
 );
@@ -177,8 +179,44 @@ export function WorkspaceResourceDialogs({
     void refresh();
     if (notify) setToast(uiText('workspace:text_d516034aa424'));
   }
+  const setupIdentity = account?.workspace &&
+    currentUserId && {
+      workspaceId: account.workspace.id,
+      userId: currentUserId,
+    };
+  const [skippedSetup, setSkippedSetup] = useState('');
+  const setupKey =
+    setupIdentity && `aihubot-model-setup-${encodeURIComponent(setupIdentity.userId)}`;
+  // A managed personal runtime uses a new loopback port on every launch. A host-only
+  // cookie scoped to this workspace path survives that port change in its isolated partition.
+  const setupPath = setupIdentity && `/w/${encodeURIComponent(setupIdentity.workspaceId)}`;
+  const showSetup =
+    !!setupKey &&
+    skippedSetup !== navigationScope &&
+    canManage &&
+    !data.settings.configured &&
+    !modal &&
+    document.documentElement?.dataset.openbotDesktop === 'true' &&
+    !document.cookie.split(';').some((item) => item.trim() === setupKey + '=later');
   return (
     <>
+      {showSetup && setupIdentity && (
+        <FirstModelSetup
+          key={navigationScope}
+          {...setupIdentity}
+          team={account?.workspace.kind === 'team'}
+          settings={data.settings}
+          onClose={() => {
+            setSkippedSetup(navigationScope);
+            document.cookie = `${setupKey}=later; Path=${setupPath}; SameSite=Strict; Max-Age=31536000`;
+          }}
+          onSettingsChanged={(settings) => {
+            setData((previous) => previous && { ...previous, settings });
+            void refresh();
+            if (settings.configured) setToast(uiText('settings:firstModelSaved'));
+          }}
+        />
+      )}
       {modal === 'search' && (
         <ConversationSearch
           key={navigationScope}

@@ -110,7 +110,7 @@ void main() {
     f.session.dispose();
   });
   testWidgets(
-    'group creation requires two unique Bots and retains a lost request',
+    'group creation requires two Bots, accepts seven, and retains a lost request',
     (tester) async {
       Json? sent;
       final f = await fixture((request) async {
@@ -119,8 +119,14 @@ void main() {
       });
       f.scope.data = bootstrap(
         agents: [
-          {'id': 'a', 'name': 'Research', 'role': 'Research', 'avatar': 'orb'},
-          {'id': 'b', 'name': 'Review', 'role': 'Review', 'avatar': 'drop'},
+          {
+            'id': 'a',
+            'name': 'Research',
+            'role': 'Plan experiments',
+            'avatar': 'orb',
+          },
+          for (final id in ['b', 'c', 'd', 'e', 'f', 'g'])
+            {'id': id, 'name': 'Tutor $id', 'role': 'Review', 'avatar': 'drop'},
         ],
       );
       await tester.pumpWidget(
@@ -128,15 +134,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       await waitFor(tester, () => find.byType(ListView).evaluate().isNotEmpty);
+      final scrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         find.widgetWithText(FilledButton, 'Create'),
         150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: scrollable,
       );
       expect(
         tester
@@ -145,27 +152,19 @@ void main() {
         isNull,
       );
       await tester.scrollUntilVisible(
-        find.byType(TextFormField).first,
+        find.byType(TextFormField),
         -150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: scrollable,
       );
       await tester.enterText(find.byType(TextFormField).first, 'Useful group');
-      await tester.tap(find.byType(CheckboxListTile).at(0));
+      final firstChoice = find.widgetWithText(CheckboxListTile, 'Research');
+      await tester.scrollUntilVisible(firstChoice, 150, scrollable: scrollable);
+      await tester.tap(firstChoice);
       await tester.pump();
       await tester.scrollUntilVisible(
         find.widgetWithText(FilledButton, 'Create'),
         150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: scrollable,
       );
       expect(
         tester
@@ -173,25 +172,27 @@ void main() {
             .onPressed,
         isNull,
       );
+      for (final id in ['b', 'c', 'd', 'e', 'f', 'g']) {
+        final choice = find.widgetWithText(CheckboxListTile, 'Tutor $id');
+        await tester.scrollUntilVisible(
+          choice,
+          id == 'b' ? -150 : 150,
+          scrollable: scrollable,
+        );
+        await tester.tap(choice);
+        await tester.pump();
+      }
       await tester.scrollUntilVisible(
-        find.byType(CheckboxListTile).at(1),
-        -150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        find.widgetWithText(FilledButton, 'Create'),
+        150,
+        scrollable: scrollable,
       );
-      await tester.tap(find.byType(CheckboxListTile).at(1));
-      await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Create'));
       await tester.tap(find.widgetWithText(FilledButton, 'Create'));
       await waitFor(
         tester,
         () => find.text('Check result').evaluate().isNotEmpty,
       );
-      expect(sent?['agentIds'], ['a', 'b']);
+      expect(sent?['agentIds'], ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
       expect(sent?['kind'], 'group');
       expect(find.text('Check result'), findsOneWidget);
       expect(find.text('Close unaccepted request'), findsOneWidget);

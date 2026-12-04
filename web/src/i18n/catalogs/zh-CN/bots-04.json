@@ -53,7 +53,7 @@
   "text_f9926a5cdb51": "保留共享",
   "text_f9b3750987f5": "画面已就绪",
   "text_f9d529eacdf3": " 项",
-  "text_fa070d2a01b4": "新工作组需要 {{value0}}–{{value1}} 位 Bot。",
+  "text_fa070d2a01b4": "请至少选择 {{value0}} 位 Bot。",
   "text_fa79187e51cd": "结束本次核对",
   "text_fb592eec3572": "跟进时间",
   "text_fb7ec86bcd98": "上次保存结果尚未确认",

@@ -5,7 +5,7 @@ import { newBotProfileDraft } from '../../botProfiles';
 import { uiText } from '../../i18n';
 import { ChevronRight, Layers3, Loader2, Plus, Sparkles, UserPlus, Users } from 'lucide-react';
 import { useRef } from 'react';
-import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
+import { GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { StarterTemplateCatalog } from '../StarterTemplateCatalog';
 import { BotProfileFields } from '../BotProfileFields';
 import { CreationBrief } from '../CreationBrief';
@@ -105,8 +105,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 disabled={
                   manualLocked ||
                   avatarEdits.pending ||
-                  (mode === 'group' &&
-                    (ids.length < GROUP_MIN_MEMBERS || ids.length > GROUP_MAX_MEMBERS))
+                  (mode === 'group' && ids.length < GROUP_MIN_MEMBERS)
                 }
               >
                 {saving ? (

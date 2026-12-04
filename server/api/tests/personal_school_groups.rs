@@ -87,6 +87,38 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
             assert!(teacher["instructions"].as_str().unwrap().len() > 100);
         }
     }
+    let senior = rooms
+        .iter()
+        .find(|g| g["teamBrief"]["starterTemplateId"] == "school-grade-12")
+        .unwrap();
+    let senior_settings = format!(
+        "{base}/conversations/{}/settings",
+        senior["id"].as_str().unwrap()
+    );
+    let original = request(&f.app, "GET", &senior_settings, &cookie, None, &headers).await;
+    assert_eq!(original.status, 200);
+    let added = tutors
+        .iter()
+        .find(|t| t["schoolTutor"]["grade"] == 11)
+        .unwrap();
+    let mut ids = senior["agentIds"].as_array().unwrap().clone();
+    assert_eq!(ids.len(), 6);
+    ids.push(added["id"].clone());
+    let mut brief = senior["teamBrief"].clone();
+    brief["assignments"].as_array_mut().unwrap().push(
+        json!({"agentId":added["id"],"assignment":"Review prerequisite topics before exams"}),
+    );
+    let saved = request(&f.app, "PATCH", &senior_settings, &cookie, Some(json!({
+        "expectedRevision":original.value["revision"],"title":senior["title"],"agentIds":ids,"teamBrief":brief
+    })), &headers).await;
+    assert_eq!(saved.status, 200, "{}", saved.value);
+    let after = request(&f.app, "GET", &path, &cookie, None, &headers).await;
+    let reopened = school_rooms(&after.value)
+        .into_iter()
+        .find(|g| g["id"] == senior["id"])
+        .unwrap();
+    assert_eq!(reopened["agentIds"], json!(ids));
+    assert_eq!(reopened["teamBrief"], brief);
     let math = tutors
         .iter()
         .find(|a| a["schoolTutor"] == json!({"grade":7,"subjectKey":"math"}))

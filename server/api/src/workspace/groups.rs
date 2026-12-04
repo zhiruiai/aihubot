@@ -11,6 +11,7 @@ use axum::{
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::SqliteConnection;
+use std::collections::{HashMap, HashSet};
 
 pub async fn members(
     conn: &mut SqliteConnection,
@@ -19,27 +20,37 @@ pub async fn members(
 ) -> Result<Vec<Value>> {
     let ids = value
         .as_array()
-        .filter(|ids| !ids.is_empty() && ids.len() <= 500)
+        .filter(|ids| !ids.is_empty())
         .ok_or_else(|| ApiError::bad("请至少选择一位 Bot。"))?;
-    let old_ids = old.and_then(Value::as_array);
-    let large = old_ids.is_some_and(|old| old.len() > 6);
-    if (!large && ids.len() > 6) || (large && ids.iter().any(|id| !old_ids.unwrap().contains(id))) {
-        return Err(ApiError::bad(
-            "工作组最多六位 Bot；已有超额工作组只能保留或减少成员。",
-        ));
-    }
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::with_capacity(ids.len());
     for id in ids {
         let id = id.as_str().ok_or_else(|| ApiError::bad("Bot标识无效。"))?;
         if !seen.insert(id) {
             return Err(ApiError::bad("不能重复选择同一位Bot。"));
         }
-        let agent = mutations::find(conn, Table::Agents, id).await?;
-        if agent.get("groupMemberBot").is_some()
-            && !old_ids.is_some_and(|ids| ids.contains(&json!(id)))
-        {
-            return Err(ApiError::bad("请由 Bot 的拥有者在目标群聊中添加。"));
-        }
+    }
+    // One indexed lookup per requested ID, in a single SQLite statement.
+    let found = sqlx::query_as::<_, (String, bool)>(
+        "SELECT a.id, json_type(a.data, '$.groupMemberBot') IS NOT NULL
+         FROM json_each(?) AS requested JOIN agents AS a ON a.id = requested.value",
+    )
+    .bind(value.to_string())
+    .fetch_all(conn)
+    .await?;
+    if found.len() != ids.len() {
+        return Err(ApiError::new(404, "项目不存在。"));
+    }
+    let original: HashSet<_> = old
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if found
+        .iter()
+        .any(|(id, projected)| *projected && !original.contains(id.as_str()))
+    {
+        return Err(ApiError::bad("请由 Bot 的拥有者在目标群聊中添加。"));
     }
     Ok(ids.clone())
 }
@@ -76,11 +87,24 @@ pub fn reconcile(chat: &mut Value) {
     }
     let ids = chat["agentIds"].as_array().cloned().unwrap_or_default();
     chat["teamBrief"]["leadAgentId"] = ids.first().cloned().unwrap_or(Value::Null);
-    let old = chat["teamBrief"]["assignments"]
+    let previous: HashMap<_, _> = chat["teamBrief"]["assignments"]
         .as_array()
-        .cloned()
-        .unwrap_or_default();
-    let assignments:Vec<Value>=ids.iter().map(|id|json!({"agentId":id,"assignment":old.iter().find(|a|a["agentId"]==*id).map(|a|a["assignment"].clone()).unwrap_or(json!("分工待补充"))})).collect();
+        .into_iter()
+        .flatten()
+        .rev()
+        .filter_map(|a| Some((a["agentId"].as_str()?, &a["assignment"])))
+        .collect();
+    let fallback = json!("分工待补充");
+    let assignments: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            let assignment = previous
+                .get(id.as_str().unwrap_or_default())
+                .copied()
+                .unwrap_or(&fallback);
+            json!({"agentId":id, "assignment":assignment})
+        })
+        .collect();
     chat["teamBrief"]["assignments"] = json!(assignments);
 }
 pub async fn assert_not_managed(conn: &mut SqliteConnection, chat: &Value) -> Result<()> {
@@ -262,12 +286,12 @@ pub async fn edit_settings(
         if assignments.len() != ids.len() {
             return Err(ApiError::bad("请为每位成员填写一份完整分工。"));
         }
-        let mut seen = std::collections::HashSet::new();
+        let members: HashSet<_> = ids.iter().filter_map(Value::as_str).collect();
+        let mut seen = HashSet::new();
         for item in assignments {
             crate::error::only_fields(item, &["agentId", "assignment"])?;
-            if !ids.contains(&item["agentId"])
-                || !seen.insert(item["agentId"].as_str().unwrap_or(""))
-            {
+            let id = item["agentId"].as_str().unwrap_or("");
+            if !members.contains(id) || !seen.insert(id) {
                 return Err(ApiError::bad("分工包含无效成员。"));
             }
             let _ = crate::error::text(&item["assignment"], "分工", 2000)?;

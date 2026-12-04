@@ -7,7 +7,7 @@
   "mobileCollaborationTitle": "Plan a Bot team",
   "mobileCollaborationIntro": "Plan a collaborative Bot team for a goal. Review and edit before creating. Work never starts automatically.",
   "mobileCollaborationInvalid": "This plan cannot be read. Check its current state.",
-  "mobileCollaborationCount": "Creating a team requires 2–6 Bots.",
+  "mobileCollaborationCount": "Creating a team requires at least two Bots.",
   "mobileCollaborationBotMissing": "Bot unavailable",
   "mobileCollaborationDuplicate": "Member names must be unique. Adjust them before creating.",
   "mobileCollaborationLead": "Choose a lead Bot.",

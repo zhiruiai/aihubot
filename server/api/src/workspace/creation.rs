@@ -76,16 +76,16 @@ pub(super) async fn view(conn: &mut SqliteConnection, mut receipt: Value) -> Res
     let Some(ids) = chat["agentIds"].as_array().filter(|ids| !ids.is_empty()) else {
         return Ok(receipt);
     };
-    let mut seen = std::collections::HashSet::new();
-    let mut agents = Vec::new();
-    for id in ids {
-        let Some(id) = id.as_str().filter(|id| !id.is_empty() && seen.insert(*id)) else {
-            return Ok(receipt);
-        };
-        let Some(agent) = WorkspaceStore::get_in(conn, Table::Agents, id).await? else {
-            return Ok(receipt);
-        };
-        agents.push(agent);
+    let mut seen = std::collections::HashSet::with_capacity(ids.len());
+    if ids.iter().any(|id| {
+        !id.as_str()
+            .is_some_and(|id| !id.is_empty() && seen.insert(id))
+    }) {
+        return Ok(receipt);
+    }
+    let agents = WorkspaceStore::agents_in_order(conn, &chat["agentIds"]).await?;
+    if agents.len() != ids.len() {
+        return Ok(receipt);
     }
     receipt["status"] = json!("created");
     receipt["conversation"] = chat;

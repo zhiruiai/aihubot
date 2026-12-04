@@ -71,6 +71,10 @@ test(
             false,
           );
           await first.click({ trial: true });
+          assert.equal(await page.locator('#workspace-url').isVisible(), false);
+          assert.equal(await page.locator('#host-control').isVisible(), false);
+          await page.locator('#local-tools summary').click();
+          assert.equal(await page.locator('#host-control').isChecked(), false);
           if (width < 760) {
             const actions = await page.locator('.setup-actions').boundingBox();
             const help = await page.locator('.workspace-note').boundingBox();
@@ -79,6 +83,7 @@ test(
               'both connection choices precede extra help',
             );
           }
+          await page.locator('#remote-workspace summary').click();
           await page.locator('#workspace-url').fill('https://workspace.example.test');
           await page.locator('#connect-button').click({ trial: true });
           await page.locator('#client-language').scrollIntoViewIfNeeded();

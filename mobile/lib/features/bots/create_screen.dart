@@ -90,8 +90,7 @@ class _CreateScreenState extends State<CreateScreen> {
   Future<void> _save() async {
     if (!canEdit) return;
     if (!form.currentState!.validate()) return;
-    if (widget.kind == 'group' &&
-        (selected.length < 2 || selected.length > 6)) {
+    if (widget.kind == 'group' && selected.length < 2) {
       return;
     }
     await controller.start(
@@ -297,7 +296,7 @@ class _CreateScreenState extends State<CreateScreen> {
                         ? null
                         : (yes) {
                             setState(() {
-                              if (yes == true && selected.length < 6) {
+                              if (yes == true) {
                                 selected.add(bot['id'] as String);
                               } else {
                                 selected.remove(bot['id']);

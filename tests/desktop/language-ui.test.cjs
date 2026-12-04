@@ -57,12 +57,31 @@ test('setup focuses the local start action when available and the address otherw
   const local = setupDom(fixture.bridge);
   await settle();
   assert.equal(local.byId('start-local').focused, true);
+  assert.ok(!local.byId('remote-workspace').open);
   assert.equal(local.byId('workspace-url').focused, undefined);
   local.hide();
   const remote = setupDom(bridgeFixture().bridge);
   await settle();
   assert.equal(remote.byId('workspace-url').focused, true);
+  assert.equal(remote.byId('remote-workspace').open, true);
   remote.hide();
+});
+
+test('setup discloses saved computer access and an existing server address on launch', async () => {
+  const fixture = bridgeFixture();
+  fixture.publish({
+    localAvailable: true,
+    localHostControlAvailable: true,
+    localHostControlSelected: true,
+    url: 'https://workspace.example.test',
+  });
+  const page = setupDom(fixture.bridge);
+  await settle();
+  assert.equal(page.byId('local-tools').hidden, false);
+  assert.equal(page.byId('local-tools').open, true);
+  assert.equal(page.byId('host-control').checked, true);
+  assert.equal(page.byId('remote-workspace').open, true);
+  page.hide();
 });
 
 test('shipped setup DOM translates all declared labels and attributes while retaining an edited address', async () => {
@@ -253,7 +272,10 @@ test('failed computer-control startup can retry without control while preserving
   const page = setupDom(fixture.bridge);
   await settle();
   assert.match(page.byId('local-description').textContent, /No account or sign-in needed/);
-  assert.match(page.byId('local-description').textContent, /Configure your own model/);
+  assert.match(
+    page.byId('local-description').textContent,
+    /Choose your own model or try one without an API key/,
+  );
   page.byId('workspace-url').value = 'https://draft.example.test';
   page.byId('workspace-url').emit('input');
   page.byId('host-control').checked = true;

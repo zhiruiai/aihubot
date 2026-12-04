@@ -50,7 +50,7 @@
   "text_6b35398f4f31": "Creation completed, but the conversation did not open. Try opening it again; it will not be recreated.",
   "text_6b4f7470759c": "No introduction",
   "text_6b72c3d6855c": "Checking…",
-  "text_6b92ff0ff760": "A collaboration team needs {{value0}}–{{value1}} Bots.",
+  "text_6b92ff0ff760": "Select at least {{value0}} to continue.",
   "text_6d14a346ecd2": "Daily proactive follow-up is off. Other scheduled tasks are unaffected.",
   "text_6dffbc2d8a15": "Continuing with the saved plan. A delayed profile update for the original version cannot overwrite it. Review again if you want new profiles.",
   "text_6e5e10d1bcff": "Sharing team",

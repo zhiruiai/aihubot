@@ -231,10 +231,12 @@ async fn invalid_members_and_legacy_single_member_never_create_partial_teams() {
         400
     );
     let mut corrected = plan["draft"].clone();
-    corrected["members"]
-        .as_array_mut()
-        .unwrap()
-        .push(member("b", "Extra"));
+    for number in 2..=8 {
+        corrected["members"]
+            .as_array_mut()
+            .unwrap()
+            .push(member(&format!("t{number}"), &format!("Tutor {number}")));
+    }
     let (status, revised) = f
         .request(
             "POST",
@@ -251,11 +253,16 @@ async fn invalid_members_and_legacy_single_member_never_create_partial_teams() {
             .0,
         409
     );
+    let (status, committed) = f
+        .request("POST", &path, Some(commit(&revised)), false, Some(&f.owner))
+        .await;
+    assert_eq!(status, 200, "{committed}");
     assert_eq!(
-        f.request("POST", &path, Some(commit(&revised)), false, Some(&f.owner))
-            .await
-            .0,
-        200
+        committed["result"]["memberAgentIds"]
+            .as_array()
+            .unwrap()
+            .len(),
+        8
     );
     f.close().await;
 }

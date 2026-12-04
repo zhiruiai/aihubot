@@ -28,7 +28,6 @@ class _GroupSettingsState extends State<GroupSettings> {
   final assignments = <String, TextEditingController>{};
   Json? saved;
   final List<String> members = [];
-  final Set<String> original = {};
   bool planned = false;
   bool busy = false;
   bool unknown = false;
@@ -62,9 +61,6 @@ class _GroupSettingsState extends State<GroupSettings> {
         members
           ..clear()
           ..addAll((chat['agentIds'] as List).cast<String>());
-        original
-          ..clear()
-          ..addAll(members);
         planned = chat['teamBrief'] is Json;
         goal.text = chat['teamBrief']?['goal'] as String? ?? '';
         summary.text = chat['teamBrief']?['summary'] as String? ?? '';
@@ -217,10 +213,7 @@ class _GroupSettingsState extends State<GroupSettings> {
                 subtitle: Text(bot['role'] as String? ?? ''),
                 onChanged:
                     editable &&
-                        (members.contains(bot['id']) ||
-                            (original.length <= 6 &&
-                                members.length < 6 &&
-                                botAvailable(bot)))
+                        (members.contains(bot['id']) || botAvailable(bot))
                     ? (yes) {
                         setState(() {
                           final id = bot['id'] as String;

@@ -2,18 +2,18 @@ import { currentLanguage, uiText } from '../i18n';
 import { useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { BotAgent } from '../../../shared/types';
-import { GROUP_MIN_MEMBERS, GROUP_MAX_MEMBERS } from '../../../shared/group-members';
+import { GROUP_MIN_MEMBERS } from '../../../shared/group-members';
 import { Avatar } from './Avatar';
 import './GroupRecipients.css';
 
 export function suggestedGroupTitle(ids: string[], agents: BotAgent[]) {
-  const names = ids.map(
-    (id) => agents.find((agent) => agent.id === id)?.name || uiText('bots:text_0583e9855b7b'),
-  );
+  const names = ids
+    .slice(0, 2)
+    .map((id) => agents.find((agent) => agent.id === id)?.name || uiText('bots:text_0583e9855b7b'));
   if (!names.length) return '';
   return uiText('bots:text_d616e46bca6d', {
-    value0: new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(names.slice(0, 2)),
-    value1: names.length > 2 ? uiText('bots:text_ae0940250474', { value0: names.length }) : '',
+    value0: new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(names),
+    value1: ids.length > 2 ? uiText('bots:text_ae0940250474', { value0: ids.length }) : '',
   }).slice(0, 100);
 }
 type Props = {
@@ -27,9 +27,11 @@ export function GroupRecipients(props: Props) {
   const search = useRef<HTMLInputElement>(null);
   const latest = useRef(props);
   latest.current = props;
+  const agentsById = new Map(props.agents.map((agent) => [agent.id, agent]));
+  const selectedIds = new Set(props.ids);
   const selected = props.ids.map(
     (id) =>
-      props.agents.find((agent) => agent.id === id) || {
+      agentsById.get(id) || {
         id,
         name: uiText('bots:text_0583e9855b7b'),
       },
@@ -38,7 +40,6 @@ export function GroupRecipients(props: Props) {
   const visible = props.agents.filter((agent) =>
     `${agent.name} ${agent.role}`.toLocaleLowerCase().includes(normalizedQuery),
   );
-  const atLimit = props.ids.length >= GROUP_MAX_MEMBERS;
   const clearLabel = uiText('common:text_b6f00afa6537');
   function clearSearch() {
     setQuery('');
@@ -52,12 +53,7 @@ export function GroupRecipients(props: Props) {
       value.onChange(value.ids.filter((member) => member !== id));
       return;
     }
-    if (
-      value.ids.includes(id) ||
-      value.ids.length >= GROUP_MAX_MEMBERS ||
-      !value.agents.some((agent) => agent.id === id)
-    )
-      return;
+    if (value.ids.includes(id) || !value.agents.some((agent) => agent.id === id)) return;
     value.onChange([...value.ids, id]);
   }
   return (
@@ -99,7 +95,7 @@ export function GroupRecipients(props: Props) {
         </div>
         <div className="group-recipient-options">
           {visible.map((agent) => {
-            const checked = props.ids.includes(agent.id);
+            const checked = selectedIds.has(agent.id);
             return (
               <label className="group-recipient-option-row" key={agent.id}>
                 <Avatar agent={agent} size={30} />
@@ -112,7 +108,7 @@ export function GroupRecipients(props: Props) {
                     type="checkbox"
                     aria-label={uiText('bots:text_97441e895334', { value0: agent.name })}
                     checked={checked}
-                    disabled={props.disabled || (!checked && atLimit)}
+                    disabled={props.disabled}
                     onChange={(event) => select(agent.id, event.target.checked)}
                   />
                   <span className="group-recipient-checkmark" aria-hidden="true">
@@ -135,7 +131,7 @@ export function GroupRecipients(props: Props) {
         <div className="group-recipient-heading">
           <h3>{uiText('bots:groupSelectedMembers')}</h3>
           <span aria-live="polite" aria-atomic="true">
-            {props.ids.length}/{GROUP_MAX_MEMBERS}
+            {props.ids.length}
             {uiText('bots:text_8bbb19e7903b')}
           </span>
         </div>
@@ -163,14 +159,9 @@ export function GroupRecipients(props: Props) {
           </ul>
         )}
         <p className="field-help group-recipient-hint" role="status">
-          {atLimit
-            ? uiText('bots:text_aa9a55e7d0d1', { value0: GROUP_MAX_MEMBERS })
-            : props.ids.length < GROUP_MIN_MEMBERS
-              ? uiText('bots:text_fa070d2a01b4', {
-                  value0: GROUP_MIN_MEMBERS,
-                  value1: GROUP_MAX_MEMBERS,
-                })
-              : uiText('bots:text_7de580fb4ac5')}
+          {props.ids.length < GROUP_MIN_MEMBERS
+            ? uiText('bots:text_fa070d2a01b4', { value0: GROUP_MIN_MEMBERS })
+            : uiText('bots:text_7de580fb4ac5')}
         </p>
       </div>
     </section>

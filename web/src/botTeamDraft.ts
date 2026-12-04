@@ -2,7 +2,7 @@ import { uiText } from './i18n';
 import type { Bootstrap, BotAgent, Conversation } from '../../shared/types';
 import type { BotTeamDraft } from '../../shared/bot-team-plans';
 import { botProfileProblem } from './botProfiles';
-import { GROUP_MIN_MEMBERS, GROUP_MAX_MEMBERS } from '../../shared/group-members';
+import { GROUP_MIN_MEMBERS } from '../../shared/group-members';
 export interface ConfirmedTeamConversation {
   conversation: Conversation;
   agents: BotAgent[];
@@ -31,14 +31,8 @@ export async function confirmTeamConversation(
 export function botTeamProblem(draft: BotTeamDraft, agents: BotAgent[], draftOnly = false) {
   if (!draft.title.trim() || draft.title.length > 100) return uiText('bots:text_94f819df3dbc');
   if (!draft.summary.trim() || draft.summary.length > 2000) return uiText('bots:text_6eea30156bda');
-  if (
-    draft.members.length < (draftOnly ? 1 : GROUP_MIN_MEMBERS) ||
-    draft.members.length > GROUP_MAX_MEMBERS
-  )
-    return uiText('bots:text_6b92ff0ff760', {
-      value0: GROUP_MIN_MEMBERS,
-      value1: GROUP_MAX_MEMBERS,
-    });
+  const minimum = draftOnly ? 1 : GROUP_MIN_MEMBERS;
+  if (draft.members.length < minimum) return uiText('bots:text_6b92ff0ff760', { value0: minimum });
   if (!draft.members.some((member) => member.key === draft.leadKey))
     return uiText('bots:text_69f7f6611232');
   const used = new Set<string>(),

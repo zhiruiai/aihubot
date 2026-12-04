@@ -180,10 +180,11 @@ export function useModelSettingsDialog({
     }));
     onSettingsChanged(nextSettings);
   }
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save(event?: FormEvent, freeTrial = false) {
+    event?.preventDefault();
     const ticket = scope.ticket();
-    if (!scope.current(ticket) || !draft || locked || pendingRef.current) return;
+    const value = freeTrial ? freeModelDraft() : draft;
+    if (!scope.current(ticket) || !value || locked || pendingRef.current) return;
     pendingRef.current = true;
     requestSequence.current++;
     setPending('save');
@@ -191,15 +192,25 @@ export function useModelSettingsDialog({
     setNotice('');
     const sourceId = selected;
     try {
+      // Re-read the trial profile on every attempt, including after a lost save response.
+      const target = freeTrial
+        ? (await scope.request<ModelProfilesResponse>('/model-profiles')).profiles.find(
+            (item) =>
+              item.provider === value.provider &&
+              item.model === value.model &&
+              item.baseUrl === value.baseUrl,
+          )
+        : profile;
+      if (!scope.current(ticket)) return;
       const result = await scope.request<ModelProfileMutationResult>('/model-profiles', 'POST', {
-        ...(profile ? { id: profile.id } : {}),
-        name: draft.name.trim(),
-        provider: draft.provider,
-        model: draft.model.trim(),
-        baseUrl: draft.baseUrl.trim(),
-        vision: !!draft.baseUrl.trim() && draft.vision,
-        ...(draft.apiKey.trim() ? { apiKey: draft.apiKey.trim() } : {}),
-        activate: useOnSave,
+        ...(target ? { id: target.id } : {}),
+        name: freeTrial && target ? target.name : value.name.trim(),
+        provider: value.provider,
+        model: value.model.trim(),
+        baseUrl: value.baseUrl.trim(),
+        vision: !!value.baseUrl.trim() && value.vision,
+        ...(value.apiKey.trim() ? { apiKey: value.apiKey.trim() } : {}),
+        activate: freeTrial || useOnSave,
       });
       if (!scope.current(ticket)) return;
       updateResult(result.profile, result.settings);

@@ -64,27 +64,30 @@
               <span id="start-local-label" data-i18n="startLocal">在这台电脑开始</span>
             </button>
             <p id="local-description" class="local-description" data-i18n="localWorkspaceNote">
-              无需注册或登录，配置自己的模型后即可使用。对话和文件保存在这台电脑，退出应用会停止本机任务。
+              无需注册。接下来选择自己的模型或免密试用，即可开始聊天。对话和文件保存在这台电脑。
             </p>
-            <label id="host-control-option" class="host-control-option" hidden>
-              <input id="host-control" type="checkbox" aria-describedby="host-control-help" />
-              <span>
-                <strong data-i18n="hostControl">允许整机操作</strong>
-                <small id="host-control-help" data-i18n="hostControlHelp">
-                  开启整机桌面和本机终端。整机桌面需要录屏和辅助功能权限。只需点按控件或填表时，打开聊天里的「电脑
-                  → Mac 应用」。
-                </small>
-              </span>
-            </label>
-            <label id="ego-browser-option" class="host-control-option" hidden>
-              <input id="use-ego-browser" type="checkbox" aria-describedby="ego-browser-help" />
-              <span>
-                <strong data-i18n="useEgoBrowser">使用 Ego Lite 工作浏览器</strong>
-                <small id="ego-browser-help" data-i18n="egoBrowserHelp">
-                  为 Bot 打开独立的 Ego 窗口。接管期间在该窗口操作，完成后回到 aihubot 交还。
-                </small>
-              </span>
-            </label>
+            <details id="local-tools" class="setup-disclosure" hidden>
+              <summary data-i18n="localTools">电脑与浏览器选项</summary>
+              <label id="host-control-option" class="host-control-option" hidden>
+                <input id="host-control" type="checkbox" aria-describedby="host-control-help" />
+                <span>
+                  <strong data-i18n="hostControl">允许整机操作</strong>
+                  <small id="host-control-help" data-i18n="hostControlHelp">
+                    开启整机桌面和本机终端。整机桌面需要录屏和辅助功能权限。只需点按控件或填表时，打开聊天里的「电脑
+                    → Mac 应用」。
+                  </small>
+                </span>
+              </label>
+              <label id="ego-browser-option" class="host-control-option" hidden>
+                <input id="use-ego-browser" type="checkbox" aria-describedby="ego-browser-help" />
+                <span>
+                  <strong data-i18n="useEgoBrowser">使用 Ego Lite 工作浏览器</strong>
+                  <small id="ego-browser-help" data-i18n="egoBrowserHelp">
+                    为 Bot 打开独立的 Ego 窗口。接管期间在该窗口操作，完成后回到 aihubot 交还。
+                  </small>
+                </span>
+              </label>
+            </details>
             <p id="local-error" class="local-error" role="alert" hidden></p>
             <button
               id="cancel-local"
@@ -96,59 +99,63 @@
               取消启动
             </button>
           </section>
-          <h2 class="existing-workspace" data-i18n="existingWorkspace">连接已有工作空间</h2>
-          <form id="connect-form" novalidate aria-busy="true">
-            <label class="field-label" for="workspace-url" data-i18n="address">工作空间地址</label>
-            <input
-              id="workspace-url"
-              name="workspace-url"
-              type="url"
-              inputmode="url"
-              autocomplete="url"
-              autocapitalize="off"
-              spellcheck="false"
-              value="http://127.0.0.1:3001"
-              placeholder="https://你的工作空间地址"
-              data-i18n-placeholder="addressPlaceholder"
-              aria-describedby="address-help"
-              maxlength="2048"
-              required
-              disabled
-            />
-            <div class="address-help" id="address-help">
-              <span data-i18n="secureAddress">远程工作空间请使用 https:// 地址。</span>
-              <button id="use-local" data-i18n="useLocal" type="button" disabled>
-                填入本机地址
-              </button>
-            </div>
-            <div id="error-panel" class="error-panel" role="alert" hidden>
-              <span class="error-symbol" aria-hidden="true">!</span>
-              <div>
-                <strong data-i18n="unavailable">暂时无法连接</strong>
-                <p id="error-message"></p>
-                <p class="error-help" data-i18n="errorHelp">
-                  请检查地址与网络，并确认工作空间正在运行。
-                </p>
+          <details id="remote-workspace" class="setup-disclosure existing-workspace">
+            <summary data-i18n="existingWorkspace">连接已有工作空间</summary>
+            <form id="connect-form" novalidate aria-busy="true">
+              <label class="field-label" for="workspace-url" data-i18n="address"
+                >工作空间地址</label
+              >
+              <input
+                id="workspace-url"
+                name="workspace-url"
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                autocapitalize="off"
+                spellcheck="false"
+                value="http://127.0.0.1:3001"
+                placeholder="https://你的工作空间地址"
+                data-i18n-placeholder="addressPlaceholder"
+                aria-describedby="address-help"
+                maxlength="2048"
+                required
+                disabled
+              />
+              <div class="address-help" id="address-help">
+                <span data-i18n="secureAddress">远程工作空间请使用 https:// 地址。</span>
+                <button id="use-local" data-i18n="useLocal" type="button" disabled>
+                  填入本机地址
+                </button>
               </div>
-            </div>
-            <button id="connect-button" class="primary-button" type="submit" disabled>
-              <span id="connect-spinner" class="spinner" aria-hidden="true"></span>
-              <span id="connect-label">正在准备…</span>
-              <span id="connect-arrow" class="arrow" aria-hidden="true" hidden>↗</span>
-            </button>
-            <button
-              id="change-address"
-              data-i18n="changeAddress"
-              class="change-address"
-              type="button"
-              hidden
-            >
-              更换工作空间地址
-            </button>
-            <p id="connection-status" class="connection-status" role="status" aria-live="polite">
-              正在读取连接信息…
-            </p>
-          </form>
+              <div id="error-panel" class="error-panel" role="alert" hidden>
+                <span class="error-symbol" aria-hidden="true">!</span>
+                <div>
+                  <strong data-i18n="unavailable">暂时无法连接</strong>
+                  <p id="error-message"></p>
+                  <p class="error-help" data-i18n="errorHelp">
+                    请检查地址与网络，并确认工作空间正在运行。
+                  </p>
+                </div>
+              </div>
+              <button id="connect-button" class="primary-button" type="submit" disabled>
+                <span id="connect-spinner" class="spinner" aria-hidden="true"></span>
+                <span id="connect-label">正在准备…</span>
+                <span id="connect-arrow" class="arrow" aria-hidden="true" hidden>↗</span>
+              </button>
+              <button
+                id="change-address"
+                data-i18n="changeAddress"
+                class="change-address"
+                type="button"
+                hidden
+              >
+                更换工作空间地址
+              </button>
+              <p id="connection-status" class="connection-status" role="status" aria-live="polite">
+                正在读取连接信息…
+              </p>
+            </form>
+          </details>
         </div>
       </section>
     </main>

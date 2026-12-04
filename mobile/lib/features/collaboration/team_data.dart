@@ -50,7 +50,6 @@ Json teamResult(Object? value) {
       value['createdAgentIds'] is! List ||
       !(value['memberAgentIds'] as List).every(identifier) ||
       !(value['createdAgentIds'] as List).every(identifier) ||
-      (value['memberAgentIds'] as List).length > 6 ||
       !(value['memberAgentIds'] as List).contains(value['leadAgentId'])) {
     throw const ApiException('INVALID_RESULT', 'mobileCollaborationInvalid');
   }
@@ -73,7 +72,7 @@ String? draftProblem(
       keys = <String>{},
       used = <String>{},
       names = <String>{};
-  if (members.length < (commit ? 2 : 1) || members.length > 6) {
+  if (members.length < (commit ? 2 : 1)) {
     return 'mobileCollaborationCount';
   }
   for (final row in members) {
@@ -146,8 +145,7 @@ Json? teamCard(Json message) {
       !boundedText(card['goal'], 6000) ||
       !boundedText(card['title'], 100) ||
       !boundedText(card['summary'], 2000) ||
-      card['members'] is! List ||
-      (card['members'] as List).length > 6) {
+      card['members'] is! List) {
     return null;
   }
   final keys = <String>{};

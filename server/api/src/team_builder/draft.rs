@@ -128,10 +128,17 @@ pub async fn validate(
     let title = text(&value["title"], "工作组名称", 100)?;
     let summary = text(&value["summary"], "协作说明", 2000)?;
     let lead = key(&value["leadKey"])?;
+    let minimum = if incomplete { 1 } else { 2 };
     let members = value["members"]
         .as_array()
-        .filter(|v| v.len() >= if incomplete { 1 } else { 2 } && v.len() <= 6)
-        .ok_or_else(|| ApiError::bad("新工作组需要 2–6 位 Bot。"))?;
+        .filter(|v| v.len() >= minimum)
+        .ok_or_else(|| {
+            ApiError::bad(if incomplete {
+                "请至少选择一位 Bot。"
+            } else {
+                "新工作组至少需要两位 Bot。"
+            })
+        })?;
     let mut seen = HashSet::new();
     let mut reused = HashSet::new();
     let mut names = HashSet::new();

@@ -32,9 +32,10 @@
     ],
     startLocal: ['在这台电脑开始', 'Start on this computer'],
     existingWorkspace: ['连接已有工作空间', 'Connect to an existing workspace'],
+    localTools: ['电脑与浏览器选项', 'Computer and browser options'],
     localWorkspaceNote: [
-      '无需注册或登录，配置自己的模型后即可使用。对话和文件保存在这台电脑，退出应用会停止本机任务。',
-      'No account or sign-in needed. Configure your own model to get started. Chats and files stay on this computer; quitting the app stops local tasks.',
+      '无需注册。接下来选择自己的模型或免密试用，即可开始聊天。对话和文件保存在这台电脑。',
+      'No account or sign-in needed. Choose your own model or try one without an API key, then start chatting. Chats and files stay on this computer.',
     ],
     localRuntimeUnavailable: [
       '此安装包未提供可用的本地运行环境。你仍可以连接已有工作空间。',

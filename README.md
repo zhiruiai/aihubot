@@ -86,6 +86,10 @@ In one local desktop run, the same two Bots took this check through three revisi
 
 ## Quick start
 
+**Start on your Mac.** Open the Apple silicon DMG that includes the personal workspace, drag aihubot to Applications, then choose **Start on this computer**. On first launch, connect your own provider with an API key, point the app at a compatible local model, or try Kilo without a key. The grade tutors share this workspace default. You can also explore first and finish setup later in **Settings → Models**.
+
+To bring more teachers together, use **+** in the sidebar, select the Bots you need and name the group. You can also add teachers to an existing tutoring group in its settings and mention the one you want to answer.
+
 **Connect to an existing workspace.** Use your administrator's service URL in a browser or the desktop connector. The release page provides desktop connectors for Apple silicon macOS and Windows x64, and a Linux x64 service package. Extract the Windows ZIP before launching it. [Download](https://github.com/zhiruiai/aihubot/releases) · [Install and connect](docs/desktop-client.md)
 
 One-to-one calls use WebRTC on the shared service. Both people must be signed in, with microphone access on HTTPS or localhost. For calls across networks that require a relay, add your STUN/TURN servers to `voiceIceServers` in the private Rust service config. Each entry accepts a `urls` array and optional TURN `username` and `credential`. Signed-in accounts receive the configured ICE credentials, so reserve static TURN credentials for deployments with trusted users.

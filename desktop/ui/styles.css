@@ -121,11 +121,29 @@ h1 {
   font-size: 12px;
 }
 .existing-workspace {
-  margin: 0 0 14px;
-  padding-top: 18px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 15px;
+}
+.setup-disclosure summary {
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--secondary);
+  font-size: 13px;
   font-weight: 600;
+}
+.setup-disclosure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+#local-tools {
+  margin-top: 10px;
+}
+.existing-workspace summary {
+  color: var(--text);
+}
+#connect-form {
+  margin-top: 12px;
 }
 .field-label {
   display: block;

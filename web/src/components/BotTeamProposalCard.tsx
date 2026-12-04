@@ -6,7 +6,6 @@ import type { BotTeamProposalCard as Proposal } from '../../../shared/bot-team-p
 import { createAppConnectionScope } from '../appConnections';
 import { confirmTeamConversation, type ConfirmedTeamConversation } from '../botTeamDraft';
 import './BotTeamProposalCard.css';
-import { GROUP_MAX_MEMBERS } from '../../../shared/group-members';
 
 const identifier = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value);
@@ -24,7 +23,6 @@ export function parseBotTeamProposal(value: unknown): Proposal | undefined {
     !string(card.summary, 2000) ||
     !string(card.leadKey, 40) ||
     !Array.isArray(card.members) ||
-    card.members.length > GROUP_MAX_MEMBERS ||
     (card.error !== undefined && !string(card.error, 2000))
   )
     return;
@@ -53,10 +51,8 @@ export function parseBotTeamProposal(value: unknown): Proposal | undefined {
       !identifier(result.leadAgentId) ||
       !Array.isArray(result.memberAgentIds) ||
       !result.memberAgentIds.every(identifier) ||
-      result.memberAgentIds.length > GROUP_MAX_MEMBERS ||
       !Array.isArray(result.createdAgentIds) ||
-      !result.createdAgentIds.every(identifier) ||
-      result.createdAgentIds.length > GROUP_MAX_MEMBERS)
+      !result.createdAgentIds.every(identifier))
   )
     return;
   return card;

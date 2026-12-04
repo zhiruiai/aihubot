@@ -397,3 +397,22 @@ async fn model_output_cannot_select_avatar_assets_or_add_permission_fields() {
     task.abort();
     f.close().await;
 }
+
+#[tokio::test]
+async fn explicit_grade_seven_team_size_preserves_all_requested_teachers() {
+    let f = Fixture::new().await;
+    let mut draft = proposal();
+    let mut members = Vec::new();
+    for number in 1..=8 {
+        members.push(member(&format!("t{number}"), &format!("Tutor {number}")));
+    }
+    draft["leadKey"] = json!("t1");
+    draft["members"] = json!(members);
+    let (task, _) = model(&f, draft, None).await;
+    let (status, receipt) = f.request("POST", &f.path("/bot-team-plans"), Some(json!({"requestId":uuid::Uuid::new_v4().to_string(),"goal":"组建一个由八位老师组成的七年级辅导团队"})), false, Some(&f.owner)).await;
+    assert_eq!(status, 202, "{receipt}");
+    let plan = ready(&f, receipt["id"].as_str().unwrap()).await;
+    assert_eq!(plan["draft"]["members"].as_array().unwrap().len(), 8);
+    task.abort();
+    f.close().await;
+}

@@ -14,7 +14,7 @@ import {
   checkbox,
 } from './fixtures/groupRecipientsFixture';
 
-test('actual recipient selector searches names and roles, preserves selected tags, marks the leader and caps native checkbox selection at six', async () => {
+test('actual recipient selector searches names and roles, preserves selected tags, marks the leader and supports adding a seventh Bot', async () => {
   let ui: any;
   const changes: any[] = [];
   ui = await harness(
@@ -40,10 +40,10 @@ test('actual recipient selector searches names and roles, preserves selected tag
       await ui.flush();
     }
     assert.equal(changes.at(-1).length, 6);
-    assert.match(ui.copy, /已选满 6 位/);
-    assert.equal(checkbox(ui, '选择收件人 伙伴7').props.disabled, true);
+    assert.equal(checkbox(ui, '选择收件人 伙伴7').props.disabled, false);
     checkbox(ui, '选择收件人 伙伴7').props.onChange({ target: { checked: true } });
-    assert.equal(changes.length, 6);
+    await ui.flush();
+    assert.equal(changes.at(-1).length, 7);
     const search = all(ui.tree, (node) => node.type === 'input' && node.props.type === 'search')[0];
     search.props.onChange({ target: { value: '报告' } });
     await ui.flush();
@@ -53,7 +53,7 @@ test('actual recipient selector searches names and roles, preserves selected tag
     );
     ui.button('移除收件人 伙伴1').props.onClick();
     await ui.flush();
-    assert.equal(changes.at(-1).length, 5);
+    assert.equal(changes.at(-1).length, 6);
     assert.match(ui.copy, /伙伴2负责人/);
     checkbox(ui, '选择收件人 伙伴8').props.onChange({ target: { checked: true } });
     await ui.flush();
@@ -62,7 +62,7 @@ test('actual recipient selector searches names and roles, preserves selected tag
     ui.setProps({ disabled: true });
     await ui.flush();
     oldRemove();
-    assert.equal(changes.length, 8);
+    assert.equal(changes.length, 9);
   } finally {
     ui.dispose();
   }
@@ -195,7 +195,7 @@ test('initial create mode honors owner commands and plan priority, while members
   }
 });
 
-test('actual manual group handler rejects one or seven Bots, prevents replay after an unknown response, and ignores retained callbacks after account changes', async () => {
+test('actual manual group handler rejects fewer than two or duplicate Bots, prevents replay after an unknown response, and ignores retained callbacks after account changes', async () => {
   const calls: any[] = [];
   const dispatched = deferred<void>();
   const ui = await harness(
@@ -211,21 +211,22 @@ test('actual manual group handler rejects one or seven Bots, prevents replay aft
   );
   try {
     await ui.flush();
-    for (const ids of [['bot-1'], agents.slice(0, 7).map((agent) => agent.id)]) {
+    for (const ids of [['bot-1'], ['bot-1', 'bot-1']]) {
       recipients(ui).props.onChange(ids);
       await ui.flush();
       ui.form().props.onSubmit({ preventDefault() {} });
       await ui.flush();
       assert.equal(calls.length, 0);
-      assert.match(ui.copy, /2–6/);
+      assert.match(ui.copy, /至少选择 2 位/);
     }
-    recipients(ui).props.onChange(['bot-1', 'bot-2']);
+    recipients(ui).props.onChange(agents.slice(0, 7).map((agent) => agent.id));
     await ui.flush();
     const submit = ui.form().props.onSubmit;
     submit({ preventDefault() {} });
     await dispatched.promise;
     await ui.flush();
     assert.equal(calls.length, 1);
+    assert.equal(JSON.parse(calls[0].init.body).agentIds.length, 7);
     submit({ preventDefault() {} });
     await dispatched.promise;
     await ui.flush();

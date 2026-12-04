@@ -134,7 +134,4 @@ export interface BotTeamCatalogRefreshResult {
   plan: BotTeamPlan;
 }
 
-export {
-  GROUP_MIN_MEMBERS as BOT_TEAM_MIN_MEMBERS,
-  GROUP_MAX_MEMBERS as BOT_TEAM_MAX_MEMBERS,
-} from './group-members.js';
+export { GROUP_MIN_MEMBERS as BOT_TEAM_MIN_MEMBERS } from './group-members.js';

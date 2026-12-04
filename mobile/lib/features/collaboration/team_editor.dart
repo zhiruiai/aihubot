@@ -14,7 +14,6 @@ class TeamEditor extends StatelessWidget {
   void add(bool reuse) {
     if (!controller.editable) return;
     final draft = controller.draft!, members = draft['members'] as List;
-    if (members.length >= 6) return;
     final used = members.map((m) => m['agentId']).toSet();
     final bot = controller.scope
         .items('agents')
@@ -73,7 +72,7 @@ class TeamEditor extends StatelessWidget {
           onChanged: (value) =>
               controller.update({...controller.draft!, 'summary': value}),
         ),
-        Text('${members.length}/6 · ${context.tr('mobileCollaborationCount')}'),
+        Text('${members.length} · ${context.tr('mobileCollaborationCount')}'),
         for (final member in members)
           TeamMemberEditor(
             key: ValueKey('${controller.editorVersion}:${member['key']}'),
@@ -84,15 +83,11 @@ class TeamEditor extends StatelessWidget {
           spacing: 8,
           children: [
             OutlinedButton(
-              onPressed: controller.editable && members.length < 6
-                  ? () => add(true)
-                  : null,
+              onPressed: controller.editable ? () => add(true) : null,
               child: Text(context.tr('mobileCollaborationAddExisting')),
             ),
             OutlinedButton(
-              onPressed: controller.editable && members.length < 6
-                  ? () => add(false)
-                  : null,
+              onPressed: controller.editable ? () => add(false) : null,
               child: Text(context.tr('mobileCollaborationAddNew')),
             ),
           ],

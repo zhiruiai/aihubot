@@ -89,6 +89,18 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
         400,
     )
     .await;
+    // A visiting colleague can bring the seventh Bot from their own space.
+    for number in 2..=6 {
+        let extra = post(
+            &f,
+            &format!("{host}/agents"),
+            json!({"name":format!("Review bot {number}")}),
+            false,
+            201,
+        )
+        .await;
+        post(&f, &endpoint, json!({"agentId":extra["id"]}), false, 201).await;
+    }
     let link = post(&f, &endpoint, json!({"agentId":b["id"]}), true, 201).await;
     assert_ne!(link["agentId"], b["id"]);
     assert_eq!(
@@ -104,6 +116,13 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
             Some(&f.member),
         )
         .await;
+    assert_eq!(
+        snapshot["conversation"]["agentIds"]
+            .as_array()
+            .unwrap()
+            .len(),
+        7
+    );
     let projected = snapshot["agents"]
         .as_array()
         .unwrap()

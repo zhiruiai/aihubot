@@ -55,7 +55,16 @@ const PROFILE_FIELDS: [&str; 6] = [
     "color",
 ];
 // SHA-256 of the six exact profile fields in each released catalog.
-const LEGACY_PROFILES: [(&str, &str); 6] = [
+const LEGACY_PROFILES: [(&str, &str); 8] = [
+    // Recruiters shipped with a six-member planning instruction.
+    (
+        "zh-CN",
+        "b36dd6fecf3b07a7ca0e5cf391e5be8a7ffe0b57272f32b3c8b18c4daf606b19",
+    ),
+    (
+        "en",
+        "4eeff06769cc1687cb8807392953361df4b6ed600117b4bdbc6f6adf6459126e",
+    ),
     // Profiles shipped before recruitment included specialist packages.
     (
         "zh-CN",

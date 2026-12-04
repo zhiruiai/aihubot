@@ -372,9 +372,6 @@ async fn add(
         let ids = chat["agentIds"]
             .as_array_mut()
             .ok_or_else(super::unavailable)?;
-        if ids.len() >= 6 {
-            return Err(ApiError::new(409, "工作组最多六位 Bot。"));
-        }
         ids.push(json!(id));
         chat["updatedAt"] = json!(iso(now()));
         WorkspaceStore::put_in(&mut tx, Table::Conversations, &chat).await?;

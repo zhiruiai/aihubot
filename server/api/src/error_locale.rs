@@ -84,7 +84,7 @@ fn message_en(message: &str, code: &str) -> &'static str {
         "请由 Bot 的拥有者在目标群聊中添加。" => {
             "The Bot’s owner can add it from the destination group."
         }
-        "工作组最多六位 Bot。" => "A group can include up to six Bots.",
+        "新工作组至少需要两位 Bot。" => "A new group needs at least two Bots.",
         "请选择授权资料夹内的普通文本文件。" => {
             "Choose a supported text file inside the authorized folder."
         }

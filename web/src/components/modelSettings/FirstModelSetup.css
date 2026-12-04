@@ -1,0 +1,48 @@
+.first-model-setup {
+  width: min(440px, calc(100vw - 32px));
+}
+.first-model-options {
+  display: grid;
+  gap: 8px;
+}
+.first-model-options > button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+}
+.first-model-options > button:hover:enabled {
+  border-color: var(--accent);
+  background: var(--surface-subtle);
+}
+.first-model-options svg {
+  width: 100%;
+  stroke-width: 1.7;
+  color: var(--muted);
+}
+.first-model-options strong,
+.first-model-options small {
+  display: block;
+}
+.first-model-options small,
+.first-model-fields small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.first-model-fields details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+.first-model-fields details input {
+  width: 100%;
+  margin-top: 6px;
+}

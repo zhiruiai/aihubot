@@ -1,5 +1,4 @@
 import { uiText } from '../../i18n';
-import { GROUP_MAX_MEMBERS, canEditGroupMembers } from '../../../../shared/group-members';
 import { GROUP_SETTINGS_LIMITS, type UpdateGroupSettings } from '../../../../shared/group-settings';
 import type { BotAgent, Conversation } from '../../../../shared/types';
 import '../GroupSettingsDialog.css';
@@ -35,17 +34,14 @@ export function payload(draft: GroupDraft): GroupDraft {
       : {}),
   };
 }
-export function problem(draft: GroupDraft, agents: BotAgent[], original: string[]): string {
+export function problem(draft: GroupDraft, agents: BotAgent[]): string {
   if (
     !draft.title.trim() ||
     draft.title.trim().length > GROUP_SETTINGS_LIMITS.title ||
     /[\r\n\x00-\x1f\x7f\u2028\u2029]/.test(draft.title)
   )
     return uiText('settings:text_3eba4b70963f');
-  if (!canEditGroupMembers(original, draft.agentIds))
-    return original.length > GROUP_MAX_MEMBERS
-      ? uiText('settings:text_34e3e8f27da9')
-      : uiText('settings:text_cde9b9029f20');
+  if (!draft.agentIds.length) return uiText('settings:text_cde9b9029f20');
   if (
     new Set(draft.agentIds).size !== draft.agentIds.length ||
     draft.agentIds.some((id) => !agents.some((agent) => agent.id === id))

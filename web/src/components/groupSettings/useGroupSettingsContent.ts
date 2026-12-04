@@ -104,7 +104,7 @@ export function useGroupSettingsContent(props: Props) {
     if (!scope.current(ticket) || running.current || reading.current || reviewRef.current || !base)
       return;
     const body = payload(draftRef.current),
-      issue = problem(body, latest.current.agents, base.conversation.agentIds);
+      issue = problem(body, latest.current.agents);
     if (issue) {
       setError(issue);
       return;

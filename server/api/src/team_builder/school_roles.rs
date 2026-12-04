@@ -79,6 +79,21 @@ fn has(value: &str, terms: &[&str]) -> bool {
     terms.iter().any(|term| value.contains(term))
 }
 
+// The three-core-subject default is only for requests without an explicit roster size.
+fn specifies_team_size(goal: &str) -> bool {
+    goal.match_indices(['位', '名', '人', '个'])
+        .any(|(offset, _)| {
+            let number = goal[..offset]
+                .trim_end()
+                .rsplit(|ch: char| {
+                    !ch.is_ascii_digit() && !"零一二两三四五六七八九十百千".contains(ch)
+                })
+                .next()
+                .unwrap_or_default();
+            !matches!(number, "" | "一" | "1")
+        })
+}
+
 fn profile_fit(profile: &Value, subject: &Subject) -> bool {
     let identity = format!(
         "{} {}",
@@ -95,6 +110,7 @@ impl<'a> SchoolRoster<'a> {
     pub(super) fn for_goal(goal: &str, agents: &'a [Value]) -> Option<Self> {
         let goal = goal.to_lowercase();
         if !has(&goal, GRADE_SEVEN)
+            || specifies_team_size(&goal)
             || has(&goal, OTHER_GRADES)
             || !has(&goal, TEACHING)
             || !has(&goal, &["团队", "组队", "工作组", "小组"])

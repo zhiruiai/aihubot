@@ -12,7 +12,7 @@ let bundle: Promise<{ script: string; style: string }> | undefined;
 export async function workspaceViewportFixture(
   page: Page,
   primaryBot?: PrimaryBotState,
-  roster?: Pick<Bootstrap, 'agents' | 'conversations'> & Partial<Pick<Bootstrap, 'messages'>>,
+  roster?: Partial<Pick<Bootstrap, 'agents' | 'conversations' | 'messages' | 'settings'>>,
 ) {
   bundle ??= build({
     stdin: {

@@ -142,6 +142,8 @@
 
 .group-recipient-tags {
   display: grid;
+  max-height: min(40vh, 22rem);
+  overflow-y: auto;
   gap: 2px;
   margin: 0 0 7px;
   padding: 0;

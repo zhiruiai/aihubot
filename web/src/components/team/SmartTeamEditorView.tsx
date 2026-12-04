@@ -1,6 +1,5 @@
 import { uiText } from '../../i18n';
 import { Check, ChevronDown, Loader2, Plus } from 'lucide-react';
-import { GROUP_MAX_MEMBERS } from '../../../../shared/group-members';
 import { newBotProfileDraft } from '../../botProfiles';
 import '../SmartTeamPanel.css';
 import './SmartTeamReview.css';
@@ -96,9 +95,9 @@ export function SmartTeamEditorView(model: SmartTeamModel) {
         <button
           type="button"
           className="secondary-button"
-          disabled={draftLocked || draft.members.length >= GROUP_MAX_MEMBERS}
+          disabled={draftLocked}
           onClick={() => {
-            if (latest.current.draft !== draft || draft.members.length >= GROUP_MAX_MEMBERS) return;
+            if (latest.current.draft !== draft || draftLocked) return;
             const existing = props.agents.find(
               (agent) =>
                 !draft.members.some((item) => item.kind === 'reuse' && item.agentId === agent.id),
@@ -122,8 +121,6 @@ export function SmartTeamEditorView(model: SmartTeamModel) {
         >
           <Plus size={14} aria-hidden="true" />
           {uiText('bots:text_cca24ce26810')}
-          {GROUP_MAX_MEMBERS}
-          {uiText('bots:text_5262cd9f9bdd')}
         </button>
       </div>
       <SmartTeamMembersView {...model} />

@@ -1,5 +1,18 @@
 import type zh from '../zh-CN/settings';
 export default {
+  firstModelTitle: 'Connect a model to your workspace',
+  firstModelOwn: 'Connect your own model',
+  firstModelOwnHelp: 'Use an API key, a local model or a compatible endpoint.',
+  firstModelTrial: 'Try Kilo without a key',
+  firstModelLater: 'Set up later',
+  firstModelSaved: 'Default model saved. Send a message to try it.',
+  firstModelShared: 'Your choice becomes the default model for this team.',
+  firstModelPersonal: 'Choose a default model to chat with your tutors and other Bots.',
+  firstModelBack: 'Back to options',
+  firstModelEndpoint: 'Custom service URL',
+  firstModelKeyHelp: 'Enter a key if your service requires one. Keyless services only need a URL.',
+  firstModelProfile: 'Saved profile',
+  firstModelVerify: 'Send a message after saving to check the connection.',
   avatarMotionStyle: 'Working animation',
   avatarOpenMotion: 'Open Bot Avatar · Ribbons',
   avatarMausMotion: 'OpenMausBot · Comets',

@@ -1,6 +1,6 @@
 import { currentLanguage, uiText } from '../../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { GROUP_MAX_MEMBERS, GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
+import { GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { createAppConnectionScope } from '../../appConnections';
 import { useAvatarEdits } from '../../avatarImages';
 import { newBotProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
@@ -145,12 +145,10 @@ export function useCreateDialogContent(props: Props & { avatarBodyColor?: string
             selectedTitle.length > 100 ||
             /[\x00-\x1f\x7f\u2028\u2029]/.test(selectedTitle) ||
             selectedIds.length < GROUP_MIN_MEMBERS ||
-            selectedIds.length > GROUP_MAX_MEMBERS ||
             new Set(selectedIds).size !== selectedIds.length ||
             selectedIds.some((id) => !latest.current.agents.some((agent) => agent.id === id))
           ? uiText('bots:text_d2b178492a53', {
               value0: GROUP_MIN_MEMBERS,
-              value1: GROUP_MAX_MEMBERS,
             })
           : '';
     if (problem) {

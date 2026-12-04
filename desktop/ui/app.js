@@ -28,6 +28,8 @@
     languageStatus.textContent = persisted ? '' : t('languageUnsaved');
   }
   const form = document.getElementById('connect-form');
+  const remoteWorkspace = document.getElementById('remote-workspace');
+  const localTools = document.getElementById('local-tools');
   const address = document.getElementById('workspace-url');
   const connectButton = document.getElementById('connect-button');
   const connectLabel = document.getElementById('connect-label');
@@ -70,6 +72,7 @@
     const busy =
       localStarting || status === 'loading' || status === 'connecting' || status === 'connected';
     startLocalButton.disabled = busy || !localAvailable || !bridge?.startLocal;
+    localTools.hidden = !hostControlAvailable && !egoAvailable;
     hostControlOption.hidden = !hostControlAvailable;
     hostControlInput.disabled = busy;
     egoOption.hidden = !egoAvailable;
@@ -126,8 +129,17 @@
     if (state.status === 'connected') hostControlEdited = egoEdited = false;
     if (!hostControlEdited) hostControlInput.checked = state.localHostControlSelected === true;
     if (!egoEdited) egoInput.checked = state.localEgoSelected === true;
+    // Make saved access choices visible before the next local launch.
+    if (hostControlInput.checked || egoInput.checked) localTools.open = true;
     localError = typeof state.localError === 'string' ? state.localError.slice(0, 1000) : '';
     const savedUrl = typeof state.url === 'string' && state.url ? state.url : DEFAULT_URL;
+    if (
+      !localAvailable ||
+      (first && savedUrl !== DEFAULT_URL) ||
+      (!localStarting && (state.status === 'error' || state.status === 'connecting'))
+    ) {
+      remoteWorkspace.open = true;
+    }
     if (
       first ||
       !edited ||

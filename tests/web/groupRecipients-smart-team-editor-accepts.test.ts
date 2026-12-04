@@ -13,8 +13,8 @@ import {
   plan,
 } from './fixtures/groupRecipientsFixture';
 
-test('actual smart-team editor accepts six members, blocks a seventh and preserves legacy one-member plans for explicit correction before commit', async () => {
-  for (const initial of [6, 1]) {
+test('actual smart-team editor accepts seven members, allows an eighth and preserves legacy one-member plans for explicit correction before commit', async () => {
+  for (const initial of [7, 1]) {
     const state = plan(initial),
       writes: any[] = [];
     const ui = await harness(
@@ -51,24 +51,18 @@ test('actual smart-team editor accepts six members, blocks a seventh and preserv
     );
     try {
       await ui.flush();
-      if (initial === 6) {
-        const add = ui.button('添加成员 · 最多 6 位');
-        assert.equal(add.props.disabled, true);
-        add.props.onClick();
-        await ui.flush();
-        assert.equal(
-          all(ui.tree, (node) => node.props?.className === 'smart-team-member').length,
-          6,
-        );
+      if (initial === 7) {
+        const add = ui.button('添加成员');
+        assert.equal(add.props.disabled, false);
         ui.button('确认创建协作团队').props.onClick();
         await ui.flush();
         assert.equal(writes.length, 1);
-        assert.equal(writes[0].draft.members.length, 6);
+        assert.equal(writes[0].draft.members.length, 7);
       } else {
         ui.button('确认创建协作团队').props.onClick();
         await ui.flush();
         assert.equal(writes.length, 0);
-        assert.match(ui.copy, /2–6/);
+        assert.match(ui.copy, /至少选择 2 位/);
         ui.field('群聊名称').props.onChange({ target: { value: '保留旧的单人成稿' } });
         await ui.flush();
         ui.button('保存草稿').props.onClick();
@@ -79,7 +73,7 @@ test('actual smart-team editor accepts six members, blocks a seventh and preserv
           1,
           'saving the old draft does not create a group',
         );
-        ui.button('添加成员 · 最多 6 位').props.onClick();
+        ui.button('添加成员').props.onClick();
         await ui.flush();
         assert.equal(
           all(ui.tree, (node) => node.props?.className === 'smart-team-member').length,
@@ -92,7 +86,7 @@ test('actual smart-team editor accepts six members, blocks a seventh and preserv
     }
   }
   const { parseBotTeamProposal } = await compile('web/src/components/BotTeamProposalCard.tsx');
-  const ready = plan(6);
+  const ready = plan(7);
   const card = {
     planId: ready.id,
     revision: ready.revision,
@@ -109,13 +103,13 @@ test('actual smart-team editor accepts six members, blocks a seventh and preserv
   assert.equal(
     parseBotTeamProposal({
       ...card,
-      members: [...card.members, { ...card.members[0], key: 'seventh' }],
+      members: [...card.members, { ...card.members[0], key: card.members[0].key }],
     }),
     undefined,
   );
 });
 
-test('actual oversized legacy group can reorder and shrink only its original members; saving within six allows later addition, and a one-member group stays editable', async () => {
+test('existing seven-Bot groups can change leaders and add an eighth member in one save, and a one-member group stays editable', async () => {
   for (const count of [7, 1]) {
     let stored = {
       id: 'legacy-group',
@@ -143,33 +137,17 @@ test('actual oversized legacy group can reorder and shrink only its original mem
     try {
       await ui.flush();
       if (count === 7) {
-        assert.match(ui.copy, /已有的 7 人工作组/);
-        assert.equal(checkbox(ui, '群聊成员 伙伴8').props.disabled, true);
+        const add = checkbox(ui, '群聊成员 伙伴8');
+        assert.equal(add.props.disabled, false);
+        add.props.onChange({ target: { checked: true } });
+        await ui.flush();
         ui.field('负责人').props.onChange({ target: { value: 'bot-7' } });
         await ui.flush();
         ui.form().props.onSubmit({ preventDefault() {} });
         await ui.flush();
-        assert.equal(bodies[0].agentIds.length, 7);
+        assert.equal(bodies[0].agentIds.length, 8);
         assert.equal(bodies[0].agentIds[0], 'bot-7');
-        for (const name of ['伙伴6', '伙伴7']) {
-          checkbox(ui, `群聊成员 ${name}`).props.onChange({ target: { checked: false } });
-          await ui.flush();
-        }
-        const add = checkbox(ui, '群聊成员 伙伴8');
-        assert.equal(add.props.disabled, true);
-        add.props.onChange({ target: { checked: true } });
-        await ui.flush();
-        ui.form().props.onSubmit({ preventDefault() {} });
-        await ui.flush();
-        assert.equal(bodies[1].agentIds.length, 5);
-        assert.equal(bodies[1].agentIds.includes('bot-8'), false);
-        assert.equal(checkbox(ui, '群聊成员 伙伴8').props.disabled, false);
-        checkbox(ui, '群聊成员 伙伴8').props.onChange({ target: { checked: true } });
-        await ui.flush();
-        ui.form().props.onSubmit({ preventDefault() {} });
-        await ui.flush();
-        assert.equal(bodies[2].agentIds.length, 6);
-        assert.equal(bodies[2].agentIds.at(-1), 'bot-8');
+        assert.equal(bodies[0].agentIds.at(-1), 'bot-8');
       } else {
         ui.field('群聊名称').props.onChange({ target: { value: '继续使用单人工作组' } });
         await ui.flush();

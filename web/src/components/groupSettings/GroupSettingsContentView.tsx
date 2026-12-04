@@ -1,6 +1,5 @@
 import { uiText } from '../../i18n';
 import { Check, Loader2, RefreshCw, Search, Users } from 'lucide-react';
-import { canEditGroupMembers, GROUP_MAX_MEMBERS } from '../../../../shared/group-members';
 import { GROUP_SETTINGS_LIMITS } from '../../../../shared/group-settings';
 import { Avatar } from '../Avatar';
 import '../GroupSettingsDialog.css';
@@ -47,7 +46,9 @@ export function GroupSettingsContentView(model: GroupSettingsContentModel) {
     setMemberQuery,
   } = model;
   const choices = [
-    ...props.agents,
+    ...props.agents.filter(
+      (agent) => !agent.groupMemberBot || base?.conversation.agentIds.includes(agent.id),
+    ),
     ...members.filter((agent) => !props.agents.some((item) => item.id === agent.id)),
   ].filter((agent) =>
     `${agent.name} ${agent.role}`
@@ -257,18 +258,10 @@ export function GroupSettingsContentView(model: GroupSettingsContentModel) {
             </select>
           </label>
           <p className="field-help">{uiText('settings:text_bb60d84a7092')}</p>
-          {!!base && base.conversation.agentIds.length > GROUP_MAX_MEMBERS && (
-            <p className="group-settings-notice">
-              {uiText('settings:text_efa9025599bb')}
-              {base.conversation.agentIds.length} {uiText('settings:text_a10d41d48bc7')}
-              {GROUP_MAX_MEMBERS} {uiText('settings:text_feabc12df203')}
-            </p>
-          )}
           <fieldset className="group-member-picker" disabled={locked}>
             <legend>
               {uiText('settings:text_a6ec5d1c6a76')}
-              {draft.agentIds.length}/
-              {Math.max(GROUP_MAX_MEMBERS, base?.conversation.agentIds.length || 0)}
+              {draft.agentIds.length}
             </legend>
             <div className="group-member-selected" aria-live="polite">
               {members.map((agent) => (
@@ -301,22 +294,11 @@ export function GroupSettingsContentView(model: GroupSettingsContentModel) {
                   type="checkbox"
                   aria-label={uiText('settings:text_074a6fc7b65a', { value0: agent.name })}
                   checked={draft.agentIds.includes(agent.id)}
-                  disabled={
-                    locked ||
-                    (!draft.agentIds.includes(agent.id) &&
-                      !canEditGroupMembers(base?.conversation.agentIds || [], [
-                        ...draft.agentIds,
-                        agent.id,
-                      ]))
-                  }
+                  disabled={locked}
                   onChange={(event) => {
                     if (
                       event.target.checked &&
-                      (!base ||
-                        !canEditGroupMembers(base.conversation.agentIds, [
-                          ...draftRef.current.agentIds,
-                          agent.id,
-                        ]))
+                      (!base || draftRef.current.agentIds.includes(agent.id))
                     )
                       return;
                     update((value) => ({

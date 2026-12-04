@@ -27,13 +27,17 @@ export function selectBotMention(
   draft: ComposerState,
   agentId: string,
   group: boolean,
+  sharedGroup = false,
 ): ComposerState {
-  if (!group || draft.appContext) return { ...draft, agentId, mentions: undefined };
+  if (!group || draft.appContext || draft.skillId)
+    return { ...draft, agentId, mentions: undefined };
   if (draft.mentions && 'everyone' in draft.mentions) return draft;
   const ids = draft.mentions?.agentIds ?? (draft.agentId ? [draft.agentId] : []);
+  if (sharedGroup && draft.agentId === agentId && !draft.mentions)
+    return { ...draft, agentId: undefined, mentions: { agentIds: [agentId] } };
   if (ids.includes(agentId) || ids.length >= MAX_GROUP_MENTIONS) return draft;
   const next = [...ids, agentId];
-  return next.length === 1
+  return next.length === 1 && !sharedGroup
     ? { ...draft, agentId }
     : { ...draft, agentId: undefined, mentions: { agentIds: next } };
 }
@@ -47,12 +51,13 @@ export function removeMention(
   draft: ComposerState,
   id: string | undefined,
   name?: string,
+  sharedGroup = false,
 ): ComposerState {
   const text = removeInlineLabel(draft.text, name);
   if (!draft.mentions || 'everyone' in draft.mentions)
     return { ...draft, text, agentId: undefined, mentions: undefined, skillId: undefined };
   const remaining = draft.mentions.agentIds.filter((agentId) => agentId !== id);
-  return remaining.length > 1
+  return remaining.length > 1 || (sharedGroup && remaining.length === 1)
     ? { ...draft, text, mentions: { agentIds: remaining } }
     : { ...draft, text, agentId: remaining[0], mentions: undefined };
 }

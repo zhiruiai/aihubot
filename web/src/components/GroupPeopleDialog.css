@@ -39,6 +39,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.group-bot-added {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .group-roster-member strong {
   color: var(--text);
   font-weight: 600;

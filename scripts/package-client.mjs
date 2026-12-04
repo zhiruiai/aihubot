@@ -13,7 +13,6 @@ import {
 import { spawn } from 'node:child_process';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { writeMacLocalizations } from './client-localizations.mjs';
 import { parseClientArguments } from './desktop/options.mjs';
 import { stageDesktopRuntime } from './desktop/runtime-package.mjs';
@@ -39,6 +38,8 @@ const entryFiles = [
   'local-authorization.cjs',
   'shared-download.cjs',
   'notifications.cjs',
+  'device-folder.cjs',
+  'device-files.cjs',
   'menus.cjs',
   'language.cjs',
   'appearance.cjs',

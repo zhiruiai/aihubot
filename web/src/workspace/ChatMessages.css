@@ -163,3 +163,11 @@
 .skill-read-details code {
   display: block;
 }
+
+.shared-group-device-receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

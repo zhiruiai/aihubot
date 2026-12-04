@@ -32,6 +32,7 @@ mod model_routing;
 mod private_delegation;
 mod run_activity;
 mod run_context;
+mod run_events;
 mod run_deadline;
 mod run_knowledge;
 mod selected_skill;
@@ -39,6 +40,7 @@ mod skill_authoring;
 
 mod admission_gate;
 mod computer_tools;
+mod device_folder;
 mod document_worker;
 mod exa_transport;
 mod file_delivery;

@@ -1,4 +1,5 @@
 import { PendingLunarLesson } from '../../components/PendingLunarLesson';
+import { DeviceFolderReceipt } from '../../components/DeviceFolderReceipt';
 import { Info, Phone, PhoneMissed, PhoneOff, Reply } from 'lucide-react';
 import { Fragment, useEffect, useRef } from 'react';
 import type { Message } from '../../../../shared/types';
@@ -293,6 +294,7 @@ export function SharedGroupTimeline({
                         {streaming && <span className="typing-cursor" aria-hidden="true" />}
                       </div>
                     )}
+                    <DeviceFolderReceipt message={message} members={members} />
                     {(showTime || canReply) && (
                       <div className={`message-footer${showTime ? '' : ' compact-message-footer'}`}>
                         {showTime && (

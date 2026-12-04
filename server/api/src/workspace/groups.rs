@@ -34,7 +34,12 @@ pub async fn members(
         if !seen.insert(id) {
             return Err(ApiError::bad("不能重复选择同一位Bot。"));
         }
-        mutations::find(conn, Table::Agents, id).await?;
+        let agent = mutations::find(conn, Table::Agents, id).await?;
+        if agent.get("groupMemberBot").is_some()
+            && !old_ids.is_some_and(|ids| ids.contains(&json!(id)))
+        {
+            return Err(ApiError::bad("请由 Bot 的拥有者在目标群聊中添加。"));
+        }
     }
     Ok(ids.clone())
 }

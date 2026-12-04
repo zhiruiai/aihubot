@@ -146,5 +146,17 @@
   "authorizationChanged": "The computer has changed. Refresh its status before changing authorization.",
   "authorizationRefresh": "Refresh authorization",
   "authorizationAutomaticReceipt": "Full access · Automatic execution",
-  "authorizationOnceOnly": "Approval applies only to this action."
+  "authorizationOnceOnly": "Approval applies only to this action.",
+  "device_folder_title": "My computer",
+  "device_folder_help": "Mention your own Bot in a shared chat to list the chosen folder and read or create TXT, MD, CSV, TSV, or JSON files up to 64 KiB.",
+  "device_folder_enable": "Let my Bots use this computer",
+  "device_folder_disable": "Stop sharing",
+  "device_folder_error": "Check your sign-in and connection. If this account is connected on another computer, stop sharing there first.",
+  "device_folder_online": "Connected",
+  "device_folder_off": "Off",
+  "device_folder_offline": "Offline",
+  "device_folder_occupied": "Account connected elsewhere",
+  "device_folder_folderChanged": "Folder changed. Choose it again.",
+  "device_folder_retrying": "Reconnecting",
+  "device_folder_reconnect": "Reconnect"
 }

@@ -9,7 +9,6 @@ import './composerCommands.css';
 
 export type ComposerInputProps = CommandProps & {
   websitePrompt?: string;
-  sharedGroup?: boolean;
   destinationId?: string;
 } & Pick<
     WorkspaceModel,

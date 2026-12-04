@@ -7,6 +7,7 @@ pub async fn initialize(store: &WorkspaceStore) -> Result<()> {
     let mut tx = store.begin().await?;
     super::model::initialize(&mut tx).await?;
     super::collaboration::followups::initialize(&mut tx).await?;
+    super::collaboration::member_bots::initialize(&mut tx).await?;
     super::usage::initialize(&mut tx).await?;
     super::creation::initialize(&mut tx).await?;
     super::website_projects::initialize(&mut tx).await?;

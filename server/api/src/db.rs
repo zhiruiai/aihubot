@@ -33,6 +33,7 @@ pub struct State {
     pub bot_templates: Arc<crate::bot_templates::BotTemplates>,
     pub apps: Arc<crate::apps::AppsRuntime>,
     pub computer: Arc<crate::computer::ComputerRuntime>,
+    pub(crate) device_folders: Arc<crate::computer::device_folders::DeviceFolders>,
     pub speech: Arc<crate::speech::SpeechService>,
     pub teaching: Arc<crate::teaching::TeachingRuntime>,
     pub agent_runs: Arc<crate::agent::AgentRegistry>,
@@ -98,6 +99,7 @@ impl State {
             bot_templates,
             apps: Arc::new(crate::apps::AppsRuntime::default()),
             computer: Arc::new(crate::computer::ComputerRuntime::default()),
+            device_folders: Arc::default(),
             speech: Arc::new(crate::speech::SpeechService::default()),
             teaching: Arc::new(crate::teaching::TeachingRuntime::default()),
             agent_runs: Arc::new(crate::agent::AgentRegistry::default()),
@@ -122,6 +124,7 @@ impl State {
         self.teaching.close().await;
         self.speech.close().await;
         self.apps.close(self).await;
+        self.device_folders.close();
         self.computer.close().await;
         self.agent_runs.shutdown().await;
         self.workspace.close().await;

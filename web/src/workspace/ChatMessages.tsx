@@ -1,6 +1,7 @@
 import { PendingLunarLesson } from '../components/PendingLunarLesson';
 import { displayAvatarColor } from '../../../shared/avatar-palette';
 import { uiText } from '../i18n';
+import { DeviceFolderReceipt } from '../components/DeviceFolderReceipt';
 import { ChatMentionStatus } from '../components/ChatMentionStatus';
 import { Check, Info, MessageSquare } from 'lucide-react';
 import {
@@ -400,6 +401,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                           latestWebsiteUpdate={websiteUpdates.get(m.id)}
                           openWebsiteProject={openWebsiteProject}
                         />
+                        <DeviceFolderReceipt message={m} members={people} />
                         <ChatMentionStatus message={m} agents={data.agents} />
                         {!m.mentions && m.delivery && m.delivery.state !== 'delivered' && (
                           <DeliveryNotice

@@ -50,6 +50,7 @@ export type CommandProps = Pick<
   threadRootId?: string;
   recruiter?: RecruiterShortcut;
   people?: readonly GroupPerson[];
+  sharedGroup?: boolean;
   currentUserId?: string;
 };
 
@@ -301,7 +302,7 @@ export function useComposerCommands(props: CommandProps) {
         ? previous
         : {
             ...(selected.kind === 'mention'
-              ? selectBotMention(previous, selected.agent.id, group)
+              ? selectBotMention(previous, selected.agent.id, group, props.sharedGroup)
               : previous),
             text: next.text,
             ...(selected.kind === 'personMention'

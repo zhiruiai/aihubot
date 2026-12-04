@@ -7,6 +7,7 @@ function clearNativeInput(current) {
   current.oauthInput = undefined;
   current.sharedFileInput = undefined;
   current.notificationInput = undefined;
+  current.deviceFolderInput = undefined;
 }
 function createInputPermissions({ getConnection, getWindow, machine, now }) {
   function foregroundFrame(contents, origin) {
@@ -87,6 +88,8 @@ function createInputPermissions({ getConnection, getWindow, machine, now }) {
           current.oauthInput = { frame, url: frame.url, expiresAt: now() + 5000 };
         if (!microphoneOnly)
           current.sharedFileInput = { frame, url: frame.url, expiresAt: now() + 5000 };
+        if (!microphoneOnly)
+          current.deviceFolderInput = { frame, url: frame.url, expiresAt: now() + 5000 };
         if (!microphoneOnly)
           current.notificationInput = { frame, url: frame.url, expiresAt: now() + 5000 };
         if (!microphoneOnly)

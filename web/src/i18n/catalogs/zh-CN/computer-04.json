@@ -146,5 +146,17 @@
   "authorizationChanged": "电脑已切换，请刷新电脑状态后再设置授权。",
   "authorizationRefresh": "刷新授权状态",
   "authorizationAutomaticReceipt": "完全授权 · 自动执行",
-  "authorizationOnceOnly": "批准仅适用于本次操作。"
+  "authorizationOnceOnly": "批准仅适用于本次操作。",
+  "device_folder_title": "我的电脑",
+  "device_folder_help": "在共享群里 @ 自己的 Bot，它可以列出所选资料夹，并读取或新建 TXT、MD、CSV、TSV、JSON 文件。每个文件最多 64 KiB。",
+  "device_folder_enable": "让我的 Bot 使用这台电脑",
+  "device_folder_disable": "停止授权",
+  "device_folder_error": "未能完成操作。请检查登录与网络，并确认当前账号在其他电脑上已停止授权。",
+  "device_folder_online": "已连接",
+  "device_folder_off": "未授权",
+  "device_folder_offline": "已离线",
+  "device_folder_occupied": "账号已连接其他电脑",
+  "device_folder_folderChanged": "资料夹位置已变更，请重新选择",
+  "device_folder_retrying": "正在重连",
+  "device_folder_reconnect": "重新连接"
 }

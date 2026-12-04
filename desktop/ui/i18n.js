@@ -10,6 +10,19 @@
   // Keep product data and addresses outside this UI-only catalog.
   const entries = {
     windowTitle: ['Ai-HuBot(新一代HITL)', 'Ai-HuBot (Next-generation HITL)'],
+    folderChoose: [
+      '选择允许 {{origin}} 中自己的 Bot 使用的资料夹',
+      'Choose a folder for your own Bots on {{origin}}',
+    ],
+    folderAllow: ['授权此资料夹', 'Allow this folder'],
+    folderFailed: [
+      '未能连接资料夹，请检查登录账号和连接后重试。',
+      'Check your sign-in and connection, then try again.',
+    ],
+    folderOccupied: [
+      '此账号已连接另一台电脑，请先在那里停用资料夹。',
+      'Another computer is connected to this account. Disconnect its folder first.',
+    ],
     pageTitle: ['连接工作空间 · aihubot', 'Connect to a workspace · aihubot'],
     connectWorkspace: ['连接工作空间', 'Connect to workspace'],
     heading: ['连接你的工作空间', 'Connect to your workspace'],

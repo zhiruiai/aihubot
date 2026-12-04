@@ -197,3 +197,17 @@
     min-height: 44px;
   }
 }
+
+.device-folder-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.device-folder-state strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

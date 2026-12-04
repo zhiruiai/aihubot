@@ -369,7 +369,9 @@ export function ChatComposerView(
             members={members}
             unavailable={mentionsUnavailable}
             onRemove={(id, name) =>
-              updateComposer(composerKey, (draft) => removeMention(draft, id, name))
+              updateComposer(composerKey, (draft) =>
+                removeMention(draft, id, name, props.sharedGroup),
+              )
             }
           />
           <DictationStatus

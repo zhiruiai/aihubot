@@ -191,4 +191,30 @@ function createSetupWindow({
   installMenu();
   return window;
 }
-module.exports = { createProductView, closeProductView, createSetupWindow };
+function bindProductActions({
+  ipcMain,
+  localized,
+  openAppAuthorization,
+  fileDownloads,
+  notifications,
+  deviceFolder,
+}) {
+  for (const method of ['resume', 'status', 'enable', 'disable'])
+    ipcMain.handle('openbot-device-folder:' + method, (event, value) =>
+      deviceFolder.handle(method, event, value),
+    );
+  ipcMain.handle('openbot-app:authorize', (event, value) =>
+    localized(() => openAppAuthorization(event, value)),
+  );
+  ipcMain.handle('openbot-files:download-shared', (event, value) =>
+    localized(() => fileDownloads.shared(event, value)),
+  );
+  ipcMain.handle('openbot-files:download-website', (event, value) =>
+    localized(() => fileDownloads.website(event, value)),
+  );
+  for (const method of ['permission', 'requestPermission', 'show', 'clear'])
+    ipcMain.handle(`openbot-notifications:${method}`, (event, value) =>
+      notifications[method](event, value),
+    );
+}
+module.exports = { createProductView, closeProductView, createSetupWindow, bindProductActions };

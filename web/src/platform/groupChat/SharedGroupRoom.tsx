@@ -376,7 +376,7 @@ export function SharedGroupRoom({
           userId={userId}
           people={snapshot}
           agents={snapshot.agents}
-          allowDirect={!snapshot.conversation.isHumanDirect}
+          isDirect={snapshot.conversation.isHumanDirect}
           reload={() => void refresh()}
           onClose={() => setPeople(false)}
         />

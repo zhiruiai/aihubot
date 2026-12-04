@@ -1,3 +1,4 @@
+import { deviceFolder, personalFolderScope } from './deviceFolder';
 import { uiText } from './i18n/account';
 import {
   lazy,
@@ -225,6 +226,17 @@ function AccountWorkspace({
 }) {
   const [session, setSession] = useState<AccountSession | null>(null),
     [error, setError] = useState('');
+  const folderScope = personalFolderScope(session);
+  const folderOwner = folderScope?.expectedUser,
+    folderWorkspace = folderScope?.workspaceId;
+  const inChat = !panel && (!!group || !!workspaceId);
+  useEffect(() => {
+    if (inChat && folderOwner && folderWorkspace) {
+      void deviceFolder()
+        ?.resume({ expectedUser: folderOwner, workspaceId: folderWorkspace })
+        .catch(() => {});
+    }
+  }, [inChat, folderOwner, folderWorkspace]);
   const request = useRef(0);
   const lastWorkspace = useRef<{ id: string; userId?: string }>(undefined);
   const returnPath = () => {

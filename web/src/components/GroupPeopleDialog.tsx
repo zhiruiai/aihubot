@@ -24,7 +24,7 @@ import { uiText } from '../i18n';
 import { useOpenConversationRoute } from '../platform/conversationRoutes';
 import { platformApi, platformTime } from '../platform/platformApi';
 import { PersonInitial } from './PersonInitial';
-import { Avatar } from './Avatar';
+import { GroupBotRoster } from './GroupBotRoster';
 import { GroupContactOptions } from './GroupContactOptions';
 import { useContacts } from '../useContacts';
 import { Dialog, IconButton } from './UI';
@@ -40,7 +40,7 @@ type Props = {
   error?: string;
   reload: () => void;
   onClose: () => void;
-  allowDirect?: boolean;
+  isDirect?: boolean;
 };
 
 export function GroupPeopleDialog(props: Props) {
@@ -57,7 +57,7 @@ function GroupPeoplePanel({
   error,
   reload,
   onClose,
-  allowDirect = true,
+  isDirect = false,
 }: Props) {
   const contacts = useContacts(userId);
   const openConversation = useOpenConversationRoute();
@@ -327,7 +327,7 @@ function GroupPeoplePanel({
                         )}
                       </div>
                       <div className="group-member-actions">
-                        {allowDirect && !self && (
+                        {!isDirect && !self && (
                           <button
                             type="button"
                             className="group-roster-direct"
@@ -404,24 +404,14 @@ function GroupPeoplePanel({
               </ul>
             </section>
           )}
-          {agents.length > 0 && (
-            <section className="group-roster-section">
-              <div className="group-roster-heading">
-                <h3>{uiText('workspace:groupRosterBots')}</h3>
-              </div>
-              <ul className="group-people-list">
-                {agents.map((agent) => (
-                  <li key={agent.id}>
-                    <Avatar agent={agent} size={32} />
-                    <div className="group-roster-member">
-                      <strong title={agent.name}>{agent.name}</strong>
-                      {agent.role && <small title={agent.role}>{agent.role}</small>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <GroupBotRoster
+            group={group}
+            userId={userId}
+            agents={agents}
+            members={members}
+            canBring={people?.shared === true && !isDirect}
+            reload={reload}
+          />
           {people && <GroupContactOptions {...contacts} />}
         </>
       )}

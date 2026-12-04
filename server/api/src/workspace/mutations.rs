@@ -34,7 +34,7 @@ pub async fn find(conn: &mut SqliteConnection, table: Table, id: &str) -> Result
         .ok_or_else(|| ApiError::new(404, "项目不存在。"))
 }
 pub fn local(agent: &Value) -> Result<()> {
-    if agent.get("sharedBot").is_some() {
+    if agent.get("sharedBot").is_some() || agent.get("groupMemberBot").is_some() {
         return Err(ApiError::new(403, "共享 Bot 的定义由来源拥有者维护。"));
     }
     Ok(())

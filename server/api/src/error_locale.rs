@@ -72,19 +72,65 @@ pub async fn translate(response: Response) -> Response {
 }
 fn message_en(message: &str, code: &str) -> &'static str {
     match message {
+        "只能带入自己当前拥有的 Bot。" => "Choose a Bot that you currently own.",
+        "这位群成员的 Bot 已不可用。" => {
+            "This group member’s Bot is no longer available."
+        }
+        "同事私聊不能加入 Bot。" => "Bots can only join group conversations.",
+        "请由 Bot 的拥有者在目标群聊中添加。" => {
+            "The Bot’s owner can add it from the destination group."
+        }
+        "工作组最多六位 Bot。" => "A group can include up to six Bots.",
+        "请选择授权资料夹内的普通文本文件。" => {
+            "Choose a supported text file inside the authorized folder."
+        }
+        "客户端资料夹回执无效。" => "The desktop returned an invalid folder receipt.",
+        "客户端未完成资料夹操作。" => {
+            "The desktop did not complete the folder operation."
+        }
+        "当前账户的客户端资料夹未连接。请在桌面客户端的设置 → 电脑中连接。" => {
+            "Your desktop folder is offline. Connect it in the desktop client under Settings → Computer."
+        }
+        "客户端操作已开始，未收到回执，请先检查资料夹。" => {
+            "The operation started but no receipt arrived. Check the desktop folder before trying again."
+        }
+        "请在本人的个人空间连接客户端资料夹。" => "Connect the desktop folder from your own personal workspace.",
+        "客户端资料夹连接已失效。" => "The desktop folder connection expired.",
+        "客户端资料夹任务已变化。" => "The desktop folder task is no longer available.",
+        "只能使用本人 Bot 的客户端资料夹。" => {
+            "You can only use the desktop folder with your own Bot."
+        }
+        "客户端资料夹正在处理另一项任务。" => {
+            "The desktop folder is busy with another task."
+        }
+        "请连接共享服务后使用客户端资料夹。" => {
+            "Connect to the shared service to use a desktop folder."
+        }
+        "请先断开当前账户已连接的客户端资料夹。" => {
+            "Disconnect the current desktop folder before connecting another one."
+        }
+        "资料夹接口不存在。" => "The requested desktop folder operation does not exist.",
         "群聊跟进记录暂不可读。" => "This group follow-up is temporarily unavailable.",
         "跟进标识无效。" => "The follow-up request ID is invalid.",
         "请选择有效的跟进时间。" => "Choose a valid reminder time.",
         "请先邀请同事加入群聊。" => "Invite a coworker to the group first.",
-        "同一跟进请求不能用于不同内容。" => "This follow-up request was already used with different details.",
+        "同一跟进请求不能用于不同内容。" => {
+            "This follow-up request was already used with different details."
+        }
         "跟进时间须在未来 30 天内。" => "Choose a reminder time in the next 30 days.",
-        "确认人、Bot 或原消息已离开当前群聊。" => "The reviewer, Bot, or original message is no longer in this group.",
-        "当前群已有待确认的跟进。" => "This group already has a follow-up awaiting confirmation.",
+        "确认人、Bot 或原消息已离开当前群聊。" => {
+            "The reviewer, Bot, or original message is no longer in this group."
+        }
+        "当前群已有待确认的跟进。" => {
+            "This group already has a follow-up awaiting confirmation."
+        }
         "跟进不存在。" => "The follow-up does not exist.",
         "当前账户不能提交这项确认。" => "This account cannot act on the follow-up.",
         "请选择确认或取消。" => "Choose to confirm or cancel the follow-up.",
         "跟进状态已变化。" => "The follow-up status has changed.",
-        "Bot 或原消息已离开当前群聊。" => "The Bot or original message is no longer in this group.",
+        "Bot 或原消息已离开当前群聊。" => {
+            "The Bot or original message is no longer in this group."
+        }
         "请在会话中发送语音消息。" => "Send the voice message from a conversation.",
         "语音消息标识无效。" => "Invalid voice message identifier.",
         "请在会话中发送有效的WAV录音。" => {

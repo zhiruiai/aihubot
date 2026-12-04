@@ -10,6 +10,7 @@ pub mod cloud_provider;
 pub mod controller;
 mod controller_activity;
 pub mod controls;
+pub(crate) mod device_folders;
 mod discovery;
 pub mod frames;
 mod job_retirement;
@@ -32,6 +33,7 @@ pub mod validation;
 pub use controller::ComputerRuntime;
 pub fn router() -> axum::Router<crate::db::State> {
     axum::Router::new()
+        .merge(device_folders::router())
         .route(
             "/api/workspaces/{wid}/cloud-computer",
             axum::routing::get(routes::cloud_status),

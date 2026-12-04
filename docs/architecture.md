@@ -35,7 +35,11 @@ flowchart LR
         Contacts["Optional address book · coworker lookup"]
         Scope["Rust run queue · recheck grants and authorize tools"]
         SharedPi["Node.js · Cordis and Pi"]
-        Workers["Document, MCP and computer workers"]
+        Workers["Document, MCP and workspace computer workers"]
+        Device["Personal folder routing · requesting owner and source workspace"]
+        Scope -->|"Explicit @own Bot"| Device
+        A <-->|"A’s outbound account session"| Device
+        B <-->|"B’s outbound account session"| Device
         Identity["Identity SQLite · accounts, invites and membership"]
         Files["Workspace SQLite and files · delivered snapshots"]
 
@@ -59,6 +63,14 @@ flowchart LR
     SharedPi --> Model["Configured model provider"]
     LocalPi --> Model
 ```
+
+### Personal folders in shared groups
+
+The model runs through the shared service. A colleague signs in to the Electron client and selects a folder in **Settings → Computer → My computer**. The client remembers that grant for the service, account, personal workspace and directory identity. It opens an outbound authenticated connection. Users can stop sharing from the same panel. One account can have one connected folder at a time.
+
+Deploy a single shared API instance for this feature. It keeps active device connections and pending file operations in memory. After a service restart, signed-in clients reconnect using their saved folder grants.
+
+In the group member list, **Bring my Bot** adds a group-scoped profile linked to the original Bot and its owner. An explicit mention by that owner can route a list, read or create operation to the chosen folder. The service checks the stored message, current group membership, source Bot and account, then checks them again before accepting the result. The group receives the model’s reply and a client completion receipt. The absolute path stays on the device. Requested text goes to the configured model; group replies are visible to members. A lost acknowledgement after an operation starts is reported as unconfirmed. It is never replayed on another computer.
 
 - [Electron main process](../desktop/main.cjs) and [local launcher](../desktop/local-runtime.cjs) start the bundled service on a private loopback origin and exchange a fresh, process-specific token for a local product session. The Rust listener on that origin keeps personal workspace data in the app profile.
 - [Rust service](../server/api/src/) owns task state, credentials, workspace authorization, and approvals. The same product API serves the React UI inside Electron and over Web, as well as the Flutter client for deployed workspaces. The operations listener applies to separately deployed servers.

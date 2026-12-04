@@ -12,11 +12,17 @@ const {
 const { clearNativeInput, createInputPermissions } = require('./input-permissions.cjs');
 const { createAuthorizationHandler } = require('./authorization.cjs');
 const { createFileDownloadHandlers } = require('./shared-download.cjs');
+const { createDeviceFolder } = require('./device-folder.cjs');
 const { createNotifications } = require('./notifications.cjs');
 const { createMenus } = require('./menus.cjs');
 const { createClientLanguage } = require('./language.cjs');
 const { installManagedAppearance } = require('./appearance.cjs');
-const { createProductView, closeProductView, createSetupWindow } = require('./product-view.cjs');
+const {
+  createProductView,
+  closeProductView,
+  createSetupWindow,
+  bindProductActions,
+} = require('./product-view.cjs');
 const {
   createLocalRuntime,
   authenticateLocalSession,
@@ -80,18 +86,6 @@ function createController(
       ...language.snapshot(),
     };
   };
-  function localized(work) {
-    try {
-      const result = work();
-      return result?.then
-        ? result.catch((error) => {
-            throw new Error(language.message(error.message));
-          })
-        : result;
-    } catch (error) {
-      throw new Error(language.message(error.message));
-    }
-  }
   function setLanguage(value) {
     language.set(value);
     return publish();
@@ -106,6 +100,15 @@ function createController(
   const getWindow = () => window;
   const { foregroundFrame, consumeClipboardWrite, consumeMicrophone, bindNativeInput } =
     createInputPermissions({ getConnection, getWindow, machine, now });
+  const deviceFolder = createDeviceFolder({
+    dataDir,
+    getConnection,
+    getWindow,
+    foregroundFrame,
+    dialog,
+    now,
+    t,
+  });
   const notifications = createNotifications({
     getConnection,
     getWindow,
@@ -271,6 +274,7 @@ function createController(
     });
     current.hostControl = managed && localLaunch.hostControl === true;
     connection = current;
+    deviceFolder.bind(current);
     const { view } = current;
     const contents = view.webContents;
     publish();
@@ -344,19 +348,14 @@ function createController(
     });
     return window;
   }
-  ipcMain.handle('openbot-app:authorize', (event, value) =>
-    localized(() => openAppAuthorization(event, value)),
-  );
-  ipcMain.handle('openbot-files:download-shared', (event, value) =>
-    localized(() => fileDownloads.shared(event, value)),
-  );
-  ipcMain.handle('openbot-files:download-website', (event, value) =>
-    localized(() => fileDownloads.website(event, value)),
-  );
-  for (const method of ['permission', 'requestPermission', 'show', 'clear'])
-    ipcMain.handle(`openbot-notifications:${method}`, (event, value) =>
-      notifications[method](event, value),
-    );
+  bindProductActions({
+    ipcMain,
+    localized: language.localized,
+    openAppAuthorization,
+    fileDownloads,
+    notifications,
+    deviceFolder,
+  });
   ipcMain.handle('openbot-client:set-language', (event, value) => {
     if (!trustedSetupSender(event, window?.webContents) || connection)
       throw new Error(t('setupOnly'));
@@ -407,7 +406,7 @@ function createController(
     ipcMain.handle(channel, (event, value) => {
       if (!trustedSetupSender(event, window?.webContents) || connection)
         throw new Error(t('setupOnly'));
-      return localized(() => handler(value));
+      return language.localized(() => handler(value));
     });
   return {
     start: () => {

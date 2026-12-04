@@ -212,6 +212,9 @@ pub(crate) async fn execute(
             "本次月相教学的图和短片须一起通过复查后交付。",
         ));
     }
+    if name == super::device_folder::TOOL {
+        return Box::pin(super::device_folder::execute(state, access, store, context, args)).await;
+    }
     if name == "delegate" {
         return super::delegation::delegate(state, access, store, context, args).await;
     }
@@ -481,6 +484,7 @@ pub(super) async fn run_definitions(
             ));
         system.push_str("\nWhen the owner asks for a new Bot or avatar theme, offer a reviewable draft using propose_bot or propose_avatar_theme. Match the owner's language. The tool creates a review card only. Wait for the owner to review and confirm before claiming a Bot was created or a theme was saved.");
     }
+    super::device_folder::offer(state, grant, active, store, conversation, input, &mut definitions, system).await?;
     super::media_generation::offer(store, grant, active, input, &mut definitions, system).await?;
     system.push_str(&super::run_context::current_research_guidance(
         definitions.as_array().unwrap(),

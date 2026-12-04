@@ -19,6 +19,17 @@ if (process.isMainFrame && /^https?:$/.test(globalThis.location.protocol)) {
       }),
     );
   }
+  if (!process.argv?.includes('--openbot-managed-appearance')) {
+    contextBridge.exposeInMainWorld(
+      'openbotDeviceFolder',
+      Object.freeze({
+        resume: (scope) => ipcRenderer.invoke('openbot-device-folder:resume', scope),
+        status: (scope) => ipcRenderer.invoke('openbot-device-folder:status', scope),
+        enable: (scope) => ipcRenderer.invoke('openbot-device-folder:enable', scope),
+        disable: (scope) => ipcRenderer.invoke('openbot-device-folder:disable', scope),
+      }),
+    );
+  }
   contextBridge.exposeInMainWorld(
     'openbotVersion',
     Object.freeze({

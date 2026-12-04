@@ -35,7 +35,20 @@ function createClientLanguage(dataDir, systemLanguage = 'zh-CN') {
   } catch {
     /* Missing or malformed device preferences fall back to the system language. */
   }
+  function localized(work) {
+    try {
+      const result = work();
+      return result?.then
+        ? result.catch((error) => {
+            throw new Error(catalog.message(language, error.message));
+          })
+        : result;
+    } catch (error) {
+      throw new Error(catalog.message(language, error.message));
+    }
+  }
   return {
+    localized,
     snapshot: () => ({ language, languagePersisted: persisted }),
     t: (key, values) => catalog.translate(language, key, values),
     message: (text) => catalog.message(language, text),

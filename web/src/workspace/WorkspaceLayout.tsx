@@ -240,7 +240,9 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           {...model}
           recruiter={recruiter}
           people={group.people?.members}
-          sharedGroup={group.people?.shared ?? (peopleCount ?? 0) > 1}
+          sharedGroup={
+            group.people?.shared ?? (!!model.conversation?.hasOtherPeople || (peopleCount ?? 0) > 1)
+          }
           websiteEdit={website.editContext}
           voiceCall={call}
           voiceCallPanel={
@@ -268,6 +270,11 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           userId={userId}
           agents={model.members}
           {...group}
+          isDirect={model.conversation?.isHumanDirect}
+          reload={() => {
+            group.reload();
+            void model.refresh();
+          }}
           onClose={() => setOpenPeople(undefined)}
         />
       )}

@@ -5,6 +5,7 @@ import { macAppStatusLabel, supportsMacApps } from '../../computerScope';
 import { uiText } from '../../i18n';
 import { serviceText } from '../../i18n/serviceText';
 import { CloudComputerCard } from '../CloudComputerCard';
+import { DeviceFolderSettings } from './DeviceFolderSettings';
 import { ComputerWorkerPairing } from './ComputerWorkerPairing';
 import { ComputerAuthorizationSettings } from './ComputerAuthorizationSettings';
 import type { ComputerDialogModel } from './types';
@@ -103,6 +104,7 @@ export function ComputerConnectionSettingsView({
   const desktop = machine.connected ? machine.desktop : undefined;
   return (
     <>
+      <DeviceFolderSettings session={account?.session} />
       <section className="computer-location-chooser" aria-labelledby="bot-computer-title">
         <div className="computer-location-heading">
           <div>

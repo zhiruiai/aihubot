@@ -64,3 +64,29 @@ test('pending receipts bind the exact audience without trusting the current grou
     false,
   );
 });
+
+test('a shared group keeps an explicit single Bot audience through addition and removal', () => {
+  const draft = { ...emptyComposer(), text: 'Review' };
+  const legacy = { ...draft, agentId: 'review' };
+  assert.equal(makeSendAttempt('room', legacy).mentions, undefined);
+  const reselected = selectBotMention(legacy, 'review', true, true);
+  assert.deepEqual(makeSendAttempt('room', reselected).mentions, { agentIds: ['review'] });
+  assert.equal(reselected.agentId, undefined);
+  const single = selectBotMention(draft, 'review', true, true);
+  const both = selectBotMention(single, 'audit', true, true);
+  const reduced = removeMention(both, 'review', 'Reviewer', true);
+  assert.deepEqual(makeSendAttempt('room', single).mentions, { agentIds: ['review'] });
+  assert.deepEqual(makeSendAttempt('room', reduced).mentions, { agentIds: ['audit'] });
+  assert.equal(reduced.agentId, undefined);
+  const none = removeMention(reduced, 'audit', 'Auditor', true);
+  assert.equal(none.agentId, undefined);
+  assert.equal(none.mentions, undefined);
+  for (const context of [
+    { skillId: 'skill' },
+    { appContext: { connectionId: 'app', revision: 'r1', name: 'App' } },
+  ]) {
+    const scoped = selectBotMention({ ...draft, ...context }, 'review', true, true);
+    assert.equal(scoped.agentId, 'review');
+    assert.equal(scoped.mentions, undefined);
+  }
+});

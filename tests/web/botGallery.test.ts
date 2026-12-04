@@ -52,7 +52,7 @@ test('Bot Gallery exposes built-in Bots, read-only teams and published templates
     await picker.flush();
     picker.button('产品发布小组').props.onClick();
     await picker.flush();
-    assert.match(picker.copy, /包含技能/);
+    assert.match(picker.copy, /岗位专长/);
     assert.match(
       picker.copy,
       new RegExp(

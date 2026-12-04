@@ -16,6 +16,7 @@ use std::collections::HashSet;
 mod direct;
 pub(crate) mod followups;
 mod invitations;
+pub(crate) mod member_bots;
 pub(super) mod navigation;
 pub(crate) use direct::{open_direct, title_for};
 const MAX_PEOPLE: i64 = 50;
@@ -23,6 +24,7 @@ const MAX_PEOPLE: i64 = 50;
 pub(super) fn router() -> Router<State> {
     Router::new()
         .merge(followups::router())
+        .merge(member_bots::router())
         .route("/api/group-memberships", get(navigation::joined))
         .route(
             "/api/group-invitations/{token}",
@@ -159,6 +161,7 @@ async fn remove(
     sqlx::query(
         "DELETE FROM collaboration_invitations WHERE workspace_id=? AND conversation_id=? AND recipient_user_id=?",
     ).bind(&wid).bind(&cid).bind(&uid).execute(&mut *tx).await?;
+    member_bots::remove_person(&store, &cid, &uid).await?;
     tx.commit().await?;
     state.changed(Some(uid), Some(wid), None);
     store.emit("update", json!({}));
@@ -229,6 +232,25 @@ async fn snapshot(
                 ],
             );
             let recorded = bot["ownerUserId"].as_str();
+            if bot.get("groupMemberBot").is_some() {
+                let Some(member) = data["members"].as_array().and_then(|items| {
+                    items
+                        .iter()
+                        .find(|person| person["userId"].as_str() == recorded)
+                }) else {
+                    continue;
+                };
+                if let Err(error) = member_bots::require_active(&state, &store, &cid, &bot).await {
+                    if error.code == "GROUP_BOT_UNAVAILABLE" {
+                        continue;
+                    }
+                    return Err(error);
+                }
+                projected["ownership"] =
+                    json!({"userId":member["userId"],"name":member["name"],"source":"recorded"});
+                agents.push(projected);
+                continue;
+            }
             if let Some((owner_id, name)) = legacy_owner
                 .as_ref()
                 .filter(|(id, _)| recorded.is_none_or(|owner| owner == id))
@@ -374,6 +396,23 @@ pub(crate) fn project_message(message: &Value) -> Value {
         ],
     );
     let meta = &message["metadata"];
+    let receipt = &meta["deviceFolderReceipt"];
+    if message["role"] == "assistant"
+        && receipt["status"] == "done"
+        && receipt["executionLocation"] == "client"
+    {
+        value["metadata"]["deviceFolderReceipt"] = fields(
+            receipt,
+            &[
+                "id",
+                "ownerUserId",
+                "operation",
+                "executionLocation",
+                "status",
+            ],
+        );
+    }
+
     if message["kind"] == "file" {
         if let Some(mime) = meta["mimeType"].as_str() {
             value["metadata"]["mimeType"] = json!(mime);

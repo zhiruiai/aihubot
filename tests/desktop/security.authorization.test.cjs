@@ -102,6 +102,7 @@ test('remote preload exposes bounded task methods in a main HTTP frame, without 
               [
                 'openbotAuthorization',
                 'openbotChatMedia',
+                'openbotDeviceFolder',
                 'openbotFiles',
                 'openbotNotifications',
                 'openbotVersion',
@@ -122,6 +123,7 @@ test('remote preload exposes bounded task methods in a main HTTP frame, without 
   assert.deepEqual(Object.keys(remote.exposed).sort(), [
     'openbotAuthorization',
     'openbotChatMedia',
+    'openbotDeviceFolder',
     'openbotFiles',
     'openbotNotifications',
     'openbotVersion',

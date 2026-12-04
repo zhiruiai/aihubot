@@ -20,6 +20,9 @@ pub async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
     .await?;
     Ok(())
 }
+const MAX_SECTIONS: usize = 100;
+const MAX_ENTRIES: usize = 5000;
+
 fn key(target: &Value) -> Result<String> {
     crate::error::only_fields(target, &["kind", "id"])?;
     let kind = target["kind"]
@@ -199,7 +202,7 @@ async fn apply(conn: &mut SqliteConnection, user: &str, body: &Value) -> Result<
             crate::error::only_fields(op, &["type", "name", "target"])?;
             let title = name(&op["name"])?;
             unique(&sections, &title, None)?;
-            if sections.len() >= 100 {
+            if sections.len() >= MAX_SECTIONS {
                 return Err(ApiError::new(409, "最多保留100个分区。"));
             }
             let id = uuid::Uuid::new_v4().to_string();
@@ -237,13 +240,62 @@ async fn apply(conn: &mut SqliteConnection, user: &str, body: &Value) -> Result<
         _ => return Err(ApiError::bad("不支持的列表整理操作。")),
     }
     entries.retain(|_, e| e["pinned"] == true || e["hidden"] == true || !e["sectionId"].is_null());
-    if entries.len() > 5000 {
+    if entries.len() > MAX_ENTRIES {
         return Err(ApiError::new(409, "个人列表整理记录已达上限。"));
     }
-    let next = json!({"revision":uuid::Uuid::new_v4().to_string(),"sections":sections,"entries":entries.into_values().collect::<Vec<_>>()});
+    save(conn, user, sections, entries.into_values().collect()).await
+}
+
+async fn save(
+    conn: &mut SqliteConnection,
+    user: &str,
+    sections: Vec<Value>,
+    entries: Vec<Value>,
+) -> Result<Value> {
+    let next =
+        json!({"revision":uuid::Uuid::new_v4().to_string(),"sections":sections,"entries":entries});
     sqlx::query("INSERT INTO sidebar_rosters(actor_id,data) VALUES(?,?) ON CONFLICT(actor_id) DO UPDATE SET data=excluded.data").bind(format!("user:{user}")).bind(next.to_string()).execute(conn).await?;
     Ok(next)
 }
+/// Append newly created rooms in the owner's roster without moving existing entries.
+pub(super) async fn place_new_rooms(
+    conn: &mut SqliteConnection,
+    user: &str,
+    groups: &[(&str, Vec<Value>)],
+) -> Result<()> {
+    let mut current = read(conn, user).await?;
+    let mut sections = std::mem::take(current["sections"].as_array_mut().unwrap());
+    let mut entries = std::mem::take(current["entries"].as_array_mut().unwrap());
+    let mut changed = false;
+    for (title, ids) in groups {
+        if ids.is_empty() || entries.len() >= MAX_ENTRIES {
+            continue;
+        }
+        let section = if let Some(existing) = sections.iter().find(|s| {
+            s["name"]
+                .as_str()
+                .is_some_and(|name| name.to_lowercase() == title.to_lowercase())
+        }) {
+            existing["id"].clone()
+        } else {
+            if sections.len() >= MAX_SECTIONS {
+                continue;
+            }
+            let id = json!(uuid::Uuid::new_v4().to_string());
+            sections.push(json!({"id":id,"name":title,"collapsed":true}));
+            id
+        };
+        for id in ids.iter().take(MAX_ENTRIES - entries.len()) {
+            entries.push(json!({"target":{"kind":"conversation","id":id},"pinned":false,"hidden":false,"sectionId":section}));
+            changed = true;
+        }
+    }
+    if changed {
+        save(conn, user, sections, entries).await?;
+    }
+    Ok(())
+}
+
 pub async fn get(
     Extract(state): Extract<State>,
     Path(wid): Path<String>,

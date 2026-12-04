@@ -23,6 +23,8 @@ pub(crate) const TEXT_SOURCE: &str = "workspace-text";
 pub(super) async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
     sqlx::query("CREATE TABLE IF NOT EXISTS skill_package_files (skill_id TEXT NOT NULL REFERENCES skills(id) ON DELETE CASCADE, path TEXT NOT NULL, content BLOB NOT NULL, PRIMARY KEY(skill_id,path))")
         .execute(&mut *conn).await?;
+    sqlx::query("CREATE INDEX IF NOT EXISTS skills_agent_name ON skills(json_extract(data,'$.agentId'),json_extract(data,'$.name'))")
+        .execute(&mut *conn).await?;
     super::foundation_skills::initialize(conn).await
 }
 

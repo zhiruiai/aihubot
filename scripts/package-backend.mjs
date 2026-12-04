@@ -32,6 +32,10 @@ const webTypes = new Set([
   '.woff2',
   '.webmanifest',
 ]);
+const publicNoticePaths = new Set([
+  join('licenses', 'community-skills.txt'),
+  join('licenses', 'openmausbot-avatar.txt'),
+]);
 const binaries = ['openbot-backend', 'openbot-image-worker'];
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -48,11 +52,10 @@ export async function copyPublicWeb(source, target, publicRoot = source) {
     const from = join(source, entry.name),
       to = join(target, entry.name);
     if (entry.isSymbolicLink()) throw Error('The published web tree cannot contain links.');
-    const communityNotice =
-      basename(publicRoot) === 'dist' &&
-      relative(publicRoot, from) === join('licenses', 'community-skills.txt');
+    const publicNotice =
+      basename(publicRoot) === 'dist' && publicNoticePaths.has(relative(publicRoot, from));
     if (entry.isDirectory()) await copyPublicWeb(from, to, publicRoot);
-    else if (entry.isFile() && (webTypes.has(extname(entry.name)) || communityNotice))
+    else if (entry.isFile() && (webTypes.has(extname(entry.name)) || publicNotice))
       await copyFile(from, to);
     else throw Error(`Unexpected file in the built public UI: ${entry.name}`);
   }

@@ -42,7 +42,7 @@ async fn primary_selection_is_personal_only_and_switching_is_cas_without_extra_d
             .as_array()
             .unwrap()
             .len(),
-        1
+        boot["conversations"].as_array().unwrap().len()
     );
     let (status, _) = f
         .request(
@@ -97,7 +97,10 @@ async fn primary_creation_deletion_and_rejection_are_atomic_and_shared_alias_can
         )
         .await;
     assert_eq!(status, 200, "{created}");
-    assert_eq!(f.bootstrap().await["agents"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        f.bootstrap().await["agents"].as_array().unwrap().len(),
+        boot["agents"].as_array().unwrap().len() + 1
+    );
     let (status, _) = f
         .request(
             "DELETE",

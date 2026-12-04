@@ -67,6 +67,19 @@ pub(crate) async fn create_bot_unprovisioned(
     body: &Value,
     owner_id: &str,
 ) -> Result<(Value, Value)> {
+    let agent = prepare_profile(store, conn, body, owner_id).await?;
+    WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
+    let conversation = super::groups::create_direct(conn, &agent).await?;
+    Ok((agent, conversation))
+}
+
+/// A Bot can belong to a group before anyone starts a private conversation with it.
+pub(super) async fn prepare_profile(
+    store: &WorkspaceStore,
+    conn: &mut SqliteConnection,
+    body: &Value,
+    owner_id: &str,
+) -> Result<Value> {
     let mut agent = profiles::validate(body, false)?;
     super::model::validate_bot_selection(store, conn, &agent["modelProfileId"]).await?;
     super::avatars::publish(conn, &agent["avatarImageId"]).await?;
@@ -74,9 +87,7 @@ pub(crate) async fn create_bot_unprovisioned(
     agent["configRevision"] = json!(uuid::Uuid::new_v4().to_string());
     agent["status"] = json!("idle");
     agent["ownerUserId"] = json!(owner_id);
-    WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
-    let conversation = super::groups::create_direct(conn, &agent).await?;
-    Ok((agent, conversation))
+    Ok(agent)
 }
 pub async fn add_agent(
     Extract(state): Extract<State>,

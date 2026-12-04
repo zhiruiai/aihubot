@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Dialog } from '../components/UI';
 import { uiText } from '../i18n';
-import { studyLessons, type StudyLesson } from './studyLessons';
+import type { StudyLesson } from './studyLessons';
 import './StudyLessonShelf.css';
 
 async function loadLesson(lesson: StudyLesson) {
@@ -86,8 +86,10 @@ function StudyLessonDialog({
 }
 
 export function StudyLessonShelf({
+  lessons,
   reflect,
 }: {
+  lessons: readonly StudyLesson[];
   reflect: (prompt: string, words?: string) => void;
 }) {
   const [active, setActive] = useState<StudyLesson>();
@@ -97,7 +99,7 @@ export function StudyLessonShelf({
         <BookOpen size={16} aria-hidden="true" />
         {uiText('workspace:studyPractice')}
       </span>
-      {studyLessons.map((lesson) => (
+      {lessons.map((lesson) => (
         <button
           key={lesson.file}
           type="button"

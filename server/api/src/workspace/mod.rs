@@ -32,6 +32,7 @@ pub(crate) mod profiles;
 mod recovery;
 mod registry;
 mod roster;
+mod school_groups;
 mod seed;
 mod session;
 mod skill_install;

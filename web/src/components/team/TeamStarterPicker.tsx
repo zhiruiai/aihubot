@@ -26,7 +26,14 @@ const starterIcons = {
   office: ClipboardList,
 };
 
-type TeamStarter = { id: string; draft: BotTeamDraft };
+const categories = {
+  general: 'workspace:teamStarterGeneral',
+  primary: 'workspace:teamStarterPrimary',
+  middle: 'workspace:teamStarterMiddle',
+  high: 'workspace:teamStarterHigh',
+} as const;
+type Category = keyof typeof categories;
+type TeamStarter = { id: string; stage?: Exclude<Category, 'general'>; draft: BotTeamDraft };
 export type TeamStarterSelection = NonNullable<CreateBotTeamPlan['template']> & { summary: string };
 
 export function TeamStarterPicker({
@@ -41,8 +48,11 @@ export function TeamStarterPicker({
   hideHeading?: boolean;
 }) {
   const [id, setId] = useState('');
+  const [category, setCategory] = useState<Category>('general');
   const language = currentLanguage();
-  const teams = catalog[language] as TeamStarter[];
+  const teams = (catalog[language] as TeamStarter[]).filter(
+    (team) => (team.stage ?? 'general') === category,
+  );
   const selected = teams.find((team) => team.id === id);
   return (
     <section className="team-starter-picker" aria-label={uiText('workspace:teamStarterTitle')}>
@@ -55,9 +65,32 @@ export function TeamStarterPicker({
       {(onUse || onUseAndOpen) && (
         <p className="field-help">{uiText('workspace:teamStarterHelp')}</p>
       )}
+      <div
+        className="team-starter-categories"
+        role="group"
+        aria-label={uiText('workspace:starterCategory')}
+      >
+        {(Object.keys(categories) as Category[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === category}
+            disabled={disabled}
+            onClick={() => {
+              if (key === category) return;
+              setCategory(key);
+              setId('');
+            }}
+          >
+            {uiText(categories[key])}
+          </button>
+        ))}
+      </div>
       <div className="team-starter-options">
         {teams.map((team) => {
-          const Icon = starterIcons[team.id as keyof typeof starterIcons] ?? Layers3;
+          const Icon = team.stage
+            ? BookOpen
+            : (starterIcons[team.id as keyof typeof starterIcons] ?? Layers3);
           return (
             <button
               type="button"

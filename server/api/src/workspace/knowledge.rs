@@ -165,17 +165,31 @@ pub(crate) async fn stage_skill(
             crate::error::text(&body["content"], "技能内容", 16000)?,
         )
     };
-    let version = WorkspaceStore::list_in(conn, Table::Skills)
-        .await?
-        .into_iter()
-        .filter(|s| s["agentId"] == body["agentId"] && s["name"] == name)
-        .filter_map(|s| s["version"].as_u64())
-        .max()
-        .unwrap_or(0);
+    // Only the versions of this Bot's named skill matter, even in a large teaching roster.
+    let versions: Vec<String> = sqlx::query_scalar(
+        "SELECT data FROM skills
+         WHERE json_extract(data,'$.agentId')=? AND json_extract(data,'$.name')=?
+         AND json_type(data,'$.version')='integer'",
+    )
+    .bind(body["agentId"].as_str())
+    .bind(&name)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut previous = 0;
+    for record in versions {
+        let skill: Value =
+            serde_json::from_str(&record).map_err(|_| ApiError::new(409, "技能数据无效。"))?;
+        if let Some(version) = skill["version"].as_u64() {
+            previous = previous.max(version);
+        }
+    }
+    let version = previous
+        .checked_add(1)
+        .ok_or_else(|| ApiError::new(409, "技能版本号超出范围。"))?;
     let id = uuid::Uuid::new_v4().to_string();
-    let mut value = json!({"id":id,"agentId":body["agentId"],"name":name,"description":description,"content":content,"version":version+1,"status":"proposed","createdAt":iso(now())});
-    if version > 0 {
-        value["previousVersion"] = json!(version);
+    let mut value = json!({"id":id,"agentId":body["agentId"],"name":name,"description":description,"content":content,"version":version,"status":"proposed","createdAt":iso(now())});
+    if previous > 0 {
+        value["previousVersion"] = json!(previous);
     }
     if let Some(source) = team_source {
         value["teamSource"] = source;

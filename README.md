@@ -26,9 +26,13 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 
 ![Colleagues and Bots review the implementation plan in a shared conversation](docs/demo/hitl-plan.webp)
 
-### Guide a grade 7 math session
+### Work with teachers in a grade 1–12 tutoring group
 
-Every local Bot starts with methods for research, computer use, coding, engineering, and interface design. The math tutor also has original exercises aligned to selected PEP textbook units and guidance on common mistakes. It can draw on both sets of skills to make an interactive exercise for a student who gets stuck expanding brackets. [Foundation and specialist skills](docs/bot-models-and-skills.md#choose-skills)
+Open a new or upgraded personal workspace and expand a primary, middle or high school section in the Bot sidebar. Each of the 12 grade groups has its own subject teachers. Share the student's problem, textbook unit or first attempt so the teacher can tailor a hint. The groups are available before a model is connected and use the workspace's configured model when you ask a question.
+
+![A grade 12 tutoring group with its six subject teachers and their responsibilities](docs/demo/school-grade-tutors.webp)
+
+For example, open the grade 7 group and ask its math teacher for a hint: “I expanded 3(x + 2) as 3x + 2. Where should I look?” The student can post a correction in the same chat and ask for a fresh equation to check their reasoning. The grade 1 unit on addition and subtraction with numbers 6–10 and the grade 7 unit on linear equations also include interactive exercises in Chinese, aligned with the corresponding PEP textbook units. [Foundation and specialist skills](docs/bot-models-and-skills.md#choose-skills)
 
 A parent asks for an attempt first, then a hint. The tutor shares an equation with a missed term in the expansion. The coaching Bot prompts the tutor to revisit distribution, and the tutor checks the corrected approach on another problem. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
 

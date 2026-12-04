@@ -80,12 +80,20 @@ async fn local_profile_requires_private_startup_proof_and_keeps_normal_authoriza
         .status,
         403
     );
+    let initial = request(&app, "GET", &bootstrap, &cookie, None, &[]).await;
+    assert_eq!(initial.status, 200);
     assert_eq!(
-        request(&app, "GET", &bootstrap, &cookie, None, &[])
-            .await
-            .status,
-        200
+        initial.value["conversations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|room| room["teamBrief"]["starterTemplateId"]
+                .as_str()
+                .is_some_and(|key| key.starts_with("school-grade-")))
+            .count(),
+        12
     );
+    assert_eq!(initial.value["messages"], json!([]));
     let model = request(&app, "PUT", &format!("/api/workspaces/{workspace}/settings"), &cookie,
         Some(json!({"provider":"synthetic","model":"fixture","baseUrl":"https://model.example.test/v1","apiKey":"SYNTHETIC_LOCAL_KEY"})),
         &[("x-openbot-expected-user", user)]).await;

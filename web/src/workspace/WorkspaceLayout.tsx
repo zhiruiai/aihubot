@@ -10,7 +10,7 @@ import { ChatHeader } from './ChatHeader';
 import { ChatMessages } from './ChatMessages';
 import { ChatStarter } from './ChatStarter';
 import { StudyLessonShelf } from './StudyLessonShelf';
-import { hasStudyPractice } from './studyLessons';
+import { lessonsForConversation, reflectionDraft, studyTutorId } from './studyLessons';
 import { ConversationDetails } from './ConversationDetails';
 import type { WorkspaceModel } from './types';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
@@ -107,6 +107,8 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
   const userId = model.currentUserId;
   const group = useGroupPeople(workspaceId, groupId, userId);
   const peopleCount = group.people?.members.length;
+  const sharedRoom =
+    group.people?.shared ?? (!!model.conversation?.hasOtherPeople || (peopleCount ?? 0) > 1);
   const peopleKey =
     groupId && workspaceId && userId && JSON.stringify([workspaceId, groupId, userId]);
   const onOpenPeople = peopleKey ? () => setOpenPeople(peopleKey) : undefined;
@@ -134,17 +136,23 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
     threadRoot,
     closeThread,
   } = model;
-  const study = !threadRoot && hasStudyPractice(model.conversation, model.skills);
+  const lessons = threadRoot ? [] : lessonsForConversation(model.conversation, model.skills);
+  const schoolGroup =
+    !threadRoot &&
+    model.conversation?.isGroup &&
+    model.conversation.teamBrief?.starterTemplateId?.startsWith('school-grade-')
+      ? model.conversation
+      : undefined;
+  const study = !!schoolGroup || lessons.length > 0;
   const ticket = model.sendScope.ticket();
-  function writeReflection(prompt: string, words?: string) {
+  function writeReflection(prompt: string, words?: string, lesson = false) {
     if (!model.sendScope.current(ticket)) return;
     const field = model.composerRef.current;
-    model.updateComposer(model.composerKey, (previous) => {
-      const text = previous.text;
-      if (!words) return text.trim() ? previous : { ...previous, text: prompt + '\n' };
-      const reflection = prompt + '\n' + words;
-      return { ...previous, text: text.trim() ? text + '\n\n' + reflection : reflection };
-    });
+    const tutorId = schoolGroup && lesson ? studyTutorId(schoolGroup, model.skills) : undefined;
+    const tutor = tutorId ? model.members.find((member) => member.id === tutorId) : undefined;
+    model.updateComposer(model.composerKey, (previous) =>
+      reflectionDraft(previous, prompt, words, tutor, sharedRoom),
+    );
     if (field?.isConnected) field.focus();
   }
   function closeLoadingDialog() {
@@ -199,10 +207,11 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
               : model.toggleDetails
           }
         />
-        {study && (
+        {lessons.length > 0 && (
           <StudyLessonShelf
             key={model.navigationScope + ':' + selected}
-            reflect={writeReflection}
+            lessons={lessons}
+            reflect={(prompt, words) => writeReflection(prompt, words, true)}
           />
         )}
         {threadRoot && (
@@ -220,6 +229,8 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           starter={
             <ChatStarter
               lead={model.lead}
+              group={schoolGroup}
+              members={model.members}
               study={study}
               choose={(prompt) => {
                 if (study) writeReflection(prompt);
@@ -241,9 +252,7 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           {...model}
           recruiter={recruiter}
           people={group.people?.members}
-          sharedGroup={
-            group.people?.shared ?? (!!model.conversation?.hasOtherPeople || (peopleCount ?? 0) > 1)
-          }
+          sharedGroup={sharedRoom}
           websiteEdit={website.editContext}
           voiceCall={call}
           voiceCallPanel={

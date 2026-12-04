@@ -61,6 +61,88 @@
       "frontend": ["ui-flow-review", "frontend-design", "superpowers-engineering"],
       "qa": ["scenario-testing", "behavior-first"],
       "release": ["release-review"]
+    },
+    "school-grade-01": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis", "pep-math-practice"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-02": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-03": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-04": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-05": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-06": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "science": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-07": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis", "pep-math-practice"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "biology": ["guided-learning", "homework-diagnosis"],
+      "geography": ["guided-learning", "homework-diagnosis"],
+      "history-civics": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-08": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "physics": ["guided-learning", "homework-diagnosis"],
+      "bio-geography": ["guided-learning", "homework-diagnosis"],
+      "history-civics": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-09": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "physics": ["guided-learning", "homework-diagnosis"],
+      "chemistry": ["guided-learning", "homework-diagnosis"],
+      "history-civics": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-10": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "physics": ["guided-learning", "homework-diagnosis"],
+      "chem-bio": ["guided-learning", "homework-diagnosis"],
+      "humanities": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-11": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "physics": ["guided-learning", "homework-diagnosis"],
+      "chem-bio": ["guided-learning", "homework-diagnosis"],
+      "humanities": ["guided-learning", "homework-diagnosis"]
+    },
+    "school-grade-12": {
+      "chinese": ["guided-learning", "homework-diagnosis"],
+      "math": ["guided-learning", "homework-diagnosis"],
+      "english": ["guided-learning", "homework-diagnosis"],
+      "physics": ["guided-learning", "homework-diagnosis"],
+      "chem-bio": ["guided-learning", "homework-diagnosis"],
+      "humanities": ["guided-learning", "homework-diagnosis"]
     }
   },
   "packs": {
@@ -566,6 +648,34 @@
       "artifact": {
         "path": "assets/account-signals.csv",
         "content": "account_reference,observed_at,metric,baseline,value,criterion,evidence,followup\n"
+      }
+    },
+    "homework-diagnosis": {
+      "locales": {
+        "zh-CN": {
+          "name": "作业错因诊断",
+          "description": "从学生原答找出第一个卡点，用一条提示和一道变式核验理解。",
+          "instructions": "先核对题目、年级、当前单元和学生已经写下或说出的思路。没有作答就给一个让学生能开始的观察任务，等其尝试。保留正确的部分，指出最早偏离题意、概念、方法、计算或表达的位置，引用学生的原话或原步骤支持判断。在证据不足时提出一个能区分两种原因的小问题。每次只给一条提示，等学生自己订正。换一个条件或材料检验理解，按学生实际回答填写订正卡；尚未作答的复测标为待验证。低年级可以用口述、指认和摆实物代替长篇书写。只向群里汇总本题学习所需的信息。",
+          "checklist": [
+            "保留学生原先正确的步骤和出错证据。",
+            "一次给一条提示，由学生完成订正。",
+            "复测结论来自学生的新尝试，未尝试时注明待验证。"
+          ]
+        },
+        "en": {
+          "name": "Homework error diagnosis",
+          "description": "Locate the first difficulty in a learner’s attempt and check understanding with one hint and one transfer task.",
+          "instructions": "Use the problem, grade, current unit and what the learner actually wrote or said. If they have not started, give one observation they can make and wait for their attempt. Preserve correct work. Identify the first difficulty with the prompt, concept, method, calculation or expression and cite the learner’s words or step. If evidence is ambiguous, ask one question that separates two possible causes. Offer one hint at a time and let the learner revise. Change one condition or source to check transfer. Fill the correction card using the actual response and mark an unanswered check as pending. Younger learners can speak, point or use objects. Share only the details needed to help with this problem.",
+          "checklist": [
+            "Preserve correct steps and quote evidence of the first difficulty.",
+            "Give one hint at a time and let the learner revise.",
+            "Base the transfer result on a fresh attempt, marking any unanswered check as pending."
+          ]
+        }
+      },
+      "artifact": {
+        "path": "assets/correction-card.md",
+        "content": "# 作业订正卡 / Homework correction card\n\n- 学科、单元与本题要求 / Subject, unit and prompt\n- 学生的原话或步骤 / Original words or steps\n- 哪一步已经会了 / What worked\n- 第一个卡点及判断依据 / First difficulty and evidence\n- 给过的一条提示 / One hint offered\n- 学生自己的订正与解释 / Learner’s revision and explanation\n- 换一个条件后的题目 / Transfer question\n- 复测答复或待验证 / Actual retry or pending\n- 下次复习的一件事 / One item to revisit\n"
       }
     }
   },

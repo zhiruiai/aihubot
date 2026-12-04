@@ -63,14 +63,18 @@ pub fn unique_names(draft: &mut Value, agents: &[Value]) {
         let Some(original) = member["name"].as_str() else {
             continue;
         };
-        let mut name = original.to_owned();
-        let mut next = 2;
-        while !names.insert(name.to_lowercase()) {
-            name = format!("{original} {next}");
-            next += 1;
-        }
-        member["name"] = json!(name);
+        member["name"] = json!(unique_name(original, &mut names));
     }
+}
+
+pub(crate) fn unique_name(original: &str, taken: &mut HashSet<String>) -> String {
+    let mut name = original.to_owned();
+    let mut next = 2;
+    while !taken.insert(name.to_lowercase()) {
+        name = format!("{original} {next}");
+        next += 1;
+    }
+    name
 }
 
 type StarterPacks = BTreeMap<String, Vec<starter_skills::Pack>>;

@@ -1,28 +1,40 @@
 import { ArrowUp } from 'lucide-react';
-import type { BotAgent } from '../../../shared/types';
-import { Avatar } from '../components/Avatar';
+import type { BotAgent, Conversation } from '../../../shared/types';
+import { Avatar, GroupAvatar } from '../components/Avatar';
 import { uiText } from '../i18n';
 import { systemBotPrompt } from '../systemBots';
 
 export function ChatStarter({
   lead,
+  group,
+  members,
   choose,
   study,
 }: {
   lead?: BotAgent;
+  group?: Conversation;
+  members?: BotAgent[];
   study?: boolean;
   choose: (prompt: string) => void;
 }) {
   const systemPrompt = systemBotPrompt(lead?.systemBot);
   return (
     <div className="empty-conversation">
-      <Avatar agent={lead} size={76} />
+      {group && members ? (
+        <GroupAvatar agents={members} size={76} />
+      ) : (
+        <Avatar agent={lead} size={76} />
+      )}
       <h2>
-        {lead
-          ? uiText('workspace:text_47c4d56f3453', { value0: lead.name })
-          : uiText('workspace:text_deb73cbe990c')}
+        {group
+          ? group.title
+          : lead
+            ? uiText('workspace:text_47c4d56f3453', { value0: lead.name })
+            : uiText('workspace:text_deb73cbe990c')}
       </h2>
-      <p>{lead?.description || uiText('workspace:text_c892f4226aae')}</p>
+      <p>
+        {group?.teamBrief?.summary || lead?.description || uiText('workspace:text_c892f4226aae')}
+      </p>
       <div className="starter-prompts">
         {(study
           ? [uiText('workspace:studyBringProblem')]

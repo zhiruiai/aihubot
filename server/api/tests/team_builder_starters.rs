@@ -17,7 +17,7 @@ async fn starter_is_an_editable_idempotent_plan_without_model_or_implicit_work()
         .map(|item| item["id"].as_str().unwrap())
         .collect();
     assert_eq!(
-        ids,
+        &ids[..8],
         [
             "launch",
             "close",
@@ -28,6 +28,12 @@ async fn starter_is_an_editable_idempotent_plan_without_model_or_implicit_work()
             "account-health",
             "software-product"
         ]
+    );
+    assert_eq!(
+        ids[8..],
+        (1..=12)
+            .map(|grade| format!("school-grade-{grade:02}"))
+            .collect::<Vec<_>>()
     );
     assert_eq!(catalog[0]["draft"]["title"], "产品发布小组");
     assert_eq!(

@@ -158,6 +158,22 @@ test('reviewed team templates open the group directly and recover an uncertain c
           return route.abort();
         });
         await page.goto(origin + workspace);
+        if (mode === 'direct') {
+          const categories = page.getByRole('group', { name: 'Template category' });
+          for (const [label, count] of [
+            ['Primary', 6],
+            ['Middle school', 3],
+            ['High school', 3],
+          ] as const) {
+            await categories.getByRole('button', { name: label, exact: true }).click();
+            const options = page.locator('.team-starter-option');
+            assert.equal(await options.count(), count);
+            await options.first().click();
+            await page.locator('.team-starter-preview').waitFor();
+          }
+          await categories.getByRole('button', { name: 'General', exact: true }).click();
+          assert.equal(await page.locator('.team-starter-preview').count(), 0);
+        }
         await page.getByRole('button', { name: starter.draft.title }).click();
         await page.getByText('Team lead', { exact: true }).waitFor();
         await page.getByText(leadSkillText, { exact: true }).waitFor();

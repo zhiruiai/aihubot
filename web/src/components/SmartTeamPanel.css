@@ -255,6 +255,36 @@
   font-size: 16px;
   font-weight: 600;
 }
+.team-starter-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-subtle);
+}
+.team-starter-categories button {
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.team-starter-categories button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.team-starter-categories button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .team-starter-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));

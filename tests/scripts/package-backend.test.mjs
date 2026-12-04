@@ -23,6 +23,10 @@ test('service assembly includes exactly two binaries and public assets without s
       join(sourceRoot, 'dist/licenses/community-skills.txt'),
       'Synthetic skill notices',
     );
+    await writeFile(
+      join(sourceRoot, 'dist/licenses/openmausbot-avatar.txt'),
+      'Synthetic comet notices',
+    );
     await mkdir(join(sourceRoot, 'operations-dist/assets'), { recursive: true });
     await writeFile(
       join(sourceRoot, 'operations-dist/index.html'),
@@ -89,9 +93,13 @@ test('service assembly includes exactly two binaries and public assets without s
       await readFile(join(output, 'runtime/dist/licenses/community-skills.txt'), 'utf8'),
       'Synthetic skill notices',
     );
-    assert.ok(
-      manifest.files.some((file) => file.path === 'runtime/dist/licenses/community-skills.txt'),
+    assert.equal(
+      await readFile(join(output, 'runtime/dist/licenses/openmausbot-avatar.txt'), 'utf8'),
+      'Synthetic comet notices',
     );
+    for (const filename of ['community-skills.txt', 'openmausbot-avatar.txt']) {
+      assert.ok(manifest.files.some((file) => file.path === `runtime/dist/licenses/${filename}`));
+    }
     assert.equal(
       await readFile(join(output, 'runtime/operations-dist/assets/app.js'), 'utf8'),
       'export const operations = true;',
@@ -106,13 +114,15 @@ test('service assembly includes exactly two binaries and public assets without s
   }
 });
 
-test('only the exact product skill notice path allows a text file', async (t) => {
+test('only the exact public notice paths allow text files', async (t) => {
   for (const path of [
     'dist/private-secret.txt',
     'dist/licenses/private-secret.txt',
     'dist/community-skills.txt',
     'dist/assets/licenses/community-skills.txt',
     'operations-dist/licenses/community-skills.txt',
+    'dist/assets/licenses/openmausbot-avatar.txt',
+    'operations-dist/licenses/openmausbot-avatar.txt',
   ]) {
     await t.test(path, async () => {
       const directory = await mkdtemp(join(tmpdir(), 'bambooshift-notice-boundary-'));

@@ -93,6 +93,14 @@ pub async fn bootstrap(
 ) -> Result<Json<Value>> {
     let grant = access::require(&state, &headers, &wid, false, false).await?;
     let store = grant.store(&state).await?;
+    if grant.kind == "personal" && grant.is_owner {
+        let language = if crate::error_locale::english(&headers) {
+            "en"
+        } else {
+            "zh-CN"
+        };
+        super::school_groups::ensure(&state, &grant, &store, language).await?;
+    }
     let _credentials = store.credential_lock.lock().await;
     let mut tx = store.pool.begin().await?;
     let mut data =

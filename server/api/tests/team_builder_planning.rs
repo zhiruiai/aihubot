@@ -160,6 +160,7 @@ async fn grade_seven_team_uses_the_existing_teacher_and_proposes_missing_teacher
     assert_eq!(snapshot["agents"].as_array().unwrap().len(), 7);
     assert!(snapshot["messages"].as_array().unwrap().is_empty());
     task.abort();
+    verify_explicit_grade_seven_roster(&f).await;
     f.close().await;
 }
 
@@ -398,21 +399,29 @@ async fn model_output_cannot_select_avatar_assets_or_add_permission_fields() {
     f.close().await;
 }
 
-#[tokio::test]
-async fn explicit_grade_seven_team_size_preserves_all_requested_teachers() {
-    let f = Fixture::new().await;
+async fn verify_explicit_grade_seven_roster(f: &Fixture) {
     let mut draft = proposal();
     let mut members = Vec::new();
-    for number in 1..=8 {
-        members.push(member(&format!("t{number}"), &format!("Tutor {number}")));
+    for (index, subject) in [
+        "语文", "数学", "英语", "生物", "地理", "道法", "历史", "美术",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut teacher = member(
+            &format!("t{}", index + 1),
+            &format!("七年级{subject}拓展老师"),
+        );
+        teacher["role"] = json!(format!("七年级{subject}教师"));
+        teacher["assignment"] = json!(format!("为{subject}学习难点准备课堂练习"));
+        members.push(teacher);
     }
     draft["leadKey"] = json!("t1");
     draft["members"] = json!(members);
-    let (task, _) = model(&f, draft, None).await;
+    let (task, _) = model(f, draft, None).await;
     let (status, receipt) = f.request("POST", &f.path("/bot-team-plans"), Some(json!({"requestId":uuid::Uuid::new_v4().to_string(),"goal":"组建一个由八位老师组成的七年级辅导团队"})), false, Some(&f.owner)).await;
     assert_eq!(status, 202, "{receipt}");
-    let plan = ready(&f, receipt["id"].as_str().unwrap()).await;
+    let plan = ready(f, receipt["id"].as_str().unwrap()).await;
     assert_eq!(plan["draft"]["members"].as_array().unwrap().len(), 8);
     task.abort();
-    f.close().await;
 }

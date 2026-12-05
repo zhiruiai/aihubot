@@ -125,7 +125,6 @@ class TeamMemberEditor extends StatelessWidget {
                         'instructions',
                         'avatar',
                         'color',
-                        'avatarTheme',
                         'avatarImageId',
                         'avatarMaterial',
                         'avatarEyeColor',

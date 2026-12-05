@@ -1,8 +1,8 @@
 # Avatar animation
 
-aihubot includes five original vector themes: Companions, Pandas, Dinosaurs, Chicks and Elephants, plus 22 Open Bot Avatar characters and 18 community GrokBot shapes. Settings groups the collections into a compact, scrollable picker. Each Bot keeps its role color; choosing a community character applies that silhouette across the workspace. Uploaded images remain unchanged.
+The avatar theme in Settings applies to every generated Bot portrait in the workspace. The picker includes five original vector themes (Companions, Pandas, Dinosaurs, Chicks and Elephants), 22 Open Bot Avatar characters and 18 community GrokBot shapes. New workspaces start with Colorful. Each Bot keeps its role color when the workspace switches to another theme, including Classic. A Bot’s explicit body color takes precedence over its role color. Uploaded portraits display the original image.
 
-New workspaces default to Colorful characters: six distinct community GrokBot silhouettes retain each Bot's role color and task animation. Classic black remains optional. Explicit saved theme choices and uploaded avatars are preserved.
+Members created from a team template share the same base shape and have distinct role colors. The group portrait uses the current members’ own avatars, so changing a teacher’s color or replacing their photo also updates their tile in the group. Older stock teacher and team portraits adopt the workspace theme on upgrade while preserving individual color, photo and finish choices.
 
 The Web and desktop clients render layered SVG artwork. Flutter uses the same character data with native drawing. A Bot moves through idle, thinking, working, waiting for approval, success and failure. Status text provides the same information when motion is disabled.
 

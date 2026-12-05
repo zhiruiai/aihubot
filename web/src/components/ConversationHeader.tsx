@@ -9,6 +9,7 @@ export function ConversationHeader({
   avatar,
   subtitle,
   working,
+  group,
   expanded,
   onToggle,
   onBack,
@@ -19,6 +20,7 @@ export function ConversationHeader({
   avatar?: ReactNode;
   subtitle?: ReactNode;
   working?: boolean;
+  group?: boolean;
   expanded: boolean;
   onToggle: () => void;
   onBack: () => void;
@@ -26,7 +28,7 @@ export function ConversationHeader({
   menu?: ReactNode;
 }) {
   return (
-    <header className="chat-header">
+    <header className="chat-header" data-group={group || undefined}>
       <IconButton
         label={uiText('workspace:text_acd04aa66912')}
         className="mobile-back"
@@ -72,15 +74,21 @@ export function ConversationHeader({
 
 export function ConversationDetailsPane({
   onClose,
+  group,
   children,
 }: {
   onClose: () => void;
+  group?: boolean;
   children: ReactNode;
 }) {
   return (
-    <aside className="details-panel" aria-label={uiText('workspace:text_1448e376cbc5')}>
+    <aside
+      className="details-panel"
+      data-group={group || undefined}
+      aria-label={uiText('workspace:text_1448e376cbc5')}
+    >
       <div className="details-toolbar">
-        <span>{uiText('workspace:text_6fed7e860168')}</span>
+        <span>{uiText(group ? 'workspace:groupDetailsTitle' : 'workspace:text_6fed7e860168')}</span>
         <IconButton label={uiText('workspace:text_9071cfe7cd01')} onClick={onClose}>
           <X size={16} />
         </IconButton>

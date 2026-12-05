@@ -1,11 +1,19 @@
 use crate::{
     error::{ApiError, Result},
-    workspace::{Table, WorkspaceStore, profiles},
+    workspace::{Table, WorkspaceStore},
 };
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
+use std::sync::LazyLock;
 
-const MIGRATION: &str = "starter-member-appearance-v1";
+const MIGRATION: &str = "starter-member-appearance-v2";
+const V1: &str = "starter-member-appearance-v1";
+const THEMED_FIELDS: [&str; 3] = ["avatarTheme", "avatarMaterial", "avatarEyeColor"];
+// Only the language-independent appearance of the retired, themed release.
+static THEMED: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("starter_appearance_v1.json"))
+        .expect("valid v1 avatar defaults")
+});
 
 // The retired automatic installer stored only grade/subject on the Bot itself.
 // These are the shipped defaults used by that installer, in both languages.
@@ -26,42 +34,102 @@ fn school_original(key: &str) -> Option<Value> {
     Some(json!({"avatar":shape,"color":color}))
 }
 
-async fn update_default(
+fn themed_stock(id: &str, key: &str, current: &Value) -> Option<Value> {
+    let values = THEMED[id][key].as_array()?;
+    Some(
+        json!({"avatar":values[0],"avatarTheme":values[1],"avatarMaterial":values[2],"avatarEyeColor":values[3],"color":current["color"]}),
+    )
+}
+
+// Only rewrite values inherited from the corresponding role. A user may have changed
+// individual colors, materials or eyes, or uploaded a photo independently.
+fn inherit_current(target: &mut Value, original: &Value, current: &Value) -> bool {
+    let mut changed = false;
+    for key in ["avatar", "color"].into_iter().chain(THEMED_FIELDS) {
+        let old = original.get(key);
+        if old.is_none() || target.get(key) != old || old == current.get(key) {
+            continue;
+        }
+        if let Some(new) = current.get(key) {
+            target[key] = new.clone();
+        } else {
+            target.as_object_mut().unwrap().remove(key);
+        }
+        changed = true;
+    }
+    changed
+}
+
+async fn update_agent(
     conn: &mut SqliteConnection,
     mut agent: Value,
     original: &Value,
-    replacement: &Value,
+    current: &Value,
+    previously_migrated: bool,
+    id: &str,
+    key: &str,
 ) -> Result<()> {
-    // Presence (including deliberate resets to null) is enough to retain user choices.
-    if [
-        "sharedBot",
-        "groupMemberBot",
-        "systemBot",
-        "avatarImageId",
-        "customAvatarTheme",
-        "useCustomAvatarTheme",
-    ]
-    .into_iter()
-    .chain(profiles::AVATAR_DETAILS)
-    .any(|key| agent.get(key).is_some() || original.get(key).is_some())
-        || agent["avatar"] != original["avatar"]
-        || agent["color"] != original["color"]
-        || replacement["avatarTheme"].as_str().is_none()
+    if ["sharedBot", "groupMemberBot", "systemBot"]
+        .iter()
+        .any(|&field| agent.get(field).is_some())
     {
         return Ok(());
     }
-    for key in ["avatar", "color"]
-        .into_iter()
-        .chain(profiles::AVATAR_DETAILS)
-    {
-        if let Some(value) = replacement.get(key) {
-            agent[key] = value.clone();
-        }
+    // v1 assigned all three themed fields together, without updating older saved plans.
+    // Require corroborating fields so a single hand-picked theme is never mistaken for it.
+    let prior = themed_stock(id, key, current).filter(|prior| {
+        previously_migrated
+            && original["avatarTheme"].is_null()
+            && THEMED_FIELDS
+                .iter()
+                .filter(|&&k| agent[k] == prior[k])
+                .count()
+                >= 2
+    });
+    if inherit_current(&mut agent, prior.as_ref().unwrap_or(original), current) {
+        agent["configRevision"] = json!(uuid::Uuid::new_v4().to_string());
+        WorkspaceStore::put_in(conn, Table::Agents, &agent).await?;
     }
-    agent["configRevision"] = json!(uuid::Uuid::new_v4().to_string());
-    WorkspaceStore::put_in(conn, Table::Agents, &agent)
-        .await
-        .map(|_| ())
+    Ok(())
+}
+
+fn same_role(member: &Value, stock: &Value) -> bool {
+    ["kind", "key", "name", "role", "description", "instructions"]
+        .iter()
+        .all(|&k| member[k] == stock[k])
+}
+
+async fn migrate_ready(conn: &mut SqliteConnection, record: &mut Value) -> Result<()> {
+    let (Some(id), Some(lang), Some(stock), Some(draft)) = (
+        super::starters::template_id(record),
+        record["template"]["language"].as_str(),
+        record["starterMembers"].as_array(),
+        record["plan"]["draft"]["members"].as_array(),
+    ) else {
+        return Ok(());
+    };
+    let (mut stock, mut draft) = (stock.clone(), draft.clone());
+    let mut changed = false;
+    for original in &mut stock {
+        let Some(current) = original["key"]
+            .as_str()
+            .and_then(|key| super::starters::catalog_member(lang, id, key))
+        else {
+            continue;
+        };
+        if let Some(member) = draft.iter_mut().find(|member| same_role(member, original)) {
+            changed |= inherit_current(member, original, current);
+        }
+        let baseline = original.clone();
+        changed |= inherit_current(original, &baseline, current);
+    }
+    if changed {
+        record["starterMembers"] = Value::Array(stock);
+        record["plan"]["draft"]["members"] = Value::Array(draft);
+        super::store::stamp(record);
+        super::store::save(conn, record).await?;
+    }
+    Ok(())
 }
 
 pub(super) async fn migrate(conn: &mut SqliteConnection) -> Result<()> {
@@ -72,6 +140,9 @@ pub(super) async fn migrate(conn: &mut SqliteConnection) -> Result<()> {
         return Ok(());
     }
 
+    let previously_migrated = WorkspaceStore::get_in(conn, Table::Settings, V1)
+        .await?
+        .is_some();
     let seeded: Vec<String> = sqlx::query_scalar(
         "SELECT data FROM agents WHERE json_type(data,'$.schoolTutor') = 'object'",
     )
@@ -86,20 +157,35 @@ pub(super) async fn migrate(conn: &mut SqliteConnection) -> Result<()> {
         ) else {
             continue;
         };
+        let id = format!("school-grade-{grade:02}");
+        let key = key.to_owned();
         let (Some(original), Some(replacement)) = (
-            school_original(key),
-            super::starters::catalog_member("en", &format!("school-grade-{grade:02}"), key),
+            school_original(&key),
+            super::starters::catalog_member("en", &id, &key),
         ) else {
             continue;
         };
-        update_default(conn, agent, &original, replacement).await?;
+        update_agent(
+            conn,
+            agent,
+            &original,
+            replacement,
+            previously_migrated,
+            &id,
+            &key,
+        )
+        .await?;
     }
 
-    let committed: Vec<String> = sqlx::query_scalar(
-        "SELECT data FROM bot_team_plans WHERE json_extract(data,'$.plan.status') = 'committed' AND json_type(data,'$.starterMembers') = 'array'",
+    let plans: Vec<String> = sqlx::query_scalar(
+        "SELECT data FROM bot_team_plans WHERE json_extract(data,'$.plan.status') IN ('committed','ready') AND json_type(data,'$.starterMembers') = 'array'",
     ).fetch_all(&mut *conn).await?;
-    for row in committed {
-        let record = super::store::decode(row)?;
+    for row in plans {
+        let mut record = super::store::decode(row)?;
+        if record["plan"]["status"] == "ready" {
+            migrate_ready(conn, &mut record).await?;
+            continue;
+        }
         let (Some(id), Some(lang), Some(owner), Some(stock), Some(draft), Some(created)) = (
             super::starters::template_id(&record),
             record["template"]["language"].as_str(),
@@ -119,9 +205,9 @@ pub(super) async fn migrate(conn: &mut SqliteConnection) -> Result<()> {
             let (Some(key), Some(agent_id)) = (member["key"].as_str(), agent_id.as_str()) else {
                 continue;
             };
-            if !stock.iter().any(|original| original == member) {
+            let Some(original) = stock.iter().find(|original| same_role(member, original)) else {
                 continue;
-            }
+            };
             let Some(replacement) = super::starters::catalog_member(lang, id, key) else {
                 continue;
             };
@@ -129,7 +215,22 @@ pub(super) async fn migrate(conn: &mut SqliteConnection) -> Result<()> {
                 continue;
             };
             if agent["ownerUserId"] == owner {
-                update_default(conn, agent, member, replacement).await?;
+                // Exclude fields the owner already changed in the plan before creation.
+                let mut inherited = original.clone();
+                inherited
+                    .as_object_mut()
+                    .unwrap()
+                    .retain(|k, v| member.get(k) == Some(v));
+                update_agent(
+                    conn,
+                    agent,
+                    &inherited,
+                    replacement,
+                    previously_migrated && original == member,
+                    id,
+                    key,
+                )
+                .await?;
             }
         }
     }

@@ -173,6 +173,9 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
   return (
     <>
       <section
+        data-group-chat={
+          (model.conversation?.isGroup && !model.conversation.isHumanDirect) || undefined
+        }
         className={`chat-panel ${draggingFiles ? 'file-drag-active' : ''}`}
         aria-label={uiText('workspace:text_4b3510b8d86e')}
         onDragEnter={enterFiles}

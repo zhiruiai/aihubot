@@ -100,10 +100,35 @@ export function ConversationDetails({
       ...conversation,
       hasOtherPeople: peopleCount > 1 || conversation.hasOtherPeople,
     });
+  const renderMembers = (preview: boolean) =>
+    (preview ? members.slice(0, 6) : members).map((agent) => (
+      <button
+        type="button"
+        key={agent.id}
+        className={`group-roster-person ${preview ? 'member-mini' : 'member-row'}`}
+        onClick={() => {
+          setInspected(agent.id);
+          setModal('agent');
+        }}
+      >
+        <Avatar agent={agent} size={30} />
+        <span className="group-roster-identity">
+          <strong>{agent.name}</strong>
+          {agent.role && <small title={agent.role}>{agent.role}</small>}
+        </span>
+        {agent.id === members[0]?.id && (
+          <small className="group-roster-lead">{uiText('bots:text_a525346277ed')}</small>
+        )}
+        <ChevronRight size={13} aria-hidden="true" />
+      </button>
+    ));
   return (
     <>
       {showDetail && conversation && (
-        <ConversationDetailsPane onClose={() => toggleDetails(false)}>
+        <ConversationDetailsPane
+          group={conversation.isGroup && !conversation.isHumanDirect}
+          onClose={() => toggleDetails(false)}
+        >
           <div className="detail-identity">
             <span className="conversation-identity-avatar">
               {kind === 'direct' ? (
@@ -163,6 +188,21 @@ export function ConversationDetails({
                     </div>
                   </section>
                 )}
+                {conversation.isGroup && members.length > 0 && (
+                  <section className="detail-section">
+                    <div className="section-label">
+                      <span>{uiText('workspace:text_118a0007f070')}</span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => setDetailTab('members')}
+                      >
+                        {uiText('workspace:text_fa2ff3c379a7')}
+                      </button>
+                    </div>
+                    {renderMembers(true)}
+                  </section>
+                )}
                 {conversation?.teamBrief && (
                   <BotTeamBrief
                     conversation={conversation}
@@ -211,34 +251,6 @@ export function ConversationDetails({
                     <ChevronRight size={14} />
                   </button>
                 </section>
-                {conversation?.isGroup && (
-                  <section className="detail-section">
-                    <div className="section-label">
-                      <span>{uiText('workspace:text_118a0007f070')}</span>
-                      <button className="text-button" onClick={() => setDetailTab('members')}>
-                        {uiText('workspace:text_fa2ff3c379a7')}
-                      </button>
-                    </div>
-                    {members.slice(0, 3).map((a) => (
-                      <button
-                        key={a.id}
-                        className="member-mini"
-                        onClick={() => {
-                          setInspected(a.id);
-                          setModal('agent');
-                        }}
-                      >
-                        <Avatar agent={a} size={26} />
-                        <span>{a.name}</span>
-                        <span className="member-status">
-                          {a.status === 'working'
-                            ? uiText('workspace:text_f42082263714')
-                            : uiText('workspace:text_b073db9c0bd6')}
-                        </span>
-                      </button>
-                    ))}
-                  </section>
-                )}
               </>
             ) : detailTab === 'computer' ? (
               <ConversationComputer
@@ -286,23 +298,7 @@ export function ConversationDetails({
                   {members.length}
                   {uiText('workspace:text_e0c44489ceaf')}
                 </div>
-                {members.map((a) => (
-                  <button
-                    key={a.id}
-                    className="member-row"
-                    onClick={() => {
-                      setInspected(a.id);
-                      setModal('agent');
-                    }}
-                  >
-                    <Avatar agent={a} size={34} />
-                    <span>
-                      {a.name}
-                      <small>{a.role}</small>
-                    </span>
-                    <ChevronRight size={13} />
-                  </button>
-                ))}
+                {renderMembers(false)}
                 <button className="add-detail-row" onClick={() => setModal('group')}>
                   <Plus size={17} />
                   {uiText('workspace:text_5098a74928d1')}

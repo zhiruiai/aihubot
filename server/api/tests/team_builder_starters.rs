@@ -1,3 +1,5 @@
+#[path = "team_builder_starters/appearance_v2.rs"]
+mod appearance_v2;
 mod workspace_support;
 
 use serde_json::json;
@@ -153,7 +155,7 @@ async fn starter_is_an_editable_idempotent_plan_without_model_or_implicit_work()
     assert_eq!(group["title"], "Edited Launch");
     assert_eq!(group["agentIds"][0], committed["result"]["leadAgentId"]);
     assert_eq!(group["teamBrief"]["starterTemplateId"], "launch");
-    let mut themes = std::collections::HashSet::new();
+    let mut colors = std::collections::HashSet::new();
     for (profile, id) in committed["draft"]["members"]
         .as_array()
         .unwrap()
@@ -166,7 +168,18 @@ async fn starter_is_an_editable_idempotent_plan_without_model_or_implicit_work()
             .iter()
             .find(|bot| &bot["id"] == id)
             .unwrap();
-        assert!(themes.insert(bot["avatarTheme"].as_str().unwrap()));
+        assert!(colors.insert(bot["color"].as_str().unwrap()));
+        assert_eq!(bot["avatar"], "orb");
+        assert!(
+            [
+                "avatarTheme",
+                "avatarMaterial",
+                "avatarEyeColor",
+                "avatarBodyColor"
+            ]
+            .iter()
+            .all(|&key| bot[key].is_null())
+        );
         for field in [
             "avatar",
             "avatarTheme",
@@ -364,7 +377,7 @@ async fn legacy_stock_member_faces_upgrade_once_without_touching_custom_or_handm
         .execute(&mut *tx)
         .await
         .unwrap();
-    WorkspaceStore::delete_in(&mut tx, Table::Settings, "starter-member-appearance-v1")
+    WorkspaceStore::delete_in(&mut tx, Table::Settings, "starter-member-appearance-v2")
         .await
         .unwrap();
     openbot_backend::team_builder::initialize(&mut tx)
@@ -375,21 +388,30 @@ async fn legacy_stock_member_faces_upgrade_once_without_touching_custom_or_handm
         .await
         .unwrap()
         .unwrap();
-    assert!(changed["avatarTheme"].is_string());
+    assert_eq!(changed["color"], "#347fa0");
+    assert_eq!(changed["avatar"], "orb");
+    assert!(changed["avatarTheme"].is_null());
     assert_ne!(changed["configRevision"], stock["configRevision"]);
     assert_eq!(changed["name"], stock["name"]);
     let published = WorkspaceStore::get_in(&mut tx, Table::Agents, &first_id)
         .await
         .unwrap()
         .unwrap();
-    assert!(published["avatarTheme"].is_string());
+    assert_eq!(published["color"], "#3185bd");
+    assert_eq!(published["avatar"], "orb");
+    assert!(published["avatarTheme"].is_null());
     for bot in agent_ids.iter().chain([&plain, &manual_template_member]) {
-        assert_eq!(
-            WorkspaceStore::get_in(&mut tx, Table::Agents, &read(bot))
-                .await
-                .unwrap(),
-            Some(bot.clone())
-        );
+        let actual = WorkspaceStore::get_in(&mut tx, Table::Agents, &read(bot))
+            .await
+            .unwrap()
+            .unwrap();
+        let mut expected = bot.clone();
+        if bot.get("schoolTutor").is_some() && bot["color"] == "#2868a2" {
+            expected["color"] = json!("#347fa0");
+            assert_ne!(expected["configRevision"], actual["configRevision"]);
+            expected["configRevision"] = actual["configRevision"].clone();
+        }
+        assert_eq!(actual, expected);
     }
     openbot_backend::team_builder::initialize(&mut tx)
         .await

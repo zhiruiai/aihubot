@@ -43,7 +43,7 @@ export function SharedGroupDetails({
     ? snapshot.members.filter((person) => person.userId !== userId)
     : snapshot.members;
   return (
-    <ConversationDetailsPane onClose={onClose}>
+    <ConversationDetailsPane group={!snapshot.conversation.isHumanDirect} onClose={onClose}>
       <div className="detail-identity">
         {avatar}
         <div className="detail-identity-copy">
@@ -83,15 +83,6 @@ export function SharedGroupDetails({
           </>
         ) : (
           <>
-            {!snapshot.conversation.isHumanDirect && (
-              <SharedGroupFollowUp
-                key={group.conversationId}
-                group={group}
-                snapshot={snapshot}
-                userId={userId}
-                onLocate={onLocate}
-              />
-            )}
             {people.length > 0 && (
               <section className="detail-section">
                 <div className="section-label">
@@ -142,6 +133,15 @@ export function SharedGroupDetails({
                   </div>
                 ))}
               </section>
+            )}
+            {!snapshot.conversation.isHumanDirect && (
+              <SharedGroupFollowUp
+                key={group.conversationId}
+                group={group}
+                snapshot={snapshot}
+                userId={userId}
+                onLocate={onLocate}
+              />
             )}
           </>
         )}

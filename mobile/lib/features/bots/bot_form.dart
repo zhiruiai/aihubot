@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
 import '../../core/avatar_palette.dart';
-import '../../core/avatar_preferences.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
@@ -52,7 +51,7 @@ class _BotFormState extends State<BotForm> {
       'avatar': 'orb',
       'color': defaultAvatarColor,
       ...widget.initial,
-    };
+    }..remove('avatarTheme');
   }
 
   void change(String key, Object? value) {
@@ -149,29 +148,6 @@ class _BotFormState extends State<BotForm> {
         ],
         const SizedBox(height: 8),
       ],
-      if (draft['avatarImageId'] == null)
-        DropdownButtonFormField<String>(
-          key: const ValueKey('botAvatarTheme'),
-          initialValue: avatarThemes.contains(draft['avatarTheme'])
-              ? draft['avatarTheme'] as String
-              : '',
-          isExpanded: true,
-          decoration: InputDecoration(labelText: context.tr('avatarTheme')),
-          items: [
-            DropdownMenuItem(
-              value: '',
-              child: Text(context.tr('avatarInheritTheme')),
-            ),
-            for (final theme in avatarThemes)
-              DropdownMenuItem(
-                value: theme,
-                child: Text(context.tr(theme), overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: widget.enabled
-              ? (value) => change('avatarTheme', value == '' ? null : value)
-              : null,
-        ),
       Wrap(
         spacing: 8,
         children: ['orb', 'drop', 'leaf', 'spark', 'gem', 'arch']
@@ -200,7 +176,6 @@ class _BotFormState extends State<BotForm> {
                     child: BotAvatar(
                       bot: {
                         'avatar': shape,
-                        'avatarTheme': draft['avatarTheme'],
                         'color': draft['color'],
                         'avatarMaterial': draft['avatarMaterial'],
                         'avatarBodyColor': draft['avatarBodyColor'],

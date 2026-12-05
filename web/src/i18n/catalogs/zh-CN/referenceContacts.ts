@@ -23,6 +23,7 @@ export default {
   contactsEmptyTitle: '还没有联系人',
   contactsClearSearch: '清空搜索',
   contactsRemoveConfirm: '移除 {{name}}？聊天记录会保留。',
+  groupDetailsTitle: '群聊详情',
   groupRosterPeople: '真人成员',
   groupRosterBots: 'Bot',
   groupRosterSelf: '你',

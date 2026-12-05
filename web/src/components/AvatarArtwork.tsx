@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { AvatarMaterialGradient, type AvatarFinish } from './AvatarMaterialGradient';
+import { memberAvatarColor } from '../../../shared/avatar-palette';
+import { AvatarMaterialGradient, tint, type AvatarFinish } from './AvatarMaterialGradient';
 import {
   avatarColor,
   avatarEyeColor,
@@ -184,13 +185,21 @@ type AvatarArtworkProps = AvatarFinish & {
   theme?: AvatarTheme;
   shape?: string;
   color?: string;
+  roleColor?: string;
   size?: number;
   faceMotion?: AvatarFaceMotion;
 };
 
 /** The same original artwork renders in the product, chooser and exported assets. */
 export function AvatarArtwork(props: AvatarArtworkProps) {
-  return <ResolvedAvatarArtwork {...props} color={avatarColor(props.color, props.shape)} />;
+  const roleColor = memberAvatarColor(props.roleColor);
+  return (
+    <ResolvedAvatarArtwork
+      {...props}
+      roleColor={roleColor}
+      color={roleColor ?? avatarColor(props.color, props.shape)}
+    />
+  );
 }
 
 /** Offline source export retains the fills used by Flutter's vector color mapper. */
@@ -208,6 +217,7 @@ function ResolvedAvatarArtwork({
   color,
   size = 38,
   faceMotion,
+  roleColor,
   avatarBodyColor: storedBodyColor,
   avatarMaterial: storedMaterial,
   avatarEyeColor: storedEyeColor,
@@ -215,7 +225,10 @@ function ResolvedAvatarArtwork({
   const selected = avatarTheme(theme);
   const form = avatarShape(shape);
   const bodyColor = avatarEyeColor(storedBodyColor);
-  const base = bodyColor ?? (selected === 'classic' ? CLASSIC_AVATAR.color : color);
+  let base = bodyColor ?? color;
+  if (selected === 'classic' && !bodyColor) {
+    base = roleColor ? tint(color, 0.42, CLASSIC_AVATAR.color) : CLASSIC_AVATAR.color;
+  }
   const id = useId();
   const material = avatarMaterial(storedMaterial);
   const eyeColor = avatarEyeColor(storedEyeColor);

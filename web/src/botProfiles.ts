@@ -23,7 +23,6 @@ export function botProfileDraft(agent?: BotAgent): BotProfileDraft {
     color: agent?.color || botColors[0],
     avatar: agent?.avatar || 'orb',
     avatarImageId: agent?.avatarImageId ?? null,
-    ...(agent?.avatarTheme !== undefined ? { avatarTheme: agent.avatarTheme } : {}),
     ...(agent?.avatarMaterial != null ? { avatarMaterial: agent.avatarMaterial } : {}),
     ...(agent?.avatarBodyColor != null ? { avatarBodyColor: agent.avatarBodyColor } : {}),
     ...(agent?.avatarEyeColor != null ? { avatarEyeColor: agent.avatarEyeColor } : {}),

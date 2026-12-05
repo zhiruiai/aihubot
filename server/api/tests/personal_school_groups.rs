@@ -143,13 +143,24 @@ async fn grade_groups_are_only_installed_from_the_catalog_and_the_selected_teach
     let math_name = &members.iter().find(|m| m["key"] == "math").unwrap()["name"];
     let agents = data["agents"].as_array().unwrap();
     let math = agents.iter().find(|a| a["name"] == *math_name).unwrap();
-    let mut themes = std::collections::HashSet::new();
+    let mut colors = std::collections::HashSet::new();
     for member in members {
         let bot = agents
             .iter()
             .find(|agent| agent["name"] == member["name"])
             .unwrap();
-        assert!(themes.insert(bot["avatarTheme"].as_str().unwrap()));
+        assert!(colors.insert(bot["color"].as_str().unwrap()));
+        assert_eq!(bot["avatar"], "orb");
+        assert!(
+            [
+                "avatarTheme",
+                "avatarMaterial",
+                "avatarEyeColor",
+                "avatarBodyColor"
+            ]
+            .iter()
+            .all(|&key| bot[key].is_null())
+        );
         for field in [
             "avatar",
             "color",
@@ -264,7 +275,7 @@ async fn grade_groups_are_only_installed_from_the_catalog_and_the_selected_teach
         .iter()
         .find(|bot| bot["id"] == message["agentId"])
         .unwrap();
-    assert_eq!(sender["avatarTheme"], math["avatarTheme"]);
+    assert_eq!(sender["color"], math["color"]);
     let summary = request(
         &f.app,
         "GET",
@@ -286,8 +297,7 @@ async fn grade_groups_are_only_installed_from_the_catalog_and_the_selected_teach
     assert!(
         faces
             .iter()
-            .any(|face| face["avatarTheme"] == math["avatarTheme"]
-                && face["avatarEyeColor"] == math["avatarEyeColor"])
+            .any(|face| face["color"] == math["color"] && face["avatar"] == math["avatar"])
     );
     assert_eq!(model.calls.lock().await.len(), 1);
     let routines = format!("{base}/routines");

@@ -30,7 +30,7 @@
 
 打开 **Bot 广场 → 团队模板**，选小学、初中或高中，再选孩子的年级。一年级到高三的 12 套辅导组都可以先浏览，确认后才会在工作区创建所选群组和老师。给老师发题时使用空间配置的工作模型。升级已有空间会保留原来的群和学习记录。
 
-广场里的群头像由老师们在平台上选用的头像拼成。建群后，给一位老师换头像，只会更新它所在的那一格。添加或移除成员，拼图也会随之调整。[七年级群聊实景](docs/demo/school-group-members.webp) · [对照群头像与六位老师](docs/demo/school-group-avatar-detail.webp)
+广场里的老师共用你在设置中选定的 Bot 头像主题，各学科用颜色区分。群头像由成员的实际头像拼成，切换主题、修改老师的颜色或增减成员，拼图都会随之更新。点击群名可查看成员、分工和负责人。[七年级群聊实景](docs/demo/school-group-members.webp) · [对照群头像与六位老师](docs/demo/school-group-avatar-detail.webp)
 
 ![Bot 广场中的分年级辅导组，可查看各年级的学科老师和分工](docs/demo/school-grade-tutors.webp)
 

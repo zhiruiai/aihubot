@@ -9,15 +9,6 @@
   justify-content: start;
   gap: 14px;
 }
-.bot-profile-theme {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-.bot-profile-theme select {
-  min-width: 0;
-  max-width: 100%;
-}
 .avatar-picker-options {
   min-width: 0;
 }

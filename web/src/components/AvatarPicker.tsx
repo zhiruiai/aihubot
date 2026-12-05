@@ -14,7 +14,7 @@ import {
 import { Avatar } from './Avatar';
 import { AvatarFinishFields } from './AvatarFinishFields';
 import { useAvatarAppearance } from '../avatarAppearance';
-import { AVATAR_THEMES, AVATAR_THEME_NAMES, avatarColor, isAvatarTheme } from '../avatarThemes';
+import { avatarColor } from '../avatarThemes';
 import { AvatarColorCard } from './AvatarColorCard';
 import './AvatarPicker.css';
 
@@ -134,26 +134,6 @@ function AvatarPickerContent(props: Props) {
             motion="preview"
           />
           <div className="avatar-picker-options">
-            <label className="bot-profile-theme">
-              {uiText('settings:avatarTheme')}
-              <select
-                value={props.draft.avatarTheme ?? ''}
-                disabled={locked}
-                onChange={({ currentTarget }) =>
-                  props.onChange({
-                    avatarTheme: isAvatarTheme(currentTarget.value) ? currentTarget.value : null,
-                    avatarImageId: null,
-                  })
-                }
-              >
-                <option value="">{uiText('settings:botAvatarInheritTheme')}</option>
-                {AVATAR_THEMES.map((theme) => (
-                  <option key={theme} value={theme}>
-                    {AVATAR_THEME_NAMES[theme]}
-                  </option>
-                ))}
-              </select>
-            </label>
             <p className="field-help">{uiText('common:text_e3b5c7f70826')}</p>
             <div className="shape-choices">
               {botShapes.map((avatar) => (

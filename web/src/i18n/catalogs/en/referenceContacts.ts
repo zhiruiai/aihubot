@@ -24,6 +24,7 @@ export default {
   contactsEmptyTitle: 'No contacts yet',
   contactsClearSearch: 'Clear search',
   contactsRemoveConfirm: 'Remove {{name}}? Your chat history will be kept.',
+  groupDetailsTitle: 'Group details',
   groupRosterPeople: 'People',
   groupRosterBots: 'Bots',
   groupRosterSelf: 'You',

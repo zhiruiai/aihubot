@@ -104,6 +104,8 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   const second = {
     ...first,
     id: 'first-in-workspace',
+    avatarTheme: 'open-avatar-rocket' as const, // Stored by an older client.
+    color: '#8b728d',
     avatar: 'orb' as const,
     avatarImageId: null,
     avatarMaterial: 'matte' as const,
@@ -209,6 +211,11 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
     const generated = tiles.nth(1).locator('[data-avatar-theme="pandas"]');
     assert.equal(await generated.getAttribute('data-avatar-shape'), 'orb');
     assert.equal(await generated.getAttribute('data-avatar-eye-color'), '#110055');
+    assert.equal(await generated.locator('stop').nth(1).getAttribute('stop-color'), second.color);
+    assert.equal(
+      await tiles.nth(1).locator('svg > circle').first().getAttribute('fill'),
+      '#447733',
+    );
     assert.equal(await tiles.locator('[data-avatar-orbit]').count(), 0);
   }
   assert.ok(
@@ -222,6 +229,25 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   await secondAvatar.waitFor();
   assert.equal(await secondAvatar.getAttribute('data-avatar-material'), 'matte');
   assert.equal(await secondAvatar.getAttribute('data-avatar-eye-color'), '#110055');
+  // A settings change from another window must immediately reach every existing tile.
+  await page.evaluate(() => {
+    const key = 'openbot-appearance';
+    const next = {
+      ...JSON.parse(localStorage.getItem(key)!),
+      avatarTheme: 'classic',
+      useCustomAvatarTheme: false,
+    };
+    localStorage.setItem(key, JSON.stringify(next));
+    window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+  });
+  for (const container of [row, header, details]) {
+    const tiles = container.locator(mark);
+    await tiles.first().locator('img.avatar-image').waitFor();
+    const classic = tiles.nth(1).locator('svg[data-avatar-theme="classic"]');
+    await classic.waitFor();
+    assert.equal(await classic.getAttribute('data-avatar-source-theme'), 'grokbot-blob');
+    assert.equal(await classic.locator('stop').nth(1).getAttribute('stop-color'), '#5c4e5e');
+  }
 });
 
 test('an adopted classroom shows its actual Bot roster across the list, header, welcome and details', async (t) => {

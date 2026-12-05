@@ -119,7 +119,7 @@ void main() {
   );
 
   testWidgets(
-    'six roles retain their shapes, use black bodies and white vector eyes',
+    'classic retains its shapes and white eyes while tinting each actual Bot by role',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -145,7 +145,14 @@ void main() {
       expect(faces.map((face) => face.theme), classicAvatarShapes.values);
       for (final paint in tester.widgetList<CustomPaint>(_painted)) {
         final painter = paint.painter! as AvatarPackPainter;
-        expect(painter.color, const Color(classicAvatarColor));
+        expect(
+          painter.color,
+          Color.lerp(
+            const Color(0xffff309b),
+            const Color(classicAvatarColor),
+            .42,
+          ),
+        );
         expect(painter.outlineColor, const Color(0xff777777));
         expect(painter.shape.pack.eyeColor, const Color(0xfffffdf7));
         expect(painter.rings.every((eye) => eye.length == 48), true);
@@ -154,6 +161,7 @@ void main() {
       await tester.pumpWidget(_scene(reduced: true));
       await waitFor(tester, () => _painted.evaluate().length == 1);
       expect(_painter(tester).outlineColor, isNull);
+      expect(_painter(tester).color, const Color(classicAvatarColor));
       await tester.pumpWidget(const SizedBox());
     },
   );

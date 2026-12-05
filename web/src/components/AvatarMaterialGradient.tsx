@@ -4,7 +4,7 @@ import { AvatarSurfacePaint, isSurfaceMaterial } from './AvatarSurfacePaint';
 
 export type AvatarFinish = Pick<BotAgent, 'avatarMaterial' | 'avatarBodyColor' | 'avatarEyeColor'>;
 
-function tint(hex: string, amount: number, toward = amount < 0 ? '#000000' : '#FFFFFF') {
+export function tint(hex: string, amount: number, toward = amount < 0 ? '#000000' : '#FFFFFF') {
   const channels = [1, 3, 5].map((start) => {
     const value = parseInt(hex.slice(start, start + 2), 16);
     const target = parseInt(toward.slice(start, start + 2), 16);

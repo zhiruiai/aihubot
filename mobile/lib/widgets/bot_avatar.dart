@@ -73,33 +73,31 @@ class BotAvatar extends StatelessWidget {
         : 'orb';
     final session = AvatarAppearance.of(context);
     final appearance = useDeviceTheme ? session : null;
-    final candidateTheme = bot['avatarTheme'];
-    final memberTheme =
-        candidateTheme is String && avatarThemes.contains(candidateTheme)
-        ? candidateTheme
-        : null;
     final generated =
         previewTheme ??
-        (memberTheme == null && appearance?.useCustomAvatarTheme == true
+        (appearance?.useCustomAvatarTheme == true
             ? appearance?.customAvatarTheme
             : null);
     final theme =
-        generated?.motif ??
-        memberTheme ??
-        validAvatarTheme(appearance?.avatarTheme ?? family);
+        generated?.motif ?? validAvatarTheme(appearance?.avatarTheme ?? family);
     final classic = theme == classicAvatarTheme;
     final character = classic || theme == colorfulAvatarTheme;
     final renderedTheme = character ? classicAvatarShapes[shape]! : theme;
     final base = _exportedColors[shape]!;
-    final hex = generated?.colorFor(shape) ?? bot['color'];
+    final roleColor = exactAvatarColor(memberAvatarColor(bot['color']));
     final bodyOverride = exactAvatarColor(bot['avatarBodyColor']);
+    final paletteColor = avatarColorValue(
+      displayAvatarColor(
+        generated?.colorFor(shape),
+        fallback: avatarRoleColors[shape]!,
+      ),
+    );
+    final classicColor = const Color(classicAvatarColor);
     final color =
         bodyOverride ??
         (classic
-            ? const Color(classicAvatarColor)
-            : avatarColorValue(
-                displayAvatarColor(hex, fallback: avatarRoleColors[shape]!),
-              ));
+            ? Color.lerp(roleColor ?? classicColor, classicColor, .42)!
+            : roleColor ?? paletteColor);
     final workspace = scope;
     final path = workspace == null
         ? null
@@ -166,7 +164,7 @@ class BotAvatar extends StatelessWidget {
         ? glyph
         : GeneratedAvatarDecoration(
             theme: generated,
-            color: color,
+            color: bodyOverride ?? paletteColor,
             child: glyph,
           );
     final fallback = SizedBox.square(dimension: size, child: artwork);

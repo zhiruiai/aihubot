@@ -17,10 +17,12 @@ export function GeneratedAvatarArtwork({
   size = 38,
   faceMotion,
   avatarBodyColor,
+  roleColor,
   avatarMaterial,
   avatarEyeColor,
 }: AvatarFinish & {
   theme: GeneratedAvatarTheme;
+  roleColor?: string;
   shape?: string;
   size?: number;
   faceMotion?: AvatarFaceMotion;
@@ -54,6 +56,7 @@ export function GeneratedAvatarArtwork({
           avatarMaterial={avatarMaterial}
           avatarEyeColor={avatarEyeColor}
           color={color}
+          roleColor={roleColor}
           faceMotion={faceMotion}
         />
       </g>

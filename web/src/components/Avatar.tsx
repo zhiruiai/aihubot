@@ -9,7 +9,7 @@ import { groupApiPath, type GroupAccess } from '../groupCollaboration';
 import { currentWorkspaceId } from '../workspace-scope';
 import './AvatarPicker.css';
 import { useAvatarAppearance } from '../avatarAppearance';
-import { isAvatarTheme, isOriginalAvatarTheme } from '../avatarThemeCatalog';
+import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
 import { AvatarArtwork } from './AvatarArtwork';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
 import './ConversationTypeAvatar.css';
@@ -53,10 +53,10 @@ export function Avatar({
   const avatarMaterial = agent?.avatarMaterial ?? appearance.avatarMaterial;
   const avatarBodyColor = agent?.avatarBodyColor ?? undefined;
   const avatarEyeColor = agent?.avatarEyeColor ?? appearance.avatarEyeColor;
-  const memberTheme = isAvatarTheme(agent?.avatarTheme) ? agent.avatarTheme : undefined;
-  const avatarTheme = memberTheme ?? appearance.avatarTheme;
-  const customAvatarTheme =
-    !memberTheme && appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
+  const avatarTheme = appearance.avatarTheme;
+  const customAvatarTheme = appearance.useCustomAvatarTheme
+    ? appearance.customAvatarTheme
+    : undefined;
   const character = !isOriginalAvatarTheme(customAvatarTheme?.motif ?? avatarTheme);
   const actor = userId || account?.session.user?.id;
   const room =
@@ -220,6 +220,7 @@ export function Avatar({
       ) : customAvatarTheme ? (
         <GeneratedAvatarArtwork
           theme={customAvatarTheme}
+          roleColor={agent?.color}
           shape={shape}
           avatarBodyColor={avatarBodyColor}
           avatarMaterial={avatarMaterial}
@@ -234,7 +235,7 @@ export function Avatar({
           avatarBodyColor={avatarBodyColor}
           avatarMaterial={avatarMaterial}
           avatarEyeColor={avatarEyeColor}
-          color={agent?.color}
+          roleColor={agent?.color}
           size={size}
           faceMotion={faceMotion}
         />

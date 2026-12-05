@@ -1,0 +1,127 @@
+{
+  "launch": {
+    "brief": ["spark", "open-avatar-rocket", "enamel", "#fff5df"],
+    "copy": ["leaf", "open-avatar-paint-brush", "satin", "#182937"],
+    "review": ["arch", "open-avatar-shield", "matte", "#fff5df"]
+  },
+  "close": {
+    "invoices": ["leaf", "open-avatar-book", "ceramic", "#fff5df"],
+    "expenses": ["gem", "grokbot-tablet", "matte", "#182937"],
+    "review": ["arch", "open-avatar-magnifier", "enamel", "#fff5df"]
+  },
+  "support": {
+    "triage": ["drop", "open-avatar-chat", "gloss", "#182937"],
+    "repro": ["gem", "open-avatar-controller", "satin", "#fff5df"],
+    "docs": ["arch", "open-avatar-book", "matte", "#182937"]
+  },
+  "study": {
+    "guide": ["arch", "open-avatar-bull", "matte", "#182937"],
+    "lab": ["spark", "open-avatar-lightbulb", "ceramic", "#182937"],
+    "review": ["orb", "open-avatar-brain", "satin", "#182937"]
+  },
+  "creator": {
+    "producer": ["gem", "open-avatar-palette", "satin", "#182937"],
+    "script": ["arch", "open-avatar-camera", "metal", "#fff5df"],
+    "review": ["drop", "open-avatar-magnifier", "matte", "#182937"]
+  },
+  "office": {
+    "coordinator": ["drop", "open-avatar-chat", "matte", "#fff5df"],
+    "tracker": ["orb", "grokbot-capsule", "enamel", "#182937"],
+    "editor": ["arch", "open-avatar-book", "satin", "#182937"]
+  },
+  "account-health": {
+    "signals": ["gem", "grokbot-hex", "crystal", "#fff5df"],
+    "context": ["orb", "open-avatar-magnifier", "enamel", "#182937"],
+    "followup": ["leaf", "open-avatar-chat", "satin", "#182937"]
+  },
+  "software-product": {
+    "lead": ["spark", "open-avatar-rocket", "enamel", "#fff5df"],
+    "product": ["orb", "open-avatar-brain", "satin", "#182937"],
+    "backend": ["arch", "grokbot-cylinder", "metal", "#fff5df"],
+    "frontend": ["leaf", "open-avatar-palette", "matte", "#182937"],
+    "qa": ["drop", "open-avatar-magnifier", "ceramic", "#182937"],
+    "release": ["gem", "open-avatar-shield", "glass", "#fff5df"]
+  },
+  "school-grade-01": {
+    "chinese": ["leaf", "open-avatar-book", "matte", "#182937"],
+    "math": ["gem", "grokbot-hex", "enamel", "#182937"],
+    "science": ["spark", "open-avatar-sprout", "ceramic", "#182937"]
+  },
+  "school-grade-02": {
+    "chinese": ["leaf", "open-avatar-bunny", "ceramic", "#182937"],
+    "math": ["gem", "grokbot-gem", "crystal", "#fff5df"],
+    "science": ["spark", "open-avatar-watering-can", "matte", "#182937"]
+  },
+  "school-grade-03": {
+    "chinese": ["leaf", "open-avatar-cat", "matte", "#182937"],
+    "math": ["gem", "grokbot-squircle", "ceramic", "#182937"],
+    "english": ["drop", "open-avatar-chat", "satin", "#182937"],
+    "science": ["spark", "open-avatar-magnifier", "enamel", "#182937"]
+  },
+  "school-grade-04": {
+    "chinese": ["leaf", "open-avatar-paint-brush", "satin", "#182937"],
+    "math": ["gem", "grokbot-wedge", "matte", "#fff5df"],
+    "english": ["drop", "chicks", "matte", "#182937"],
+    "science": ["spark", "open-avatar-sprout", "glass", "#182937"]
+  },
+  "school-grade-05": {
+    "chinese": ["leaf", "open-avatar-book", "enamel", "#fff5df"],
+    "math": ["gem", "grokbot-hex", "crystal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "ceramic", "#182937"],
+    "science": ["spark", "dinosaurs", "matte", "#182937"]
+  },
+  "school-grade-06": {
+    "chinese": ["leaf", "open-avatar-brain", "satin", "#182937"],
+    "math": ["gem", "grokbot-cylinder", "metal", "#fff5df"],
+    "english": ["drop", "open-avatar-bunny", "matte", "#182937"],
+    "science": ["spark", "open-avatar-rocket", "enamel", "#182937"]
+  },
+  "school-grade-07": {
+    "chinese": ["leaf", "open-avatar-book", "matte", "#fff5df"],
+    "math": ["gem", "grokbot-gem", "crystal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "satin", "#182937"],
+    "biology": ["spark", "open-avatar-sprout", "matte", "#182937"],
+    "geography": ["orb", "grokbot-cloud", "glass", "#182937"],
+    "history-civics": ["arch", "open-avatar-shield", "enamel", "#fff5df"]
+  },
+  "school-grade-08": {
+    "chinese": ["leaf", "open-avatar-paint-brush", "enamel", "#182937"],
+    "math": ["gem", "grokbot-hex", "satin", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "ceramic", "#182937"],
+    "physics": ["spark", "open-avatar-lightbulb", "gloss", "#182937"],
+    "bio-geography": ["orb", "grokbot-leaf", "matte", "#182937"],
+    "history-civics": ["arch", "open-avatar-book", "satin", "#fff5df"]
+  },
+  "school-grade-09": {
+    "chinese": ["leaf", "open-avatar-book", "satin", "#fff5df"],
+    "math": ["gem", "grokbot-wedge", "metal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "matte", "#182937"],
+    "physics": ["spark", "open-avatar-rocket", "glass", "#182937"],
+    "chemistry": ["orb", "grokbot-crystal", "crystal", "#182937"],
+    "history-civics": ["arch", "open-avatar-shield", "enamel", "#fff5df"]
+  },
+  "school-grade-10": {
+    "chinese": ["leaf", "open-avatar-paint-brush", "matte", "#fff5df"],
+    "math": ["gem", "grokbot-hex", "metal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "ceramic", "#182937"],
+    "physics": ["spark", "open-avatar-rocket", "enamel", "#fff5df"],
+    "chem-bio": ["orb", "open-avatar-sprout", "satin", "#fff5df"],
+    "humanities": ["arch", "open-avatar-book", "matte", "#fff5df"]
+  },
+  "school-grade-11": {
+    "chinese": ["leaf", "open-avatar-book", "ceramic", "#182937"],
+    "math": ["gem", "grokbot-crystal", "crystal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "matte", "#182937"],
+    "physics": ["spark", "open-avatar-lightbulb", "satin", "#182937"],
+    "chem-bio": ["orb", "grokbot-leaf", "enamel", "#fff5df"],
+    "humanities": ["arch", "open-avatar-magnifier", "metal", "#fff5df"]
+  },
+  "school-grade-12": {
+    "chinese": ["leaf", "open-avatar-paint-brush", "satin", "#fff5df"],
+    "math": ["gem", "grokbot-gem", "metal", "#fff5df"],
+    "english": ["drop", "open-avatar-chat", "enamel", "#182937"],
+    "physics": ["spark", "open-avatar-rocket", "ceramic", "#fff5df"],
+    "chem-bio": ["orb", "open-avatar-sprout", "matte", "#182937"],
+    "humanities": ["arch", "open-avatar-shield", "satin", "#fff5df"]
+  }
+}

@@ -4,6 +4,12 @@ export const AVATAR_PALETTE = palette;
 export const AVATAR_COLORS: readonly string[] = palette.colors;
 export const AVATAR_ROLE_COLORS = palette.roles;
 
+/** Keep assigned role colors exact, apart from the named colors shipped by older versions. */
+export function memberAvatarColor(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^#[a-f\d]{6}$/i.test(value)) return;
+  return palette.legacy[value.toLowerCase() as keyof typeof palette.legacy] ?? value;
+}
+
 /** Derive bundled-vector fills without changing stored profiles or uploaded images. */
 export function displayAvatarColor(value: unknown, fallback = palette.defaultColor): string {
   if (typeof value !== 'string' || !/^#[a-f\d]{6}$/i.test(value)) return fallback;

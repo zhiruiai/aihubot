@@ -48,6 +48,13 @@ const avatarPurpleRange = {
   'minBrightness': .25,
 };
 
+String? memberAvatarColor(Object? value) {
+  if (value is! String || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)) {
+    return null;
+  }
+  return legacyAvatarColors[value.toLowerCase()] ?? value;
+}
+
 /// Derive vector fills without changing profiles, themes or uploaded photos.
 String displayAvatarColor(
   Object? value, {

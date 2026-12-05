@@ -9,7 +9,6 @@ import { useVoiceRecording } from '../../components/VoiceRecordingControls';
 import { GroupMembersButton } from '../../components/CollaborationNavigation';
 import {
   conversationKind,
-  conversationKindLabel,
   groupApiPath,
   groupPath,
   type GroupAccess,
@@ -203,17 +202,16 @@ export function SharedGroupRoom({
   }
   return (
     <>
-      <section className="chat-panel shared-group-chat" aria-label={snapshot?.conversation.title}>
+      <section
+        className="chat-panel shared-group-chat"
+        data-group-chat={(snapshot && !direct) || undefined}
+        aria-label={snapshot?.conversation.title}
+      >
         <ConversationHeader
           title={snapshot?.conversation.title}
           avatar={avatar}
-          subtitle={
-            botWorking
-              ? uiText('collaboration:sidebarBotWorking')
-              : kind === 'human-group'
-                ? `${uiText(conversationKindLabel[kind])} · ${subtitle}`
-                : subtitle
-          }
+          group={!!snapshot && !direct}
+          subtitle={botWorking ? uiText('collaboration:sidebarBotWorking') : subtitle}
           working={botWorking}
           expanded={showDetails && !project}
           onToggle={() => {

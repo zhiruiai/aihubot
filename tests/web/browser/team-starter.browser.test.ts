@@ -179,9 +179,12 @@ test('reviewed team templates open the group directly and recover an uncertain c
         const portraits = page.locator('.team-starter-roles li > .avatar svg[data-avatar-theme]');
         assert.deepEqual(
           await portraits.evaluateAll((faces) =>
-            faces.map((face) => face.getAttribute('data-avatar-theme')),
+            faces.map((face) => [
+              face.getAttribute('data-avatar-theme'),
+              face.querySelector(':scope > path')?.getAttribute('fill'),
+            ]),
           ),
-          starter.draft.members.map((member) => member.avatarTheme),
+          starter.draft.members.map((member) => ['colorful', member.color]),
         );
         await page.getByText(leadSkillText, { exact: true }).waitFor();
         const foundation = page.locator('.team-starter-preview .starter-capabilities details');

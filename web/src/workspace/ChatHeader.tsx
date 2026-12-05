@@ -135,7 +135,8 @@ export function ChatHeader({
       activity.motion === 'attention' ? 'workspace:avatarWaiting' : 'workspace:text_e556fe53f2b0',
     );
   }
-  if (!mixed) subtitle += ` · ${conversationVisibility(account?.workspace.kind)}`;
+  if (!mixed && !conversation?.isGroup)
+    subtitle += ` · ${conversationVisibility(account?.workspace.kind)}`;
   return (
     <>
       {draggingFiles && (
@@ -160,6 +161,7 @@ export function ChatHeader({
       {conversation && (
         <ConversationHeader
           title={title}
+          group={kind === 'bot-group' || kind === 'human-group'}
           onBack={showConversationList}
           expanded={showDetail}
           onToggle={() => toggleDetails()}

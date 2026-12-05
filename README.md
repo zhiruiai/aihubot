@@ -30,7 +30,7 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 
 Open **Bot Plaza → Team templates**, choose primary, middle or high school, then pick the student's grade. You can browse all 12 teams before connecting a model. Only the team you choose joins your workspace. When you ask a question, its teachers use your configured work model. Existing groups keep their conversations when you upgrade.
 
-Each team preview combines the avatars its teachers use on the platform. Change one teacher’s avatar and only that tile changes. The mosaic also updates when members join or leave. [See the grade 7 group](docs/demo/school-group-members.webp) · [Compare its picture with the six teachers](docs/demo/school-group-avatar-detail.webp)
+Every teacher in a starter team inherits your selected Bot avatar theme. Each subject has its own color. The group picture combines those member avatars and updates when you change the theme, edit a teacher’s color, or add or remove a member. Open the group title to see the roster, roles, and team lead. [See the grade 7 group](docs/demo/school-group-members.webp) · [Compare its picture with the six teachers](docs/demo/school-group-avatar-detail.webp)
 
 ![Choose a grade-specific teaching team in Bot Plaza](docs/demo/school-grade-tutors.webp)
 

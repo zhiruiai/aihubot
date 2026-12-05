@@ -253,7 +253,8 @@ test('actual appearance chooser changes every Avatar while uploaded images keep 
     );
   const { updateAvatar } = module.exports.useAvatarAppearance();
   updateAvatar({ avatarTheme: 'classic', avatarBodyColor: '#17abcd' });
-  assert.ok(live().includes('fill="#1c1c1c"'));
+  assert.match(live(), /data-avatar-theme="classic"/);
+  assert.ok(live().includes('fill="#15589f"')); // Legacy blue tinted by the classic preset.
   assert.ok(live('#8b5cf6').includes('fill="#8b5cf6"'));
   updateAvatar({
     customAvatarTheme: {
@@ -265,7 +266,8 @@ test('actual appearance chooser changes every Avatar while uploaded images keep 
     },
     useCustomAvatarTheme: true,
   });
-  assert.ok(live().includes('fill="#129dba"'));
+  assert.match(live(), /data-avatar-theme="companions"/);
+  assert.ok(live().includes('fill="#1084FE"'));
   assert.ok(live('#8b5cf6').includes('fill="#8b5cf6"'));
   updateAvatar({ useCustomAvatarTheme: false });
   const one = {

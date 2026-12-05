@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:openbot_mobile/core/avatar_assets.dart';
+import 'package:openbot_mobile/core/avatar_preferences.dart';
+import 'package:openbot_mobile/widgets/avatar_appearance.dart';
+import 'package:openbot_mobile/widgets/avatar_pack_face.dart';
 import 'package:openbot_mobile/widgets/bot_avatar.dart';
 import 'package:openbot_mobile/features/bots/bot_form.dart';
 import 'package:openbot_mobile/features/collaboration/team_avatar.dart';
@@ -115,7 +118,70 @@ void main() {
     },
   );
   testWidgets(
-    'editing another field retains the member theme, which can also be changed or reset',
+    'global artwork changes both members while retaining their colors',
+    (tester) async {
+      final f = await fixture((_) async => jsonResponse({}));
+      await f.session.preferences(avatars: 'open-avatar-cat');
+      await tester.pumpWidget(
+        testApp(
+          AvatarAppearance(
+            session: f.session,
+            child: const Row(
+              children: [
+                BotAvatar(
+                  bot: {
+                    'avatarTheme': 'open-avatar-rocket',
+                    'color': '#8b728d',
+                  },
+                  family: 'pandas',
+                ),
+                BotAvatar(
+                  bot: {'avatarTheme': 'grokbot-cloud', 'color': '#55a482'},
+                  family: 'pandas',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      List<AvatarPackFace> faces() => tester
+          .widgetList<AvatarPackFace>(find.byType(AvatarPackFace))
+          .toList();
+      final colors = [const Color(0xff8b728d), const Color(0xff55a482)];
+      expect(faces().map((face) => face.theme), [
+        'open-avatar-cat',
+        'open-avatar-cat',
+      ]);
+      expect(faces().map((face) => face.color), colors);
+      final recipe = GeneratedAvatarTheme.parse({
+        'name': 'Ocean',
+        'motif': 'grokbot-blob',
+        'badge': 'star',
+        'backdrop': 'solid',
+        'colors': ['#37657b', '#5a866f', '#dba75e'],
+      });
+      await f.session.preferences(customAvatar: recipe, useCustomAvatar: true);
+      await tester.pump();
+      expect(faces().map((face) => face.theme), [
+        'grokbot-blob',
+        'grokbot-blob',
+      ]);
+      expect(faces().map((face) => face.color), colors);
+      expect(
+        tester
+            .widgetList<GeneratedAvatarDecoration>(
+              find.byType(GeneratedAvatarDecoration),
+            )
+            .map((deco) => deco.color),
+        everyElement(const Color(0xff37657b)),
+      );
+      await tester.pumpWidget(const SizedBox());
+      f.scope.dispose();
+      f.session.dispose();
+    },
+  );
+  testWidgets(
+    'Bot settings edit the profile without a separate theme override',
     (tester) async {
       Map<String, dynamic>? changed;
       await tester.pumpWidget(
@@ -138,20 +204,8 @@ void main() {
         ),
       );
       await tester.enterText(find.byType(TextFormField).first, 'Lina');
-      expect(changed?['avatarTheme'], 'dinosaurs');
-      final picker = find.byKey(const ValueKey('botAvatarTheme'));
-      await tester.ensureVisible(picker);
-      await tester.tap(picker);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pandas').last);
-      await tester.pumpAndSettle();
-      expect(changed?['avatarTheme'], 'pandas');
-      await tester.tap(picker);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Use theme').last);
-      await tester.pumpAndSettle();
-      expect(changed!.containsKey('avatarTheme'), isTrue);
-      expect(changed?['avatarTheme'], isNull);
+      expect(changed?.containsKey('avatarTheme'), isFalse);
+      expect(find.byKey(const ValueKey('botAvatarTheme')), findsNothing);
     },
   );
   testWidgets('late avatar bytes cannot render after account change', (

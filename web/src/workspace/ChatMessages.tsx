@@ -332,7 +332,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                         streaming={streaming}
                         active={active}
                         grouped={
-                          peopleChat
+                          conversation?.isGroup
                             ? groupedWithPrevious && !(active && m.status === 'running')
                             : groupedWithNext
                         }

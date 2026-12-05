@@ -151,10 +151,12 @@ export function TeamStarterPicker({
                 <li key={member.key}>
                   <Avatar agent={member} size={36} />
                   <div className="team-starter-member-copy">
-                    <strong>{member.name}</strong>
-                    {selected.draft.leadKey === member.key && (
-                      <span>{uiText('workspace:teamStarterLead')}</span>
-                    )}
+                    <div className="team-starter-member-name">
+                      <strong>{member.name}</strong>
+                      {selected.draft.leadKey === member.key && (
+                        <small>{uiText('workspace:teamStarterLead')}</small>
+                      )}
+                    </div>
                     <span>{member.role}</span>
                     <p>{member.assignment}</p>
                     {skills.length > 0 && (

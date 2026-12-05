@@ -12,6 +12,13 @@ import type { RustToolBridge, WorkerToolRegistry } from '../../plugin-runtime/se
 import { KILO_FREE_PROFILE } from '../../../../shared/free-model.js';
 import { createWorkerModel } from './model.js';
 import { toWorkerEvent } from './events.js';
+import {
+  presentTutoringReply,
+  tutoringFormat,
+  tutoringScope,
+  tutoringTurn,
+  type TutoringTurn,
+} from './tutoring.js';
 
 const MODEL_RETRY_TIMEOUT_MS = 20_000;
 
@@ -94,8 +101,46 @@ export class PiEngineSession implements EngineSession {
     this.signal.throwIfAborted();
     let canRetryTimeout = true;
     let retryPending = false;
+    const scope = tutoringScope(run.prompt);
+    let teaching: TutoringTurn | undefined;
+    const visibleReplies = new Map<string, string>();
     const stream = session.agent.streamFunction;
     session.agent.streamFunction = (model, context, options) => {
+      if (scope) {
+        const lastUser = context.messages.findLast((message) => message.role === 'user');
+        const input = lastUser?.content;
+        const text =
+          typeof input === 'string'
+            ? input
+            : input?.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
+        teaching = tutoringTurn(scope, text ?? '');
+        if (visibleReplies.size) {
+          // A queued follow-up should see the reply the family received, never the discarded draft.
+          context = {
+            ...context,
+            messages: context.messages.map((message) => {
+              if (message.role !== 'assistant') return message;
+              const raw = message.content
+                .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+                .join('');
+              const visible = visibleReplies.get(raw);
+              return visible === undefined
+                ? message
+                : { ...message, content: [{ type: 'text', text: visible }] };
+            }),
+          };
+        }
+        if (teaching) {
+          context = {
+            ...context,
+            messages: [
+              ...context.messages.slice(0, context.messages[0]?.role === 'system' ? 1 : 0),
+              { role: 'system', content: tutoringFormat(teaching), timestamp: 0 },
+              ...context.messages.slice(context.messages[0]?.role === 'system' ? 1 : 0),
+            ],
+          };
+        }
+      }
       if (!retryPending) return stream(model, context, options);
       retryPending = false;
       const deadline = AbortSignal.timeout(MODEL_RETRY_TIMEOUT_MS);
@@ -125,7 +170,26 @@ export class PiEngineSession implements EngineSession {
         if (retry !== settingsManager.getRetryEnabled()) settingsManager.setRetryEnabled(retry);
       }
       const adapted = toWorkerEvent(event);
-      if (adapted) this.options.onEvent(adapted);
+      if (!adapted) return;
+      if (
+        teaching &&
+        adapted.type !== 'tool_execution_end' &&
+        adapted.message.role === 'assistant'
+      ) {
+        const raw = adapted.message.content.map((part) => part.text).join('');
+        if (
+          event.type === 'message_end' &&
+          event.message.role === 'assistant' &&
+          event.message.stopReason === 'stop'
+        ) {
+          const visible = presentTutoringReply(raw, teaching);
+          visibleReplies.set(raw, visible);
+          adapted.message.content = [{ type: 'text', text: visible }];
+        } else {
+          adapted.message.content = [];
+        }
+      }
+      this.options.onEvent(adapted);
     });
   }
   private ready(): AgentSession {

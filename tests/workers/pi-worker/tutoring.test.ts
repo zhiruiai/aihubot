@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  tutoringScope,
+  tutoringTurn,
+  presentTutoringReply,
+} from '../../../server/workers/engines/pi/tutoring.js';
+import { fixture, stream } from '../../fixtures/workers/pi-worker/worker.fixture.js';
+
+const question = '我把 4(y−3) 展开成 4y−3。我只想要一个能让我自己改过来的问题，可以吗？';
+const envelope = (content: string, fields: object = {}) => JSON.stringify({ content, ...fields });
+
+test('teaching modes follow the current turn, the original classroom and an explicitly saved review topic', () => {
+  assert.equal(tutoringScope(envelope(question)), undefined);
+  const group = tutoringScope(envelope(question, { tutoringGroup: true }));
+  assert.equal(tutoringTurn(group, envelope(question))?.mode, 'hint');
+  assert.equal(tutoringTurn(group, envelope('Please give me a nudge.'))?.mode, 'hint');
+  assert.equal(tutoringTurn(group, envelope('不要只给提示，我想看完整讲解。')), undefined);
+  assert.equal(
+    tutoringTurn(
+      group,
+      envelope('Actually, please explain the full solution.', { inputId: 'next' }),
+    ),
+    undefined,
+  );
+  for (const content of [
+    '我是家长，请帮孩子生成 Word 练习册。',
+    '上传的附件里有一道题，我该怎么问孩子？',
+    'Please help my child make a worksheet.',
+    'What does the word hint mean?',
+    '请解释这个提示的含义。',
+    '我是家长，孩子这周的数学作业有哪些？',
+  ]) {
+    assert.equal(tutoringTurn(group, envelope(content)), undefined, content);
+  }
+  assert.equal(
+    tutoringTurn(
+      group,
+      envelope(
+        '我是家长，这次只有三分钟。还没看到孩子的订正。能给我一句可以直接问的话，一个可以观察的表现，和什么时候可以收工吗？',
+      ),
+    )?.mode,
+    'parent',
+  );
+  const family = tutoringTurn(
+    group,
+    envelope('我是家长，应该怎么问孩子？', {
+      history: [
+        { role: 'user', content: '我把 4(y−3) 展开成 4y−3。' },
+        { role: 'assistant', content: '上次你已经掌握了 7(x+9) 的方法。' },
+      ],
+    }),
+  )!;
+  assert.match(presentTutoringReply('bad format', family), /4\(y−3\)/);
+  assert.doesNotMatch(presentTutoringReply('bad format', family), /7\(x/);
+  const parent = tutoringTurn(
+    group,
+    envelope('As a parent, how can I help my child work through this problem?'),
+  )!;
+  const reply = presentTutoringReply(
+    '{"question":"What step did you try?","observe":"You already mastered the solution.","stop":"The answer is 12."}',
+    parent,
+  );
+  assert.match(reply, /What step did you try/);
+  assert.doesNotMatch(reply, /mastered|answer is/i);
+  assert.equal(tutoringTurn('routine', envelope('Prepare a report.')), undefined);
+  assert.equal(
+    tutoringTurn('routine', envelope('Review topic: fractions\nGive an exercise'))?.mode,
+    'review',
+  );
+});
+
+test('real Pi child withholds unreviewed text and delivers one problem-specific hint', async () => {
+  const f = await fixture((_body, res) =>
+    stream(res, '上次你已经掌握了，代入 y=1 试试。结果是−12。现在再做 4(y−7)。'),
+  );
+  try {
+    f.input.prompt = envelope(question, { tutoringGroup: true });
+    f.input.tools = [
+      {
+        name: 'workspace_read',
+        description: 'Read the selected file',
+        parameters: { type: 'object', properties: {} },
+      },
+    ];
+    f.send(f.input);
+    await f.until(() => f.events.some((e) => e.type === 'settled'), 'tutoring turn ended', 40_000);
+    assert.equal(f.events.find((e) => e.type === 'settled').status, 'completed');
+    assert.match(JSON.stringify(f.requests[0].messages), /one short, concrete guiding question/);
+    assert.ok(
+      f.requests[0].tools.some(
+        (tool: { function: { name: string } }) => tool.function.name === 'workspace_read',
+      ),
+    );
+    assert.ok(JSON.stringify(f.requests[0].messages).includes(f.input.systemPrompt));
+    const text = f.events
+      .filter((e) => e.event?.message?.role === 'assistant')
+      .flatMap((e) => e.event.message.content.map((p: { text: string }) => p.text));
+    assert.equal(text.length, 1);
+    assert.match(text[0], /4\(y−3\).*哪些项？/);
+    assert.doesNotMatch(text[0], /掌握|−12|4\(y−7\)/);
+  } finally {
+    await f.close();
+  }
+});
+
+test('queued ordinary explanations start fresh and see only the delivered hint', async () => {
+  let release: (() => void) | undefined;
+  const f = await fixture((_body, res, count) => {
+    if (count === 1)
+      release = () => stream(res, 'SECRET DISCARDED DRAFT. Last time you mastered everything.');
+    else stream(res, 'Requested explanation with several steps.');
+  });
+  try {
+    f.input.prompt = envelope(question, { tutoringGroup: true });
+    f.send(f.input);
+    await f.until(() => !!release, 'first teaching turn started', 40_000);
+    f.send({
+      type: 'follow_up',
+      runId: f.input.runId,
+      inputId: 'next',
+      text: envelope('Now give me a full explanation.', { inputId: 'next' }),
+    });
+    release!();
+    await f.until(() => f.events.some((e) => e.type === 'settled'), 'follow-up delivered', 40_000);
+    assert.equal(f.requests.length, 2);
+    assert.ok(!JSON.stringify(f.requests[1].messages).includes('DISCARDED DRAFT'));
+    assert.ok(
+      !JSON.stringify(f.requests[1].messages).includes('one short, concrete guiding question'),
+    );
+    assert.ok(JSON.stringify(f.requests[1].messages).includes('哪些项'));
+    assert.ok(
+      f.events.some(
+        (e) => e.event?.message?.content?.[0]?.text === 'Requested explanation with several steps.',
+      ),
+    );
+  } finally {
+    await f.close();
+  }
+});

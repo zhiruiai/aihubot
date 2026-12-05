@@ -1,0 +1,198 @@
+type TutoringMode = 'hint' | 'parent' | 'review';
+export type TutoringTurn = {
+  mode: TutoringMode;
+  content: string;
+  chinese: boolean;
+  previousAttempt?: string;
+};
+
+function envelope(text: string) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+export function tutoringScope(initial: string): 'group' | 'routine' | undefined {
+  const data = envelope(initial);
+  if (data?.tutoringGroup === true) return 'group';
+  if (data?.tutoringRoutine === true) return 'routine';
+}
+
+export function tutoringTurn(
+  scope: ReturnType<typeof tutoringScope>,
+  message: string,
+): TutoringTurn | undefined {
+  if (!scope) return;
+  const data = envelope(message);
+  const content = data?.content;
+  if (typeof content !== 'string' || !content.trim()) return;
+  const chinese = /[\u3400-\u9fff]/u.test(content);
+  const previousAttempt = Array.isArray(data.history)
+    ? data.history
+        .findLast(
+          (item: { role?: string; content?: unknown; attachment?: unknown }) =>
+            item?.role === 'user' &&
+            !item.attachment &&
+            typeof item.content === 'string' &&
+            /我(?:把|算|写|选|试|猜|列式|的想法)|\bI (?:got|added|expanded|tried|think|chose|wrote|used)\b/i.test(
+              item.content,
+            ),
+        )
+        ?.content.slice(0, 500)
+    : undefined;
+  if (Array.isArray(data.history) && data.history.at(-1)?.attachment && scope !== 'routine') return;
+  // A family member's job can involve files, model-generated media, research or a full explanation.
+  // Formatting a short coaching turn must never capture these other workflows.
+  if (
+    /(?:文档|练习册|试卷|教案|备课|计划表|文件|附件|图片|图像|动画|视频|海报|课件|录音|下载|搜索|联网|生成|导出|上传|截图|如图|图中)|\b(?:docx?|word document|pdf|pptx?|xlsx?|worksheet|workbook|image|video|attachment|attached|audio|search|file|export|lesson plan)\b/i.test(
+      content,
+    )
+  )
+    return;
+  if (scope === 'routine' && !data.inputId) {
+    const topic = /^(?:复习主题|Review topic)[:：]\s*([^\n]+)\n/i.exec(content);
+    if (topic) return { mode: 'review', chinese, content: topic[1].trim(), previousAttempt };
+    return;
+  }
+  if (
+    /(?:不要|别|不必)(?:只|仅).{0,10}(?:提示|问题)|(?:don't|do not) just give|(?:详细|完整)(?:讲解|解答|说明)|(?:请|给我)(?:详细)?解释|full (?:solution|explanation)|\bexplain (?:the|this|in detail)\b/i.test(
+      content,
+    )
+  )
+    return;
+
+  const coaching =
+    /(?:怎么|如何|怎样)(?:陪(?:练|孩子)|引导|问(?:孩子|他|她)?)|(?:我|家长)(?:可以|应该|该|能)(?:怎么|怎样|如何)?问|一句.{0,10}(?:问孩子|可以(?:直接)?问|追问)|(?:观察.{0,8}(?:进步|信号|表现)|(?:何时|什么时候).{0,8}(?:停|收工|收尾))|\b(?:what (?:question (?:can|should) I ask|can I ask|should I (?:ask|watch|look))|how (?:can|should|do) I (?:help|guide|coach|ask)|when (?:can|should) (?:we|I) stop)\b/i;
+  const caregiver = /家长|陪练|陪孩子|孩子|my child|parent|my (?:son|daughter)/i;
+  if (caregiver.test(content) && coaching.test(content))
+    return { mode: 'parent', chinese, content, previousAttempt };
+  const hint =
+    /(?:只|先|给我|来|想要|能否|能不能|可以).{0,22}(?:提[示点]|线索|引导.{0,8}问|一个.{0,16}问题)|(?:提示一下|给点提示)|(?:不要|别)(?:直接)?(?:告诉我|给我|说出|给出|公布)?答案|\b(?:give me|offer|could I (?:have|get)|I(?:'d like| want| need)|just|only) (?:me )?(?:(?:just |only )?(?:a |one |the |small |single |little |guiding )*)?(?:hint|nudge|question)\b|^\s*(?:hint|nudge)\s*(?:please)?[?!. ]*$|\b(?:without (?:telling|giving) me the answer|don't (?:give|tell) me the answer)\b/i;
+  if (hint.test(content)) return { mode: 'hint', chinese, content, previousAttempt };
+}
+
+export function tutoringFormat(turn: TutoringTurn) {
+  const shape = {
+    hint: 'Return JSON with just "question": one short, concrete guiding question about the first error in the current problem. Ask for one mental action and stop. No praise, introduction, second hint, variation, or solution.',
+    parent:
+      'Return JSON with "question" (one question the parent can read aloud), "observe" (one observable process or explanation to look for), and "stop" (one condition for stopping today). A child is reading the same chat. Keep each field to one short sentence; omit answers, worked examples, and assertions about what anyone knows.',
+    review:
+      'Return JSON with "exercise" (one new short problem on the review topic suitable for this class) and "ask" (one request for the student’s first step). Use only a student’s actual attempt for personalization. Show the exercise itself, with no solution, second task, answer key, or progress report.',
+  };
+  return (
+    '\nFor this reply, respond in the learner’s language. Teacher demonstrations are not student work. ' +
+    shape[turn.mode]
+  );
+}
+
+const unsupported =
+  /(?:上次你|已经?(?:掌握|学会|学懂)|已经会|掌握了|根据.*(?:历史|技能)|思考过程|正确答案|正确结果|答案(?:是|为)|you (?:already |previously )?(?:mastered|learned)|last time you|you already know|the answer is|based on (?:the|our) (?:history|skill))/i;
+
+function short(value: unknown, limit: number): value is string {
+  return (
+    typeof value === 'string' &&
+    !!value.trim() &&
+    value.length <= limit &&
+    !/[\n\r`{}<>;]/.test(value) &&
+    !unsupported.test(value)
+  );
+}
+
+function newNumbers(value: string, source: string) {
+  const allowed = new Set(source.match(/\d+(?:\.\d+)?/g));
+  return (value.match(/\d+(?:\.\d+)?/g) ?? []).some(
+    (number) => !allowed.has(number) && number !== '0' && number !== '1',
+  );
+}
+
+function evidence(turn: TutoringTurn) {
+  return [turn.content, turn.previousAttempt].filter(Boolean).join(' ');
+}
+
+function safeQuestion(value: unknown, turn: TutoringTurn): value is string {
+  return (
+    short(value, turn.chinese ? 80 : 185) &&
+    /^[^?!？！？。;；]+[?？]$/u.test(value.trim()) &&
+    !/(?:[a-z]\s*=\s*-?\d|所以|然后|再(?:想|算|试)|并且|isn't (?:it|the answer)|and then|therefore|是不是.+(?:等于|等价))/i.test(
+      value,
+    ) &&
+    !newNumbers(value, evidence(turn))
+  );
+}
+
+function fallbackQuestion(turn: TutoringTurn) {
+  const { chinese } = turn;
+  const content = evidence(turn);
+  const expression = content.match(/\d+\s*[（(]\s*[a-z]\s*[+−–-]\s*\d+\s*[）)]/i)?.[0];
+  if (expression)
+    return chinese
+      ? `在 ${expression} 里，括号外的数要分别乘括号里的哪些项？`
+      : `In ${expression}, which terms inside the brackets does the outside number multiply?`;
+  if (/分母|分数|fraction|denominator/i.test(content))
+    return chinese
+      ? '你能用同样大小的两张纸，画出题里的两种分法吗？'
+      : 'How would you show the two fractions using two equal-sized sheets of paper?';
+  if (/课文|段落|阅读|passage|paragraph/i.test(content))
+    return chinese
+      ? '文中哪一句最能支持你的想法？'
+      : 'Which sentence in the passage best supports your idea?';
+  return chinese
+    ? '你写的第一步用到了题目中的哪个条件？'
+    : 'Which detail in the problem did you use for your first step?';
+}
+
+export function presentTutoringReply(raw: string, turn: TutoringTurn) {
+  const clean = raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, '');
+  const fields = envelope(clean);
+  if (turn.mode === 'review') {
+    if (
+      short(fields?.exercise, turn.chinese ? 140 : 300) &&
+      short(fields?.ask, turn.chinese ? 52 : 140) &&
+      !/(?:=\s*-?\d+(?:[。，.!]|$)|答案|所以|结果为|therefore|solution is)/i.test(
+        fields.exercise + ' ' + fields.ask,
+      ) &&
+      !newNumbers(fields.ask, fields.exercise)
+    )
+      return fields.exercise.trim() + '\n' + fields.ask.trim();
+    if (/括号|分配律|分配法则|expand|distribut|bracket/i.test(turn.content)) {
+      const exercise = turn.previousAttempt?.includes('3(z−4)') ? '2(b−5)' : '3(z−4)';
+      return turn.chinese
+        ? `请试着展开 ${exercise}。你准备先写哪一步？`
+        : `Try expanding ${exercise}. What would you write first?`;
+    }
+    if (/分数|通分|fraction|denominator/i.test(turn.content))
+      return turn.chinese
+        ? '一块饼上午吃了四分之一，下午吃了六分之一。一共吃了多少？先说你打算怎样表示这两份。'
+        : 'You eat a quarter of a loaf in the morning and a sixth in the afternoon. What fraction did you eat altogether? Start by explaining how to represent both pieces.';
+    return turn.chinese
+      ? `不看笔记，请用一个自己编的例子说明「${turn.content}」中的一个规则。先说说你会从哪里开始。`
+      : `Without looking at your notes, make up an example of one rule in “${turn.content}”. What would your first step be?`;
+  }
+  const question = safeQuestion(fields?.question, turn)
+    ? fields.question.trim()
+    : safeQuestion(clean, turn)
+      ? clean
+      : fallbackQuestion(turn);
+  if (turn.mode === 'hint') return question;
+  const observe =
+    short(fields?.observe, turn.chinese ? 75 : 160) &&
+    !newNumbers(fields.observe, evidence(turn)) &&
+    !/[=＝]/.test(fields.observe)
+      ? fields.observe.trim()
+      : turn.chinese
+        ? '留意孩子是否能指出自己的第一步，并说出理由。'
+        : 'Listen for your child to explain their first step in their own words.';
+  const stop =
+    short(fields?.stop, turn.chinese ? 65 : 140) &&
+    !newNumbers(fields.stop, evidence(turn)) &&
+    !/[=＝]/.test(fields.stop)
+      ? fields.stop.trim()
+      : turn.chinese
+        ? '孩子能独立解释这一步，或约好的时间到了，今天就停。'
+        : 'Stop when they can explain that step independently or when your agreed time is up.';
+  return turn.chinese
+    ? `可以这样问：“${question}”\n观察：${observe}\n收尾：${stop}`
+    : `Ask: “${question}”\nLook for: ${observe}\nStop when: ${stop}`;
+}

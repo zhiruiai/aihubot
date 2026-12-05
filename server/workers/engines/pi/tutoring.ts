@@ -77,7 +77,7 @@ export function tutoringFormat(turn: TutoringTurn) {
   const shape = {
     hint: 'Return JSON with just "question": one short, concrete guiding question about the first error in the current problem. Ask for one mental action and stop. No praise, introduction, second hint, variation, or solution.',
     parent:
-      'Return JSON with "question" (one question the parent can read aloud), "observe" (one observable process or explanation to look for), and "stop" (one condition for stopping today). A child is reading the same chat. Keep each field to one short sentence; omit answers, worked examples, and assertions about what anyone knows.',
+      'Return JSON with "question" (one open question the parent can read aloud about the current step) and "focus" (one of distribution, units, evidence, explanation). A child is reading the same chat, so omit answers and leading questions. The app supplies the observation and stopping point.',
     review:
       'Return JSON with "exercise" (one new short problem on the review topic suitable for this class) and "ask" (one request for the student’s first step). Use only a student’s actual attempt for personalization. Show the exercise itself, with no solution, second task, answer key, or progress report.',
   };
@@ -107,8 +107,28 @@ function newNumbers(value: string, source: string) {
   );
 }
 
+// Use a past student attempt only when the speaker is referring back. A new problem always wins.
 function evidence(turn: TutoringTurn) {
-  return [turn.content, turn.previousAttempt].filter(Boolean).join(' ');
+  const hasNewWork =
+    /[=＝]|[\d\w][（(]|[「“"].+?[」”"]|我(?:把|算|写|选|读|认为)|原题(?:是|为)|\b(?:I (?:got|solved|wrote|expanded)|new (?:problem|passage))\b/i.test(
+      turn.content,
+    );
+  if (hasNewWork || !turn.previousAttempt) return turn.content;
+  if (
+    turn.mode === 'parent' ||
+    /(?:刚才|这一步|继续|上一题|previous|earlier|that step)/i.test(turn.content)
+  )
+    return turn.previousAttempt;
+  return turn.content;
+}
+
+function suppliedMath(value: string, source: string) {
+  const normalized = (text: string) => text.replace(/\s/g, '').replace(/[−–]/g, '-');
+  const original = normalized(source);
+  const fragments =
+    normalized(value).match(/\d+[（(][^()（）？?]{1,60}[）)]|[a-z\d]+[+*×÷-][a-z\d]+|[+-]\d+/gi) ??
+    [];
+  return fragments.every((part) => original.includes(part));
 }
 
 function safeQuestion(value: unknown, turn: TutoringTurn): value is string {
@@ -118,6 +138,10 @@ function safeQuestion(value: unknown, turn: TutoringTurn): value is string {
     !/(?:[a-z]\s*=\s*-?\d|所以|然后|再(?:想|算|试)|并且|isn't (?:it|the answer)|and then|therefore|是不是.+(?:等于|等价))/i.test(
       value,
     ) &&
+    !/(?:答案|结果|常数项)(?:应?该?|应该|是不是|就)?(?:是|为|等于)|wouldn.t .* (?:equal|be)|\.\s+[A-Z]/i.test(
+      value,
+    ) &&
+    suppliedMath(value, evidence(turn)) &&
     !newNumbers(value, evidence(turn))
   );
 }
@@ -125,7 +149,7 @@ function safeQuestion(value: unknown, turn: TutoringTurn): value is string {
 function fallbackQuestion(turn: TutoringTurn) {
   const { chinese } = turn;
   const content = evidence(turn);
-  const expression = content.match(/\d+\s*[（(]\s*[a-z]\s*[+−–-]\s*\d+\s*[）)]/i)?.[0];
+  const expression = content.match(/\d+\s*[（(][^()（）\n]{1,42}[）)]/i)?.[0];
   if (expression)
     return chinese
       ? `在 ${expression} 里，括号外的数要分别乘括号里的哪些项？`
@@ -134,7 +158,12 @@ function fallbackQuestion(turn: TutoringTurn) {
     return chinese
       ? '你能用同样大小的两张纸，画出题里的两种分法吗？'
       : 'How would you show the two fractions using two equal-sized sheets of paper?';
-  if (/课文|段落|阅读|passage|paragraph/i.test(content))
+  const quote = content.match(/[「“"]([^」”"\n]{2,50})[」”"]/u)?.[1];
+  if (quote)
+    return chinese
+      ? `「${quote}」中的哪个词最能支持你的判断？`
+      : `Which word in “${quote}” best supports your reading?`;
+  if (/课文|段落|阅读|文中|passage|paragraph/i.test(content))
     return chinese
       ? '文中哪一句最能支持你的想法？'
       : 'Which sentence in the passage best supports your idea?';
@@ -176,22 +205,39 @@ export function presentTutoringReply(raw: string, turn: TutoringTurn) {
       ? clean
       : fallbackQuestion(turn);
   if (turn.mode === 'hint') return question;
-  const observe =
-    short(fields?.observe, turn.chinese ? 75 : 160) &&
-    !newNumbers(fields.observe, evidence(turn)) &&
-    !/[=＝]/.test(fields.observe)
-      ? fields.observe.trim()
-      : turn.chinese
-        ? '留意孩子是否能指出自己的第一步，并说出理由。'
-        : 'Listen for your child to explain their first step in their own words.';
-  const stop =
-    short(fields?.stop, turn.chinese ? 65 : 140) &&
-    !newNumbers(fields.stop, evidence(turn)) &&
-    !/[=＝]/.test(fields.stop)
-      ? fields.stop.trim()
-      : turn.chinese
-        ? '孩子能独立解释这一步，或约好的时间到了，今天就停。'
-        : 'Stop when they can explain that step independently or when your agreed time is up.';
+  const source = evidence(turn);
+  const focus = /括号|分配|expand|bracket|distribut|\d+\s*[(（]/i.test(source)
+    ? 'distribution'
+    : /分数|单位|fraction|unit/i.test(source)
+      ? 'units'
+      : /文中|课文|依据|阅读|passage|evidence/i.test(source)
+        ? 'evidence'
+        : fields?.focus;
+  // Never publish a free-form answer key to a group that includes the learner.
+  const cues = {
+    distribution: [
+      '看孩子能否指着原式，逐项说明自己的计算过程。',
+      'Look for your child to point to each term in the original expression and explain their step.',
+    ],
+    units: [
+      '看孩子能否说清自己比较的量用了什么单位。',
+      'Listen for your child to explain which unit they used for the comparison.',
+    ],
+    evidence: [
+      '看孩子能否找出原文的一处线索，并说出它怎样支持自己的判断。',
+      'Listen for your child to connect one detail in the text to their interpretation.',
+    ],
+    explanation: [
+      '留意孩子能否指出自己的第一步，并说出理由。',
+      'Listen for your child to explain their first step in their own words.',
+    ],
+  };
+  const cue: keyof typeof cues =
+    focus === 'distribution' || focus === 'units' || focus === 'evidence' ? focus : 'explanation';
+  const observe = cues[cue][turn.chinese ? 0 : 1];
+  const stop = turn.chinese
+    ? '孩子能独立解释这一步，或约好的时间到了，今天就停。'
+    : 'Stop when they can explain that step independently or when your agreed time is up.';
   return turn.chinese
     ? `可以这样问：“${question}”\n观察：${observe}\n收尾：${stop}`
     : `Ask: “${question}”\nLook for: ${observe}\nStop when: ${stop}`;

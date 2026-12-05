@@ -138,3 +138,62 @@ test('queued ordinary explanations start fresh and see only the delivered hint',
     await f.close();
   }
 });
+
+test('scheduled review can retain a new exercise and drops background narration or an answer key', () => {
+  const task = tutoringTurn('routine', envelope('复习主题: 去括号\n在本群出一道练习'))!;
+  const review = presentTutoringReply(
+    JSON.stringify({ exercise: '试着展开 5(a−1)。', ask: '你准备先写哪一步？' }),
+    task,
+  );
+  assert.equal(review, '试着展开 5(a−1)。\n你准备先写哪一步？');
+  const fallback = presentTutoringReply(
+    JSON.stringify({
+      exercise: '家长已掌握陪练方法。试着展开 5(a−1)。',
+      ask: '常数项的结果为 −5。',
+    }),
+    task,
+  );
+  assert.match(fallback, /展开 .+哪一步/);
+  assert.doesNotMatch(fallback, /掌握|−5/);
+  const en = tutoringTurn('routine', envelope('Review topic: fractions\nUse one exercise'))!;
+  assert.match(presentTutoringReply('Here is an answer key.', en), /quarter.*sixth/);
+  assert.equal(
+    tutoringTurn('routine', envelope('Review topic: fractions\nCreate a Word document')),
+    undefined,
+  );
+});
+
+test('the current learner’s example controls the hint and guardian notes cannot encode its solution', () => {
+  const previous = [{ role: 'user', content: '我把 4(y−3) 写成 4y−3。' }];
+  const current = tutoringTurn(
+    'group',
+    envelope('我把 6(2x+1) 展开成 12x+1。只给我一个提示。', { history: previous }),
+  )!;
+  const wrong = presentTutoringReply(
+    '{"question":"在 4(y−3) 里，括号外的数要乘哪些项？"}',
+    current,
+  );
+  assert.match(wrong, /6\(2x\+1\)/);
+  assert.doesNotMatch(wrong, /4\(y/);
+  const parent = tutoringTurn(
+    'group',
+    envelope('我是家长，刚才那一步应该怎么问孩子？', {
+      history: [...previous, { role: 'user', content: current.content }],
+    }),
+  )!;
+  const advice = presentTutoringReply(
+    JSON.stringify({
+      question: '你会指着原式说明自己先算了什么吗？',
+      observe: '看孩子能否指出第二项是+6，并把答案改为12x+6。',
+      stop: '孩子写对12x+6时，即可收工。',
+    }),
+    parent,
+  );
+  assert.match(advice, /逐项说明/);
+  assert.doesNotMatch(advice, /\+6|12x|4\(y/);
+  const reading = tutoringTurn(
+    'group',
+    envelope('新题：作者写“搓着湿袖口”。只给我一个提示。', { history: previous }),
+  )!;
+  assert.match(presentTutoringReply('bad format', reading), /搓着湿袖口/);
+});

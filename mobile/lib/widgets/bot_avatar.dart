@@ -304,8 +304,9 @@ class BotGroupAvatar extends StatelessWidget {
       i++
     ) {
       if (i < people.length) members.add((person: true, profile: people[i]));
-      if (i < bots.length && members.length < 9)
+      if (i < bots.length && members.length < 9) {
         members.add((person: false, profile: bots[i]));
+      }
     }
     final columns = members.length > 4
         ? 3
@@ -429,8 +430,9 @@ class GroupPersonAvatar extends StatelessWidget {
 }
 
 List<Json> groupMemberPeople(Json chat) {
-  if (chat['isHumanDirect'] != true && chat['hasOtherPeople'] != true)
+  if (chat['isHumanDirect'] != true && chat['hasOtherPeople'] != true) {
     return [];
+  }
   final members = (chat['avatarMembers'] as List? ?? [])
       .whereType<Json>()
       .toList();

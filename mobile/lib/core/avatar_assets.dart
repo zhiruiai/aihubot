@@ -20,8 +20,9 @@ String? botAvatarPath(
         revision is! String ||
         !safeId.hasMatch(room) ||
         !safeId.hasMatch(id) ||
-        !RegExp(r'^[a-f0-9]{16}$').hasMatch(revision))
+        !RegExp(r'^[a-f0-9]{16}$').hasMatch(revision)) {
       return null;
+    }
     return scope.path('/conversations/$room/bot-avatars/$id?v=$revision');
   }
   if (profile.containsKey('sharedBot')) {

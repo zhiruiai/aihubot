@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:openbot_mobile/features/collaboration/proposal_card.dart';
 import 'package:openbot_mobile/features/collaboration/team_plans_screen.dart';
 import 'package:openbot_mobile/features/apps/add_connection.dart';
+import 'package:openbot_mobile/features/bots/bot_model_picker.dart';
 import 'package:openbot_mobile/features/bots/create_screen.dart';
 import 'package:openbot_mobile/features/chat/chat_message.dart';
 import 'package:openbot_mobile/features/collaboration/team_data.dart';
@@ -293,17 +294,16 @@ void main() {
       await tester.pumpWidget(
         testApp(CreateScreen(scope: f.scope, kind: 'bot')),
       );
+      final modelPicker = find.descendant(
+        of: find.byType(BotModelPicker),
+        matching: find.byType(DropdownButtonFormField<String>),
+      );
       await waitFor(
         tester,
         () =>
-            find
-                .byType(DropdownButtonFormField<String>)
-                .evaluate()
-                .isNotEmpty &&
+            modelPicker.evaluate().isNotEmpty &&
             tester
-                    .widget<DropdownButtonFormField<String>>(
-                      find.byType(DropdownButtonFormField<String>),
-                    )
+                    .widget<DropdownButtonFormField<String>>(modelPicker)
                     .onChanged !=
                 null,
       );

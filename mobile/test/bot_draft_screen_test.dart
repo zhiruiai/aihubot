@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:openbot_mobile/core/api.dart';
 import 'package:openbot_mobile/features/bots/bot_creation_preview.dart';
 import 'package:openbot_mobile/features/bots/bot_draft_screen.dart';
+import 'package:openbot_mobile/features/bots/bot_model_picker.dart';
 import 'package:openbot_mobile/features/bots/create_screen.dart';
 
 import 'creation_controller_test.dart' show receipt;
@@ -39,15 +40,15 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 
 Future<void> _modelReady(WidgetTester tester) async {
   await tester.pump();
+  final modelPicker = find.descendant(
+    of: find.byType(BotModelPicker),
+    matching: find.byType(DropdownButtonFormField<String>),
+  );
   await waitFor(
     tester,
     () =>
-        find.byType(DropdownButtonFormField<String>).evaluate().isNotEmpty &&
-        tester
-                .widget<DropdownButtonFormField<String>>(
-                  find.byType(DropdownButtonFormField<String>),
-                )
-                .onChanged !=
+        modelPicker.evaluate().isNotEmpty &&
+        tester.widget<DropdownButtonFormField<String>>(modelPicker).onChanged !=
             null,
   );
 }

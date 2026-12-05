@@ -155,6 +155,21 @@ test('scheduled review can retain a new exercise and drops background narration 
   );
   assert.match(fallback, /展开 .+哪一步/);
   assert.doesNotMatch(fallback, /掌握|−5/);
+  const repeated = tutoringTurn(
+    'routine',
+    envelope('复习主题: 去括号\n在本群出一道练习', {
+      history: [
+        { role: 'assistant', content: '试着展开 3(z−4)。你准备先写哪一步？' },
+        { role: 'assistant', content: '试着展开 5(a−1)。你准备先写哪一步？' },
+      ],
+    }),
+  )!;
+  const fresh = presentTutoringReply(
+    JSON.stringify({ exercise: '展开 5(a - 1)。', ask: '你会先写哪一步？' }), repeated,
+  );
+  assert.match(fresh, /4\(z−4\)/);
+  assert.doesNotMatch(fresh, /掌握|5\(a/);
+  assert.equal(repeated.previousAttempt, undefined);
   const en = tutoringTurn('routine', envelope('Review topic: fractions\nUse one exercise'))!;
   assert.match(presentTutoringReply('Here is an answer key.', en), /quarter.*sixth/);
   assert.equal(
@@ -196,4 +211,14 @@ test('the current learner’s example controls the hint and guardian notes canno
     envelope('新题：作者写“搓着湿袖口”。只给我一个提示。', { history: previous }),
   )!;
   assert.match(presentTutoringReply('bad format', reading), /搓着湿袖口/);
+  const draft = tutoringTurn(
+    'group',
+    envelope('我写“父亲很坚强”，老师说缺少文本依据。课文写的是他停在门口搓着湿袖口。请给我一个问题。'),
+  )!;
+  const grounded = presentTutoringReply(
+    '{"question":"搓着湿袖口是在进门之前还是之后？"}',
+    draft,
+  );
+  assert.match(grounded, /原文.*动作或词/);
+  assert.doesNotMatch(grounded, /「父亲很坚强」/);
 });

@@ -4,6 +4,7 @@ export type TutoringTurn = {
   content: string;
   chinese: boolean;
   previousAttempt?: string;
+  previousTeacherPosts?: string;
 };
 
 function envelope(text: string) {
@@ -53,7 +54,15 @@ export function tutoringTurn(
     return;
   if (scope === 'routine' && !data.inputId) {
     const topic = /^(?:复习主题|Review topic)[:：]\s*([^\n]+)\n/i.exec(content);
-    if (topic) return { mode: 'review', chinese, content: topic[1].trim(), previousAttempt };
+    if (topic) {
+      const previousTeacherPosts = Array.isArray(data.history)
+        ? data.history
+            .filter((entry: { role?: string; content?: unknown }) => entry?.role === 'assistant' && typeof entry.content === 'string')
+            .map((entry: { content: string }) => entry.content)
+            .join('\n')
+        : '';
+      return { mode: 'review', chinese, content: topic[1].trim(), previousAttempt, previousTeacherPosts };
+    }
     return;
   }
   if (
@@ -75,7 +84,7 @@ export function tutoringTurn(
 
 export function tutoringFormat(turn: TutoringTurn) {
   const shape = {
-    hint: 'Return JSON with just "question": one short, concrete guiding question about the first error in the current problem. Ask for one mental action and stop. No praise, introduction, second hint, variation, or solution.',
+    hint: 'Return JSON with just "question": one short, concrete guiding question about the first error in the current problem. Ask for one mental action and stop. When the learner needs textual evidence, ask for a specific word, action, or passage supporting their interpretation. No praise, introduction, second hint, variation, or solution.',
     parent:
       'Return JSON with "question" (one open question the parent can read aloud about the current step) and "focus" (one of distribution, units, evidence, explanation). A child is reading the same chat, so omit answers and leading questions. The app supplies the observation and stopping point.',
     review:
@@ -142,6 +151,8 @@ function safeQuestion(value: unknown, turn: TutoringTurn): value is string {
       value,
     ) &&
     suppliedMath(value, evidence(turn)) &&
+    (!/文本依据|原文依据|textual evidence|evidence (?:for|from) the (?:passage|text)/i.test(evidence(turn)) ||
+      /(?:哪|什么|指出|寻找|找出).{0,16}(?:词|句|动作|细节|线索)|(?:词|句|动作|细节|线索).{0,20}(?:支持|体现|看出|说明)|\b(?:word|sentence|gesture|action|phrase|detail|evidence|line)\b/i.test(value)) &&
     !newNumbers(value, evidence(turn))
   );
 }
@@ -158,18 +169,26 @@ function fallbackQuestion(turn: TutoringTurn) {
     return chinese
       ? '你能用同样大小的两张纸，画出题里的两种分法吗？'
       : 'How would you show the two fractions using two equal-sized sheets of paper?';
-  const quote = content.match(/[「“"]([^」”"\n]{2,50})[」”"]/u)?.[1];
+  // Only quote words explicitly attributed to the passage, never the learner's own draft.
+  const quote = content.match(/(?:作者(?:写(?:道|到)?)?|(?:原文|文中|课文|文里)(?:中)?(?:写(?:道|的?是)?|说)?|(?:the )?(?:text|passage|author) (?:says|reads|writes))\s*[:：,，]?\s*[「“"]([^」”"\n]{2,50})[」”"]/iu)?.[1];
   if (quote)
     return chinese
       ? `「${quote}」中的哪个词最能支持你的判断？`
       : `Which word in “${quote}” best supports your reading?`;
-  if (/课文|段落|阅读|文中|passage|paragraph/i.test(content))
+  if (/原文|课文|段落|阅读|文中|文本依据|passage|paragraph|textual evidence/i.test(content))
     return chinese
-      ? '文中哪一句最能支持你的想法？'
-      : 'Which sentence in the passage best supports your idea?';
+      ? '原文里哪个动作或词最能支持你的判断？'
+      : 'Which action or word in the passage best supports your interpretation?';
   return chinese
     ? '你写的第一步用到了题目中的哪个条件？'
     : 'Which detail in the problem did you use for your first step?';
+}
+
+function recentlyAsked(exercise: string, history = '') {
+  const normalize = (text: string) => text.toLowerCase().replace(/[\s。？?!.，,]/g, '').replace(/[−–]/g, '-');
+  const normalized = normalize(exercise);
+  const expression = normalized.match(/\d+[(（][^()（）]{1,42}[)）]/)?.[0];
+  return normalize(history).includes(expression ?? normalized);
 }
 
 export function presentTutoringReply(raw: string, turn: TutoringTurn) {
@@ -179,6 +198,7 @@ export function presentTutoringReply(raw: string, turn: TutoringTurn) {
     if (
       short(fields?.exercise, turn.chinese ? 140 : 300) &&
       short(fields?.ask, turn.chinese ? 52 : 140) &&
+      !recentlyAsked(fields.exercise, turn.previousTeacherPosts) &&
       !/(?:=\s*-?\d+(?:[。，.!]|$)|答案|所以|结果为|therefore|solution is)/i.test(
         fields.exercise + ' ' + fields.ask,
       ) &&
@@ -186,18 +206,31 @@ export function presentTutoringReply(raw: string, turn: TutoringTurn) {
     )
       return fields.exercise.trim() + '\n' + fields.ask.trim();
     if (/括号|分配律|分配法则|expand|distribut|bracket/i.test(turn.content)) {
-      const exercise = turn.previousAttempt?.includes('3(z−4)') ? '2(b−5)' : '3(z−4)';
+      let coefficient = 3;
+      while (recentlyAsked(`${coefficient}(z−4)`, turn.previousTeacherPosts)) coefficient++;
+      const exercise = `${coefficient}(z−4)`;
       return turn.chinese
         ? `请试着展开 ${exercise}。你准备先写哪一步？`
         : `Try expanding ${exercise}. What would you write first?`;
     }
-    if (/分数|通分|fraction|denominator/i.test(turn.content))
-      return turn.chinese
+    if (/分数|通分|fraction|denominator/i.test(turn.content)) {
+      const example = turn.chinese
         ? '一块饼上午吃了四分之一，下午吃了六分之一。一共吃了多少？先说你打算怎样表示这两份。'
         : 'You eat a quarter of a loaf in the morning and a sixth in the afternoon. What fraction did you eat altogether? Start by explaining how to represent both pieces.';
-    return turn.chinese
+      if (!recentlyAsked(example, turn.previousTeacherPosts)) return example;
+      let parts = 3;
+      while (turn.previousTeacherPosts?.includes(`1/${parts} + 1/${parts + 1}`)) parts++;
+      return turn.chinese
+        ? `试着相加 1/${parts} + 1/${parts + 1}。你会怎样画出可以放在一起比较的两份？`
+        : `Try adding 1/${parts} + 1/${parts + 1}. How could you draw the two pieces so they can be compared?`;
+    }
+    const example = turn.chinese
       ? `不看笔记，请用一个自己编的例子说明「${turn.content}」中的一个规则。先说说你会从哪里开始。`
       : `Without looking at your notes, make up an example of one rule in “${turn.content}”. What would your first step be?`;
+    if (!recentlyAsked(example, turn.previousTeacherPosts)) return example;
+    return turn.chinese
+      ? `学「${turn.content}」时，哪两件事最容易弄混？用一个线索说说怎么分辨。`
+      : `What two ideas in “${turn.content}” are easy to mix up? Give one clue you would use to tell them apart.`;
   }
   const question = safeQuestion(fields?.question, turn)
     ? fields.question.trim()

@@ -3,7 +3,8 @@ import { ArrowUpRight, Bot, EyeOff, LayoutGrid, Search, Sparkles, Users, X } fro
 import type { Conversation } from '../../../shared/types';
 import { uiText } from '../i18n';
 import { newChatChoices, type NewChatSnapshot } from '../newChatPicker';
-import { Avatar, GroupAvatar } from './Avatar';
+import { Avatar } from './Avatar';
+import { ConversationGroupAvatar } from './ConversationTypeAvatar';
 import './NewChatPicker.css';
 
 export interface NewChatPickerProps {
@@ -178,7 +179,11 @@ export function NewChatPicker(props: NewChatPickerProps) {
               onClick={() => open(choice.conversation.id)}
             >
               {choice.conversation.isGroup ? (
-                <GroupAvatar agents={choice.agents} size={34} />
+                <ConversationGroupAvatar
+                  conversation={choice.conversation}
+                  agents={choice.agents}
+                  size={34}
+                />
               ) : (
                 <Avatar agent={choice.agents[0]} size={34} />
               )}

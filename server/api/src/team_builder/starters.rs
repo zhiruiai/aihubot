@@ -67,7 +67,7 @@ pub fn unique_names(draft: &mut Value, agents: &[Value]) {
     }
 }
 
-pub(crate) fn unique_name(original: &str, taken: &mut HashSet<String>) -> String {
+fn unique_name(original: &str, taken: &mut HashSet<String>) -> String {
     let mut name = original.to_owned();
     let mut next = 2;
     while !taken.insert(name.to_lowercase()) {

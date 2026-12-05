@@ -8,7 +8,11 @@ import type { RoutineRun } from '../../../../shared/routine-runs';
 import { DEFAULT_TIME_ZONE } from '../../../../shared/time-zone';
 import type { BotAgent, Conversation, Routine } from '../../../../shared/types';
 import { routineChatDestination, type RoutineChatRequest } from '../../routineChat';
-import { draftForRoutine as draftFor, type RoutineDraft } from '../../routineDraft';
+import {
+  draftForRoutine as draftFor,
+  draftForStudyReview,
+  type RoutineDraft,
+} from '../../routineDraft';
 import { useRoutineOperations } from '../../routineOperations';
 import { routineWebhookEndpoint } from '../../routineWebhooks';
 import '../RoutineDialog.css';
@@ -57,7 +61,7 @@ export function useRoutineDialog({
   busy: boolean;
   conversationId: string;
   initialRoutineId?: string | null;
-  initialAction?: 'view' | 'edit' | 'delete';
+  initialAction?: 'view' | 'edit' | 'delete' | 'study-review';
   onInitialActionConsumed?: () => void;
   defaultTimeZone?: string;
   workspaceId?: string;
@@ -80,7 +84,16 @@ export function useRoutineDialog({
   const initial = routines.find((routine) => routine.id === initialRoutineId);
   const [selectedId, setSelectedId] = useState<string | undefined>(initial?.id);
   const [editing, setEditing] = useState<Routine | undefined>(undefined);
-  const [draft, setDraft] = useState(() => draftFor(agents, undefined, defaultTimeZone));
+  const [draft, setDraft] = useState(() => {
+    const group = conversations.find((chat) => chat.id === conversationId);
+    if (
+      initialAction === 'study-review' &&
+      group?.isGroup &&
+      group.teamBrief?.starterTemplateId?.startsWith('school-grade-')
+    )
+      return draftForStudyReview(agents, group, defaultTimeZone);
+    return draftFor(agents, undefined, defaultTimeZone);
+  });
   const [deleting, setDeleting] = useState<Routine>(),
     [deleteError, setDeleteError] = useState('');
   const deleteLatest = useRef({ onDelete, busy, routines });

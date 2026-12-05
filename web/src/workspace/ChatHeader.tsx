@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConversationHeader } from '../components/ConversationHeader';
-import { ConversationTypeAvatar } from '../components/ConversationTypeAvatar';
+import {
+  ConversationGroupAvatar,
+  ConversationTypeAvatar,
+} from '../components/ConversationTypeAvatar';
 import { ConversationExportDialog } from '../components/ConversationExportDialog';
 import { GroupMembersButton } from '../components/CollaborationNavigation';
 import { uiText } from '../i18n';
@@ -21,7 +24,7 @@ import {
 import { isSharedBot } from '../../../shared/shared-bots';
 import { SIDEBAR_MAX_SECTIONS, sidebarTargetForConversation } from '../../../shared/sidebar-roster';
 import { conversationVisibility } from '../approvalUi';
-import { Avatar, GroupAvatar } from '../components/Avatar';
+import { Avatar } from '../components/Avatar';
 import { IconButton } from '../components/UI';
 import type { WorkspaceModel } from './types';
 import { conversationAvatarActivity } from '../avatarActivity';
@@ -163,9 +166,7 @@ export function ChatHeader({
           working={working && online}
           avatar={
             <span className="conversation-identity-avatar">
-              {kind === 'direct' ||
-              kind === 'human-group' ||
-              (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
+              {kind === 'direct' ? (
                 <ConversationTypeAvatar
                   kind={kind}
                   title={conversation.title}
@@ -182,17 +183,17 @@ export function ChatHeader({
                   motion={avatarMotion}
                   sustain={online && working}
                 />
-              ) : members.length ? (
-                <GroupAvatar
+              ) : (
+                <ConversationGroupAvatar
+                  kind={kind}
                   key={conversation.id}
+                  conversation={conversation}
                   agents={members}
                   activeAgentId={activity.agentId}
                   size={36}
                   motion={avatarMotion}
                   sustain={online && working}
                 />
-              ) : (
-                kind && <ConversationTypeAvatar kind={kind} title={title} />
               )}
             </span>
           }

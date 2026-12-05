@@ -1,7 +1,8 @@
 import { uiText } from '../../i18n';
 import { MessageCircle, Search, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Avatar, GroupAvatar } from '../../components/Avatar';
+import { Avatar } from '../../components/Avatar';
+import { ConversationGroupAvatar } from '../../components/ConversationTypeAvatar';
 import { AdminEmpty, AdminStatus, adminTime, Card, ConversationLink } from './AdminPrimitives';
 import { AdminPanelProps } from './types';
 export function BotsPanel({ data, overview }: AdminPanelProps) {
@@ -132,7 +133,7 @@ export function BotsPanel({ data, overview }: AdminPanelProps) {
               return (
                 <div className="admin-row" key={item.id}>
                   {item.isGroup ? (
-                    <GroupAvatar agents={members} size={39} />
+                    <ConversationGroupAvatar conversation={item} agents={members} size={39} />
                   ) : (
                     <Avatar agent={members[0]} size={39} />
                   )}

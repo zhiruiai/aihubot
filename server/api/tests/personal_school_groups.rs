@@ -21,8 +21,62 @@ fn school_rooms(data: &Value) -> Vec<&Value> {
         .collect()
 }
 
+async fn install_grade(
+    f: &Fixture,
+    base: &str,
+    cookie: &str,
+    headers: &[(&str, &str)],
+    grade: u8,
+) -> Value {
+    let id = format!("school-grade-{grade:02}");
+    let path = format!("{base}/bot-team-plans");
+    let plan = request(
+        &f.app,
+        "POST",
+        &path,
+        cookie,
+        Some(json!({
+            "requestId":uuid::Uuid::new_v4().to_string(), "goal":"Help me study",
+            "template":{"id":id, "language":"en"}
+        })),
+        headers,
+    )
+    .await;
+    assert_eq!(plan.status, 202, "{}", plan.value);
+    let plan = plan.value;
+    let snapshot = request(
+        &f.app,
+        "GET",
+        &format!("{base}/bootstrap"),
+        cookie,
+        None,
+        headers,
+    )
+    .await;
+    assert!(
+        school_rooms(&snapshot.value)
+            .iter()
+            .all(|r| r["teamBrief"]["starterTemplateId"] != id)
+    );
+    let commit_path = format!("{path}/{}/commit", plan["id"].as_str().unwrap());
+    let body = json!({"requestId":uuid::Uuid::new_v4().to_string(), "expectedRevision":plan["revision"], "draft":plan["draft"]});
+    let result = request(
+        &f.app,
+        "POST",
+        &commit_path,
+        cookie,
+        Some(body.clone()),
+        headers,
+    )
+    .await;
+    assert_eq!(result.status, 200, "{}", result.value);
+    let replay = request(&f.app, "POST", &commit_path, cookie, Some(body), headers).await;
+    assert_eq!(replay.value["result"], result.value["result"]);
+    result.value
+}
+
 #[tokio::test]
-async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_grade_teacher() {
+async fn grade_groups_are_only_installed_from_the_catalog_and_the_selected_teacher_can_reply() {
     let f = Fixture::new().await;
     let session = f.register("parent@example.test", false).await;
     let cookie = session.cookie();
@@ -34,80 +88,77 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
         ("x-openbot-expected-user", owner),
         ("accept-language", "en"),
     ];
-    let (left, right) = tokio::join!(
-        request(&f.app, "GET", &path, &cookie, None, &headers),
-        request(&f.app, "GET", &path, &cookie, None, &headers)
-    );
-    assert_eq!(left.status, 200, "{}", left.value["error"]);
-    assert_eq!(right.status, 200, "{}", right.value["error"]);
-    let data = &left.value;
-    assert_eq!(right.value["conversations"], data["conversations"]);
-    assert_eq!(right.value["agents"], data["agents"]);
-    let rooms = school_rooms(data);
-    assert_eq!(rooms.len(), 12);
-    assert_eq!(data["conversations"].as_array().unwrap().len(), 13);
-    assert_eq!(data["messages"], json!([]));
-    assert_eq!(data["routines"], json!([]));
-    let roster = &data["sidebarRoster"];
-    assert_eq!(roster["entries"].as_array().unwrap().len(), 12);
-    let sections = roster["sections"].as_array().unwrap();
-    assert_eq!(
-        sections
-            .iter()
-            .map(|s| s["name"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["Primary school", "Middle school", "High school"]
-    );
-    assert!(sections.iter().all(|s| s["collapsed"] == true));
-    let agents = data["agents"].as_array().unwrap();
-    let tutors = agents
-        .iter()
-        .filter(|a| a["schoolTutor"].is_object())
-        .collect::<Vec<_>>();
-    assert_eq!(tutors.len(), 58);
-    for room in &rooms {
-        let grade: u8 = room["teamBrief"]["starterTemplateId"]
-            .as_str()
-            .unwrap()
-            .split('-')
-            .next_back()
-            .unwrap()
-            .parse()
-            .unwrap();
-        let ids = room["agentIds"].as_array().unwrap();
-        assert_eq!(ids[0], room["teamBrief"]["leadAgentId"]);
-        assert_eq!(
-            ids.len(),
-            room["teamBrief"]["assignments"].as_array().unwrap().len()
+    let before = request(&f.app, "GET", &path, &cookie, None, &headers).await;
+    assert_eq!(before.status, 200);
+    assert_eq!(before.value["agents"].as_array().unwrap().len(), 1);
+    assert_eq!(before.value["conversations"].as_array().unwrap().len(), 1);
+    assert_eq!(before.value["sidebarRoster"]["sections"], json!([]));
+    let catalog = request(
+        &f.app,
+        "GET",
+        &format!("{base}/bot-team-templates"),
+        &cookie,
+        None,
+        &headers,
+    )
+    .await;
+    assert_eq!(catalog.status, 200);
+    for grade in 1..=12 {
+        let id = format!("school-grade-{grade:02}");
+        assert!(
+            catalog
+                .value
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|item| item["id"] == id)
         );
-        for id in ids {
-            let teacher = tutors.iter().find(|a| a["id"] == *id).unwrap();
-            assert_eq!(teacher["schoolTutor"]["grade"], grade);
-            assert_eq!(teacher["ownerUserId"], owner);
-            assert!(teacher["instructions"].as_str().unwrap().len() > 100);
-        }
     }
+    let browsed = request(&f.app, "GET", &path, &cookie, None, &headers).await;
+    for key in [
+        "agents",
+        "conversations",
+        "sidebarRoster",
+        "skills",
+        "messages",
+        "routines",
+    ] {
+        assert_eq!(browsed.value[key], before.value[key], "{key}");
+    }
+    let seventh_plan = install_grade(&f, &base, &cookie, &headers, 7).await;
+    let senior_plan = install_grade(&f, &base, &cookie, &headers, 12).await;
+    let snapshot = request(&f.app, "GET", &path, &cookie, None, &headers).await;
+    let data = &snapshot.value;
+    let rooms = school_rooms(data);
+    assert_eq!(rooms.len(), 2);
     let senior = rooms
         .iter()
-        .find(|g| g["teamBrief"]["starterTemplateId"] == "school-grade-12")
+        .find(|r| r["id"] == senior_plan["result"]["conversationId"])
         .unwrap();
+    let group = rooms
+        .iter()
+        .find(|r| r["id"] == seventh_plan["result"]["conversationId"])
+        .unwrap();
+    let members = seventh_plan["draft"]["members"].as_array().unwrap();
+    let math_name = &members.iter().find(|m| m["key"] == "math").unwrap()["name"];
+    let agents = data["agents"].as_array().unwrap();
+    let math = agents.iter().find(|a| a["name"] == *math_name).unwrap();
+    assert_eq!(math["ownerUserId"], owner);
+    assert!(group["agentIds"].as_array().unwrap().contains(&math["id"]));
     let senior_settings = format!(
         "{base}/conversations/{}/settings",
         senior["id"].as_str().unwrap()
     );
     let original = request(&f.app, "GET", &senior_settings, &cookie, None, &headers).await;
     assert_eq!(original.status, 200);
-    let added = tutors
-        .iter()
-        .find(|t| t["schoolTutor"]["grade"] == 11)
-        .unwrap();
     let mut ids = senior["agentIds"].as_array().unwrap().clone();
     assert_eq!(ids.len(), 6);
-    ids.push(added["id"].clone());
+    ids.push(math["id"].clone());
     let mut brief = senior["teamBrief"].clone();
-    brief["assignments"].as_array_mut().unwrap().push(
-        json!({"agentId":added["id"],"assignment":"Review prerequisite topics before exams"}),
-    );
+    brief["assignments"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"agentId":math["id"],"assignment":"Review prerequisite topics before exams"}));
     let saved = request(&f.app, "PATCH", &senior_settings, &cookie, Some(json!({
         "expectedRevision":original.value["revision"],"title":senior["title"],"agentIds":ids,"teamBrief":brief
     })), &headers).await;
@@ -119,10 +170,6 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
         .unwrap();
     assert_eq!(reopened["agentIds"], json!(ids));
     assert_eq!(reopened["teamBrief"], brief);
-    let math = tutors
-        .iter()
-        .find(|a| a["schoolTutor"] == json!({"grade":7,"subjectKey":"math"}))
-        .unwrap();
     let skills = data["skills"]
         .as_array()
         .unwrap()
@@ -138,13 +185,18 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
             .iter()
             .any(|s| s["skillPackage"]["root"] == "pep-math-practice")
     );
-    let group = rooms
-        .iter()
-        .find(|r| r["teamBrief"]["starterTemplateId"] == "school-grade-07")
-        .unwrap();
     let cid = group["id"].as_str().unwrap();
-    let model = Model::new(Arc::new(|_| {
-        Box::pin(async { finish("Use a common denominator.") })
+    let model = Model::new(Arc::new(|request| {
+        Box::pin(async move {
+            if request["messages"]
+                .to_string()
+                .contains("Review with a fresh fraction question.")
+            {
+                finish("Can you show how to add one third and one fourth?")
+            } else {
+                finish("Use a common denominator.")
+            }
+        })
     }))
     .await;
     let settings = request(
@@ -157,7 +209,7 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
     )
     .await;
     assert_eq!(settings.status, 200, "{}", settings.value);
-    let receipt = request(&f.app, "POST", &format!("{base}/conversations/{cid}/messages"),&cookie,Some(json!({"content":"Why do fractions need a common denominator?","clientId":"grade-seven-math","mentions":{"agentIds":[math["id"]]}})),&headers).await;
+    let receipt = request(&f.app, "POST", &format!("{base}/conversations/{cid}/messages"),&cookie,Some(json!({"content":"I added 1/2 and 1/3 and got 2/5. Why do fractions need a common denominator?","clientId":"grade-seven-math","mentions":{"agentIds":[math["id"]]}})),&headers).await;
     assert_eq!(receipt.status, 202, "{}", receipt.value);
     let store = f.state.workspace.get(wid, wid).await.unwrap();
     tokio::time::timeout(Duration::from_secs(30), async {
@@ -179,6 +231,83 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
     .await
     .expect("the mentioned Grade 7 math teacher should respond in the selected group");
     assert_eq!(model.calls.lock().await.len(), 1);
+    let routines = format!("{base}/routines");
+    let scheduled = request(
+        &f.app,
+        "POST",
+        &routines,
+        &cookie,
+        Some(json!({
+            "title":"Fraction addition", "prompt":"Review with a fresh fraction question.",
+            "schedule":"weekly:7:19:00", "timeZone":"America/New_York",
+            "enabled":true, "conversationId":cid, "agentId":math["id"]
+        })),
+        &headers,
+    )
+    .await;
+    assert_eq!(scheduled.status, 201, "{}", scheduled.value);
+    let routine = scheduled.value;
+    let due = chrono::DateTime::parse_from_rfc3339(routine["nextRunAt"].as_str().unwrap()).unwrap();
+    openbot_backend::scheduling::tick(&f.state, due.timestamp_millis())
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let messages = store.list(Table::Messages).await.unwrap();
+            if messages.iter().any(|m| {
+                m["role"] == "assistant"
+                    && m["agentId"] == math["id"]
+                    && m["conversationId"] == cid
+                    && m["status"] == "done"
+                    && m["content"] == "Can you show how to add one third and one fourth?"
+            }) && f.state.agent_runs.requests(wid).await.is_empty()
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+    })
+    .await
+    .expect("the scheduled question should return to its tutoring group");
+    {
+        let calls = model.calls.lock().await;
+        assert_eq!(calls.len(), 2);
+        let messages = calls.last().unwrap()["messages"].to_string();
+        assert!(messages.contains("For tutoring in this Grade 07 group"));
+        assert!(
+            messages.contains("got 2/5"),
+            "the review needs the learner's own attempt"
+        );
+    }
+    let pause = request(
+        &f.app,
+        "PATCH",
+        &format!("{routines}/{}", routine["id"].as_str().unwrap()),
+        &cookie,
+        Some(json!({"enabled":false})),
+        &headers,
+    )
+    .await;
+    assert_eq!(pause.status, 200, "{}", pause.value);
+    openbot_backend::scheduling::tick(
+        &f.state,
+        (due + chrono::Duration::weeks(1)).timestamp_millis(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        store
+            .list(Table::Messages)
+            .await
+            .unwrap()
+            .iter()
+            .filter(
+                |m| m["metadata"]["routineRun"]["routineId"] == routine["id"]
+                    && m["id"] == m["metadata"]["routineRun"]["inputMessageId"]
+            )
+            .count(),
+        1
+    );
     let removed = request(
         &f.app,
         "DELETE",
@@ -198,7 +327,7 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
         &[("accept-language", "zh-CN")],
     )
     .await;
-    assert_eq!(school_rooms(&next.value).len(), 11);
+    assert_eq!(school_rooms(&next.value).len(), 1);
     assert!(
         school_rooms(&next.value)
             .iter()
@@ -208,7 +337,7 @@ async fn personal_groups_install_atomically_and_an_explicit_mention_runs_the_gra
 }
 
 #[tokio::test]
-async fn prior_rooms_edits_and_sidebar_organization_survive_personal_backfill() {
+async fn legacy_personal_rooms_history_and_sidebar_organization_survive_upgrade() {
     let f = Fixture::new().await;
     let session = f.register("existing@example.test", true).await;
     let cookie = session.cookie();
@@ -243,8 +372,17 @@ async fn prior_rooms_edits_and_sidebar_organization_survive_personal_backfill() 
 
     let store = f.state.workspace.get(personal, personal).await.unwrap();
     let agent = store.list(Table::Agents).await.unwrap().remove(0);
+    store
+        .put(
+            Table::Settings,
+            &json!({"id":"personal-school-groups-v1","language":"zh-CN"}),
+        )
+        .await
+        .unwrap();
     let tracked = json!({"id":uuid::Uuid::new_v4().to_string(),"title":"Lily's renamed study group","isGroup":true,"agentIds":[agent["id"]],"updatedAt":"2026-01-01T00:00:00Z","unread":0,"pinned":false,"teamBrief":{"starterTemplateId":"school-grade-07"}});
     store.put(Table::Conversations, &tracked).await.unwrap();
+    let saved_message = json!({"id":uuid::Uuid::new_v4().to_string(),"conversationId":tracked["id"],"role":"user","status":"done","content":"Last week’s notes","createdAt":"2026-01-02T09:00:00Z"});
+    store.put(Table::Messages, &saved_message).await.unwrap();
     let base = format!("/api/workspaces/{personal}");
     let roster = request(&f.app,"PUT",&format!("{base}/sidebar-roster"),&cookie,Some(json!({"expectedRevision":"unset","operation":{"type":"create-section","name":"My projects","target":{"kind":"conversation","id":tracked["id"]}}})),&headers).await;
     assert_eq!(roster.status, 200, "{}", roster.value);
@@ -265,7 +403,7 @@ async fn prior_rooms_edits_and_sidebar_organization_survive_personal_backfill() 
     .await;
     assert_eq!(boot.status, 200, "{}", boot.value["error"]);
     let rooms = school_rooms(&boot.value);
-    assert_eq!(rooms.len(), 12);
+    assert_eq!(rooms.len(), 1);
     assert_eq!(
         rooms
             .iter()
@@ -288,7 +426,7 @@ async fn prior_rooms_edits_and_sidebar_organization_survive_personal_backfill() 
             .contains(&unrelated.value["id"])
     }));
     let next = &boot.value["sidebarRoster"];
-    assert_eq!(next["sections"].as_array().unwrap().len(), 4);
+    assert_eq!(next["sections"].as_array().unwrap().len(), 2);
     assert_eq!(next["sections"][0], existing);
     assert_eq!(next["sections"][1], reused.value["sections"][1]);
     let old_entry = next["entries"]
@@ -298,6 +436,12 @@ async fn prior_rooms_edits_and_sidebar_organization_survive_personal_backfill() 
         .find(|e| e["target"]["id"] == tracked["id"])
         .unwrap();
     assert_eq!(old_entry["sectionId"], existing["id"]);
-    assert_eq!(boot.value["messages"], json!([]));
+    assert_eq!(
+        store
+            .get(Table::Messages, saved_message["id"].as_str().unwrap())
+            .await
+            .unwrap(),
+        Some(saved_message)
+    );
     f.state.close().await;
 }

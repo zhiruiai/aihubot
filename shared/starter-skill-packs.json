@@ -571,7 +571,7 @@
         "zh-CN": {
           "name": "探究学习循环",
           "description": "按问题、观察和复述组织一次可复盘的学习过程。",
-          "instructions": "从学习者能理解的一个问题开始。让对方先提出猜想，再选择安全且可观察的活动。记录观察与解释的区别，最后请学习者复述并用迁移问题检查理解。",
+          "instructions": "从学习者能理解的一个问题开始。让对方先提出猜想，再选择安全且可观察的活动。记录观察与解释的区别，最后请学习者复述并用迁移问题检查理解。\n先问学生今天最想弄懂哪一步、还有几分钟。低年级一次做一件能指、摆或说的小事；小学中高年级用图、算式或关键词说明理由；初中要求说出条件与方法；高中请学生比较两种路径或用反例检查结论。根据实际表现调节难度。多科任务由一位老师接一道题，其他老师在有不同专长需要时接力，负责人汇总剩下的一件事。",
           "checklist": [
             "活动目标、材料和安全边界清楚。",
             "保留猜想、观察、解释与新问题。",
@@ -581,7 +581,7 @@
         "en": {
           "name": "Guided learning cycle",
           "description": "Organize a learning activity around a question, observation and explanation.",
-          "instructions": "Start with one question the learner can understand. Ask for a prediction, then select a safe observable activity. Distinguish observations from explanations and end with a learner explanation and a transfer question.",
+          "instructions": "Start with one question the learner can understand. Ask for a prediction, then select a safe observable activity. Distinguish observations from explanations and end with a learner explanation and a transfer question.\nAsk which step the learner wants to understand and how many minutes they have. In the early primary grades use an object, gesture or spoken response. In upper primary ask for a diagram, an expression or a key phrase. In middle school elicit the condition and method. In high school invite a comparison of approaches or a counterexample. Adjust to the response. For several subjects, one teacher owns each question. Hand off only when another subject is needed. The lead identifies the one next step.",
           "checklist": [
             "State the activity goal, materials and safety boundaries.",
             "Record predictions, observations, explanations and new questions.",
@@ -655,7 +655,7 @@
         "zh-CN": {
           "name": "作业错因诊断",
           "description": "从学生原答找出第一个卡点，用一条提示和一道变式核验理解。",
-          "instructions": "先核对题目、年级、当前单元和学生已经写下或说出的思路。没有作答就给一个让学生能开始的观察任务，等其尝试。保留正确的部分，指出最早偏离题意、概念、方法、计算或表达的位置，引用学生的原话或原步骤支持判断。在证据不足时提出一个能区分两种原因的小问题。每次只给一条提示，等学生自己订正。换一个条件或材料检验理解，按学生实际回答填写订正卡；尚未作答的复测标为待验证。低年级可以用口述、指认和摆实物代替长篇书写。只向群里汇总本题学习所需的信息。",
+          "instructions": "先核对题目、年级、当前单元和学生已经写下或说出的思路。没有作答就给一个让学生能开始的观察任务，等其尝试。保留正确的部分，指出最早偏离题意、概念、方法、计算或表达的位置，引用学生的原话或原步骤支持判断。在证据不足时提出一个能区分两种原因的小问题。每次只给一条提示，等学生自己订正。换一个条件或材料检验理解，按学生实际回答填写订正卡；尚未作答的复测标为待验证。低年级可以用口述、指认和摆实物代替长篇书写。只向群里汇总本题学习所需的信息。\n家长来问时，请家长引用孩子的一句话或一步作答。给一句可以原样问孩子的话、一个可观察到的进步信号和今天的停止点。有两次同类失误就退回一个先修步骤，已独立解释就结束本次练习。若要隔天或每周复习，先问孩子或家长是否愿意；在仅含老师 Bot 的年级群，“安排复习”可选主题、教师、时间及时区，保存后才会在本群出题，例行任务可暂停或删除。下次用一道没见过的变式检索同一知识点，等学生作答才更新判断。",
           "checklist": [
             "保留学生原先正确的步骤和出错证据。",
             "一次给一条提示，由学生完成订正。",
@@ -665,7 +665,7 @@
         "en": {
           "name": "Homework error diagnosis",
           "description": "Locate the first difficulty in a learner’s attempt and check understanding with one hint and one transfer task.",
-          "instructions": "Use the problem, grade, current unit and what the learner actually wrote or said. If they have not started, give one observation they can make and wait for their attempt. Preserve correct work. Identify the first difficulty with the prompt, concept, method, calculation or expression and cite the learner’s words or step. If evidence is ambiguous, ask one question that separates two possible causes. Offer one hint at a time and let the learner revise. Change one condition or source to check transfer. Fill the correction card using the actual response and mark an unanswered check as pending. Younger learners can speak, point or use objects. Share only the details needed to help with this problem.",
+          "instructions": "Use the problem, grade, current unit and what the learner actually wrote or said. If they have not started, give one observation they can make and wait for their attempt. Preserve correct work. Identify the first difficulty with the prompt, concept, method, calculation or expression and cite the learner’s words or step. If evidence is ambiguous, ask one question that separates two possible causes. Offer one hint at a time and let the learner revise. Change one condition or source to check transfer. Fill the correction card using the actual response and mark an unanswered check as pending. Younger learners can speak, point or use objects. Share only the details needed to help with this problem.\nWhen a parent asks, start from one line their child actually said or wrote. Give the parent one question they can ask verbatim, one observable sign of progress and a stopping point for today. After two similar errors, revisit one prerequisite. Finish the session once the learner can explain independently. Ask whether the family wants spaced practice. In Bot-only grade groups, Schedule a review lets them choose the topic, teacher, time and time zone. Only a saved routine posts a question back to this group; it can be paused or deleted. On the next visit use a fresh variation and wait for the learner’s attempt before updating the diagnosis.",
           "checklist": [
             "Preserve correct steps and quote evidence of the first difficulty.",
             "Give one hint at a time and let the learner revise.",
@@ -675,7 +675,7 @@
       },
       "artifact": {
         "path": "assets/correction-card.md",
-        "content": "# 作业订正卡 / Homework correction card\n\n- 学科、单元与本题要求 / Subject, unit and prompt\n- 学生的原话或步骤 / Original words or steps\n- 哪一步已经会了 / What worked\n- 第一个卡点及判断依据 / First difficulty and evidence\n- 给过的一条提示 / One hint offered\n- 学生自己的订正与解释 / Learner’s revision and explanation\n- 换一个条件后的题目 / Transfer question\n- 复测答复或待验证 / Actual retry or pending\n- 下次复习的一件事 / One item to revisit\n"
+        "content": "# 作业订正卡 / Homework correction card\n\n- 学科、单元与本题要求 / Subject, unit and prompt\n- 学生的原话或步骤 / Original words or steps\n- 哪一步已经会了 / What worked\n- 第一个卡点及判断依据 / First difficulty and evidence\n- 给过的一条提示 / One hint offered\n- 学生自己的订正与解释 / Learner’s revision and explanation\n- 换一个条件后的题目 / Transfer question\n- 复测答复或待验证 / Actual retry or pending\n- 下次复习的一件事 / One item to revisit\n- 家长可问的一句话与停止点 / A question for the parent and where to stop today\n- 已同意的复习安排（如有） / Agreed review, if any\n"
       }
     }
   },

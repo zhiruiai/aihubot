@@ -71,6 +71,50 @@ test('Bot Gallery exposes built-in Bots, read-only teams and published templates
   }
 });
 
+test('a grade template reopens the chosen existing group without creating another team', async () => {
+  const rooms = [
+    {
+      id: 'one',
+      title: '晨读小组',
+      isGroup: true,
+      teamBrief: { starterTemplateId: 'school-grade-07' },
+    },
+    {
+      id: 'two',
+      title: '晚间辅导',
+      isGroup: true,
+      teamBrief: { starterTemplateId: 'school-grade-07' },
+    },
+    {
+      id: 'other',
+      title: '高三复习',
+      isGroup: true,
+      teamBrief: { starterTemplateId: 'school-grade-12' },
+    },
+  ];
+  const opened: string[] = [];
+  const picker = await harness(teamFile, 'TeamStarterPicker', {
+    disabled: false,
+    existingTeams: { conversations: rooms, open: (chat: { id: string }) => opened.push(chat.id) },
+    onUseAndOpen: () => assert.fail('Opening an existing room must not install the template again'),
+  });
+  try {
+    await picker.flush();
+    picker.button('初中').props.onClick();
+    await picker.flush();
+    picker
+      .button(teamTemplates['zh-CN'].find((item) => item.id === 'school-grade-07')!.draft.title)
+      .props.onClick();
+    await picker.flush();
+    assert.ok(picker.button('打开已有群聊 · 晨读小组'));
+    assert.doesNotMatch(picker.copy, /高三复习/);
+    picker.button('打开已有群聊 · 晚间辅导').props.onClick();
+    assert.deepEqual(opened, ['two']);
+  } finally {
+    picker.dispose();
+  }
+});
+
 test('direct use retries the same stock request across reopening and keeps authoritative skill rows', async () => {
   const packs = starterBotPacks('research', 'zh-CN');
   const profile = starterTemplates().find((entry) => entry.id === 'research')!.profile;

@@ -1,4 +1,14 @@
 export default {
+  studyParent: '家长怎么陪练这道题？',
+  studyParentDraft:
+    '我想陪孩子复习，科目和单元是：\n孩子自己刚才说或写的是：\n我们今天有这些时间：\n请给我一句可以问孩子的话、一个我能观察到的进步，以及何时可以停下来。',
+  studyReview: '安排复习',
+  studyReviewTopic: '复习主题',
+  studyReviewExample: '例如：解方程时怎样检查去括号',
+  studyReviewHelp:
+    '选一位老师、一个复习主题和合适的时间。保存后老师会在本群出题，之后可在群详情的例行任务里暂停或删除。',
+  studyReviewPrompt:
+    '在本群出一道能用几分钟完成的新题，只考这次的复习主题。按该年级和学科选题；参考孩子在本群提交的原答或订正，若没有可用作答就从一道诊断题开始。请孩子独立说或写出第一步，等回复再给一条提示。给家长一句可以追问的话。这次只发一个练习，不代答，不把未回复计作已掌握。',
   studyTenLabel: '一年级 · 认识十',
   studyEquationLabel: '七年级 · 第五章 5.2 解一元一次方程',
   studyPractice: '数学练习',
@@ -16,6 +26,7 @@ export default {
   teamStarterHigh: '高中',
   teamStarterHelp: '核对分工后即可创建群聊。使用模板无需配置模型。',
   teamStarterLead: '负责人',
+  teamStarterOpenExisting: '打开已有群聊 · {{title}}',
   teamStarterUse: '先编辑',
   teamStarterUseAndOpen: '使用模板并打开群聊',
   teamStarterChanged: '保存的模板有变更，请核对团队方案后再创建群聊。',

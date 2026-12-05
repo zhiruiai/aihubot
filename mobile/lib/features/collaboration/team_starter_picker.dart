@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/common.dart';
+import '../../widgets/team_cover.dart';
 import 'team_controller.dart';
 
 Future<Json?> pickTeamStarter(
@@ -59,15 +60,10 @@ class _TeamStarterDialogState extends State<_TeamStarterDialog> {
                             ExpansionTile(
                               key: ValueKey(row['id']),
                               tilePadding: EdgeInsets.zero,
-                              leading: Icon(switch (row['id']) {
-                                'launch' => Icons.rocket_launch_outlined,
-                                'close' => Icons.calculate_outlined,
-                                'support' => Icons.headset_mic_outlined,
-                                'study' => Icons.auto_stories_outlined,
-                                'creator' => Icons.video_library_outlined,
-                                'office' => Icons.fact_check_outlined,
-                                _ => Icons.group_outlined,
-                              }),
+                              leading: TeamCover(
+                                id: row['id'] as String,
+                                size: 36,
+                              ),
                               title: Text(row['draft']['title'] as String),
                               subtitle: Text(row['draft']['summary'] as String),
                               children: [

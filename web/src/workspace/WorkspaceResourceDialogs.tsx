@@ -1,3 +1,4 @@
+import { isConversationHidden } from '../sidebarRoster';
 import { withPrimaryBot } from '../primaryBot';
 import { lazy, useMemo, useRef, useState } from 'react';
 import { uiText } from '../i18n';
@@ -77,6 +78,7 @@ export function WorkspaceResourceDialogs({
   templateDialog,
   navigateTemplatePage,
   openConversation,
+  roster,
   setToast,
   templateNavigation,
   setTemplateNavigation,
@@ -121,6 +123,7 @@ export function WorkspaceResourceDialogs({
   | 'templateDialog'
   | 'navigateTemplatePage'
   | 'openConversation'
+  | 'roster'
   | 'setToast'
   | 'templateNavigation'
   | 'setTemplateNavigation'
@@ -399,6 +402,27 @@ export function WorkspaceResourceDialogs({
           request={templateDialog}
           onOpenPublic={navigateTemplatePage}
           teamTemplates={{
+            existingTeams: {
+              conversations: data.conversations,
+              open: async (chat) => {
+                const ticket = sendScope.ticket();
+                if (!sendScope.current(ticket)) return;
+                if (isConversationHidden(chat, data.sidebarRoster)) {
+                  const result = await roster.write({
+                    type: 'set-entry',
+                    target: { kind: 'conversation', id: chat.id },
+                    hidden: false,
+                  });
+                  if (!sendScope.current(ticket)) return;
+                  if (!result.ok) {
+                    setToast(result.message);
+                    return;
+                  }
+                }
+                openConversation(chat);
+                setModal(null);
+              },
+            },
             agents: data.agents,
             modelConfigured: data.settings.configured,
             modelLabel: data.settings.profileName || data.settings.model,

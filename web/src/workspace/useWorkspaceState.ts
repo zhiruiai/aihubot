@@ -75,9 +75,9 @@ export function useWorkspaceState({
     PackagedSkillDraft & { scope: string }
   >();
   const [routineToEdit, setRoutineToEditState] = useState<string | null>(null);
-  const [routineInitialAction, setRoutineInitialAction] = useState<'view' | 'edit' | 'delete'>(
-    'view',
-  );
+  const [routineInitialAction, setRoutineInitialAction] = useState<
+    'view' | 'edit' | 'delete' | 'study-review'
+  >('view');
   function setRoutineToEdit(id: string | null) {
     setRoutineToEditState(id);
     setRoutineInitialAction('view');

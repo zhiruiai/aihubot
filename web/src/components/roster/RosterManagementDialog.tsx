@@ -7,7 +7,8 @@ import {
 } from '../../../../shared/sidebar-roster';
 import { createPrimaryBotScope } from '../../primaryBot';
 import { projectSidebar, rosterEntry } from '../../sidebarRoster';
-import { Avatar, GroupAvatar } from '../Avatar';
+import { Avatar } from '../Avatar';
+import { ConversationGroupAvatar } from '../ConversationTypeAvatar';
 import '../SidebarRoster.css';
 import { Dialog } from '../UI';
 import { DialogProps } from './types';
@@ -171,7 +172,11 @@ export function RosterDialogContent(props: DialogProps) {
               return (
                 <div className="roster-hidden-row" key={`${item.target.kind}:${item.target.id}`}>
                   {conversation.isGroup ? (
-                    <GroupAvatar agents={agents} size={37} />
+                    <ConversationGroupAvatar
+                      conversation={conversation}
+                      agents={agents}
+                      size={37}
+                    />
                   ) : (
                     <Avatar agent={agents[0]} size={37} />
                   )}

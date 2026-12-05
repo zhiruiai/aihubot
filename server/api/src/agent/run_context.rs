@@ -10,6 +10,36 @@ pub(crate) fn direct(chat: &Value, agent: &str) -> bool {
     chat["isGroup"] == false && chat["agentIds"] == json!([agent])
 }
 
+/// Apply the current teaching approach to existing grade rooms without rewriting anyone's Bot.
+pub(crate) fn tutoring_guidance(chat: &Value) -> Option<String> {
+    if chat["isGroup"] != true {
+        return None;
+    }
+    let id = chat["teamBrief"]["starterTemplateId"].as_str()?;
+    let suffix = id.strip_prefix("school-grade-")?;
+    let level = match suffix {
+        "01" | "02" => "Use speech, pointing, or objects; invite one short response.",
+        "03" | "04" | "05" | "06" => {
+            "Ask for a diagram, expression or key sentence explaining one step."
+        }
+        "07" | "08" | "09" => {
+            "Ask which condition justifies the step. Change one condition for transfer."
+        }
+        "10" | "11" | "12" => {
+            "Invite independent reasoning, then a counterexample, an alternative route or a timed transfer."
+        }
+        _ => return None,
+    };
+    Some(format!(
+        "\nFor tutoring in this Grade {suffix} group, follow the teacher's subject, the student's goal and the time available. {level} \
+        Start from the learner's own words or work. Recognize a correct step and help at the first difficulty with one hint, then wait. \
+        When a parent asks, offer one question they can ask verbatim, one observable sign of progress and a stopping point. \
+        For an agreed review use one fresh short problem. Use only the learner's attempts actually visible in this group; if none are available, ask one diagnostic question. \
+        A previous assistant explanation or silence is not evidence of mastery. Offer to schedule future practice only if the family wants it. \
+        A proposed schedule is not an active reminder. Only report a saved schedule after its creation succeeds."
+    ))
+}
+
 pub(crate) async fn is_primary(
     state: &State,
     access: &ExecutionAccess,

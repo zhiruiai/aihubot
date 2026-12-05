@@ -280,7 +280,11 @@ export function TemplateLibrary(props: Common) {
             }}
           />
         ) : (
-          <TeamStarterPicker disabled={false} hideHeading />
+          <TeamStarterPicker
+            disabled={false}
+            hideHeading
+            existingTeams={props.teamTemplates?.existingTeams}
+          />
         )
       ) : (
         <section

@@ -1,6 +1,7 @@
 import { ArrowUp } from 'lucide-react';
 import type { BotAgent, Conversation } from '../../../shared/types';
-import { Avatar, GroupAvatar } from '../components/Avatar';
+import { Avatar } from '../components/Avatar';
+import { ConversationGroupAvatar } from '../components/ConversationTypeAvatar';
 import { uiText } from '../i18n';
 import { systemBotPrompt } from '../systemBots';
 
@@ -18,10 +19,33 @@ export function ChatStarter({
   choose: (prompt: string) => void;
 }) {
   const systemPrompt = systemBotPrompt(lead?.systemBot);
+  const choices = study
+    ? [
+        {
+          label: uiText('workspace:studyBringProblem'),
+          draft: uiText('workspace:studyProblemDraft'),
+        },
+        ...(group
+          ? [
+              {
+                label: uiText('workspace:studyParent'),
+                draft: uiText('workspace:studyParentDraft'),
+              },
+            ]
+          : []),
+      ]
+    : (systemPrompt
+        ? [systemPrompt]
+        : [
+            uiText('workspace:text_4a7b2a8febae'),
+            uiText('workspace:text_418ceb9c923a'),
+            uiText('workspace:text_69a9881ceaa9'),
+          ]
+      ).map((draft) => ({ label: draft, draft }));
   return (
     <div className="empty-conversation">
       {group && members ? (
-        <GroupAvatar agents={members} size={76} />
+        <ConversationGroupAvatar conversation={group} agents={members} size={76} />
       ) : (
         <Avatar agent={lead} size={76} />
       )}
@@ -36,22 +60,9 @@ export function ChatStarter({
         {group?.teamBrief?.summary || lead?.description || uiText('workspace:text_c892f4226aae')}
       </p>
       <div className="starter-prompts">
-        {(study
-          ? [uiText('workspace:studyBringProblem')]
-          : systemPrompt
-            ? [systemPrompt]
-            : [
-                uiText('workspace:text_4a7b2a8febae'),
-                uiText('workspace:text_418ceb9c923a'),
-                uiText('workspace:text_69a9881ceaa9'),
-              ]
-        ).map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            onClick={() => choose(study ? uiText('workspace:studyProblemDraft') : prompt)}
-          >
-            {prompt}
+        {choices.map(({ label, draft }) => (
+          <button key={label} type="button" onClick={() => choose(draft)}>
+            {label}
             <ArrowUp size={13} />
           </button>
         ))}

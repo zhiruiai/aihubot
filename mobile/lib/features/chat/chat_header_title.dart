@@ -5,6 +5,7 @@ import '../../core/bot_access.dart';
 import '../../core/chat_draft.dart';
 import '../../core/workspace_controller.dart';
 import '../../widgets/bot_avatar.dart';
+import '../../widgets/team_cover.dart';
 import 'action_data.dart';
 import 'chat_avatar_motion.dart';
 import 'chat_question_data.dart';
@@ -18,9 +19,11 @@ class ChatHeaderTitle extends StatelessWidget {
     required this.working,
     required this.messages,
     this.threadRootId,
+    this.conversation,
   });
 
   final String title;
+  final Json? conversation;
   final WorkspaceController scope;
   final Json? bot;
   final bool working;
@@ -56,6 +59,17 @@ class ChatHeaderTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final cover = TeamCover.forConversation(conversation);
+    if (cover != null && !working) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TeamCover(id: cover, size: 26),
+          const SizedBox(width: 8),
+          Flexible(child: label),
+        ],
+      );
+    }
     final currentBot = bot;
     if (currentBot == null) return label;
     final active =

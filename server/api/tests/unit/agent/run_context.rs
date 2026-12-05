@@ -36,3 +36,27 @@ fn public_search_does_not_require_a_browser_or_connected_app() {
     assert!(!guidance.contains("no live search route"));
     assert!(!guidance.contains("computer_status"));
 }
+
+#[test]
+fn tutoring_guidance_follows_the_saved_grade_only_in_its_group() {
+    let room = |id: &str| serde_json::json!({"isGroup":true,"teamBrief":{"starterTemplateId":id}});
+    let early = super::tutoring_guidance(&room("school-grade-01")).unwrap();
+    assert!(
+        early.contains("pointing")
+            && early.contains("parent")
+            && early.contains("actually visible")
+    );
+    let senior = super::tutoring_guidance(&room("school-grade-12")).unwrap();
+    assert!(senior.contains("counterexample"));
+    for other in [
+        "study",
+        "school-grade-00",
+        "school-grade-13",
+        "school-grade-01-extra",
+    ] {
+        assert!(super::tutoring_guidance(&room(other)).is_none());
+    }
+    let mut direct = room("school-grade-07");
+    direct["isGroup"] = serde_json::json!(false);
+    assert!(super::tutoring_guidance(&direct).is_none());
+}

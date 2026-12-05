@@ -309,15 +309,6 @@
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-.team-starter-option-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--text);
-}
 .team-starter-option-arrow {
   color: var(--text-secondary);
 }
@@ -384,9 +375,9 @@
     gap: 6px;
     padding-inline: 7px;
   }
-  .team-starter-option-icon {
-    width: 24px;
-    height: 24px;
+  .team-starter-option .team-cover {
+    width: 27px;
+    height: 27px;
   }
   .team-starter-option-arrow {
     display: none;

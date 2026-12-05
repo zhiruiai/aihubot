@@ -1,9 +1,12 @@
 import { uiText } from '../i18n';
 import { BookOpen, ChevronRight, Plus, Sparkles } from 'lucide-react';
 import { conversationVisibility } from '../approvalUi';
-import { Avatar, GroupAvatar } from '../components/Avatar';
+import { Avatar } from '../components/Avatar';
 import { ConversationDetailsPane } from '../components/ConversationHeader';
-import { ConversationTypeAvatar } from '../components/ConversationTypeAvatar';
+import {
+  ConversationGroupAvatar,
+  ConversationTypeAvatar,
+} from '../components/ConversationTypeAvatar';
 import { BotTeamBrief } from '../components/BotTeamBrief';
 import type { OpenWebsiteProject } from '../websiteProjects';
 import { IconButton } from '../components/UI';
@@ -103,9 +106,7 @@ export function ConversationDetails({
         <ConversationDetailsPane onClose={() => toggleDetails(false)}>
           <div className="detail-identity">
             <span className="conversation-identity-avatar">
-              {kind === 'direct' ||
-              kind === 'human-group' ||
-              (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
+              {kind === 'direct' ? (
                 <ConversationTypeAvatar
                   kind={kind}
                   title={conversation.title}
@@ -116,10 +117,13 @@ export function ConversationDetails({
                 />
               ) : !conversation.isGroup ? (
                 <Avatar agent={lead} size={46} />
-              ) : members.length ? (
-                <GroupAvatar agents={members} size={46} />
               ) : (
-                kind && <ConversationTypeAvatar kind={kind} title={conversation.title} />
+                <ConversationGroupAvatar
+                  kind={kind}
+                  conversation={conversation}
+                  agents={members}
+                  size={46}
+                />
               )}
             </span>
             <div className="detail-identity-copy">

@@ -1,6 +1,7 @@
 import { uiText } from '../../i18n';
 import { Pause } from 'lucide-react';
-import { Avatar, GroupAvatar } from '../../components/Avatar';
+import { Avatar } from '../../components/Avatar';
+import { ConversationGroupAvatar } from '../../components/ConversationTypeAvatar';
 import { AdminEmpty, adminTime, ConversationLink } from './AdminPrimitives';
 import { AdminPanelProps } from './types';
 export function RunningList({ overview, data, busy, onStop, canStop }: AdminPanelProps) {
@@ -18,7 +19,11 @@ export function RunningList({ overview, data, busy, onStop, canStop }: AdminPane
         return (
           <div className="admin-row" key={item.id}>
             {item.isGroup ? (
-              <GroupAvatar agents={agents} size={39} />
+              <ConversationGroupAvatar
+                conversation={data.conversations.find((chat) => chat.id === item.id)}
+                agents={agents}
+                size={39}
+              />
             ) : (
               <Avatar agent={agents[0]} size={39} />
             )}

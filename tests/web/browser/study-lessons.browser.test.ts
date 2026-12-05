@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import type { Routine } from '../../../shared/types';
 import { workspaceEventStream } from '../fixtures/browser/workspaceEventStream';
 
 const origin = 'https://study.example.test';
@@ -73,12 +74,15 @@ test('reviewed lessons run inside the study chat with local feedback and optiona
           agents: ['coach', 'other'].map((id) => ({ id, name: id, role: 'Study', avatar: 'orb' })),
           conversations: [
             group('study', 'coach', 'study'),
+            { ...group('grade', 'coach', 'school-grade-08'), agentIds: ['other', 'coach'] },
+            { ...group('shared-grade', 'coach', 'school-grade-08'), hasOtherPeople: true },
             group('legacy', 'coach'),
             group('disabled', 'other', 'study'),
           ],
           messages: [] as unknown[],
           files: [],
-          routines: [],
+          routines: [] as Routine[],
+          workspaceTimeZone: { timeZone: 'Europe/Paris' },
           memories: [],
           apps: [],
           skills: ['coach', 'other'].map((id) => ({
@@ -120,6 +124,36 @@ test('reviewed lessons run inside the study chat with local feedback and optiona
             });
           if (pathname === api + '/bootstrap') return route.fulfill({ json: snapshot });
           if (req.method() === 'POST') writes.push(pathname);
+          if (pathname === api + '/routine-operations' && req.method() === 'POST') {
+            const body = req.postDataJSON();
+            assert.equal(body.conversationId, 'grade');
+            assert.equal(body.agentId, 'other');
+            assert.equal(body.timeZone, 'America/New_York');
+            assert.equal(body.schedule, 'weekly:7:17:15');
+            assert.equal(body.title, 'Fractions');
+            assert.match(body.prompt, /Fractions/);
+            assert.equal(body.enabled, true);
+            const routine = { ...body, id: 'review-1', nextRunAt: '2027-03-07T22:15:00Z' };
+            snapshot.routines.push(routine);
+            return route.fulfill({
+              json: {
+                kind: 'create',
+                requestId: body.requestId,
+                userId: 'learner',
+                workspaceId,
+                routineId: routine.id,
+                agentId: body.agentId,
+                conversationId: 'grade',
+                createdAt,
+                status: 'created',
+              },
+            });
+          }
+          if (pathname === api + '/routines/review-1' && req.method() === 'PATCH') {
+            assert.equal(req.postDataJSON().enabled, false);
+            snapshot.routines[0].enabled = false;
+            return route.fulfill({ json: snapshot.routines[0] });
+          }
           return route.fulfill({ status: 404, json: {} });
         });
         const open = (id: string) =>
@@ -218,6 +252,41 @@ test('reviewed lessons run inside the study chat with local feedback and optiona
         await equation.waitFor();
         assert.equal(await choices.count(), 0);
         assert.deepEqual(writes, []);
+        const review = page.getByRole('button', {
+          name: lang === 'en' ? 'Schedule a review' : '安排复习',
+          exact: true,
+        });
+        await open('shared-grade');
+        await choices.nth(1).click();
+        assert.match(await input.inputValue(), /^@coach /);
+        assert.equal(await review.count(), 0);
+        await open('grade');
+        await choices.nth(1).click();
+        assert.match(await input.inputValue(), lang === 'en' ? /what my child/i : /孩子自己/);
+        await review.click();
+        const editor = dialog.locator('.routine-editor-fields');
+        const topic = editor.getByRole('textbox', {
+          name: lang === 'en' ? 'Review topic' : '复习主题',
+        });
+        await topic.waitFor();
+        assert.equal(await topic.inputValue(), '');
+        assert.equal(await editor.locator('select').first().inputValue(), 'coach');
+        assert.equal(await editor.locator('.time-zone-select select').inputValue(), 'Europe/Paris');
+        await dialog.locator('.modal-header button').click();
+        await dialog.waitFor({ state: 'detached' });
+        assert.deepEqual(writes, []);
+        await review.click();
+        await topic.fill('Fractions');
+        await editor.locator('select').first().selectOption('other');
+        await editor.locator('input[type=time]').fill('17:15');
+        await editor.locator('.time-zone-select select').selectOption('America/New_York');
+        await dialog.locator('.routine-editor .primary-button').click();
+        const saved = dialog.locator('.routine-management').filter({ hasText: 'Fractions' });
+        await saved.waitFor();
+        assert.deepEqual(writes, [api + '/routine-operations']);
+        await saved.getByRole('switch').click();
+        await saved.locator('[role=switch][aria-checked=false]').waitFor();
+        assert.equal(snapshot.routines[0].enabled, false);
       } finally {
         await page.close();
       }

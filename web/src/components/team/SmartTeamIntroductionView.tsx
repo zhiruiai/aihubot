@@ -57,6 +57,7 @@ export function SmartTeamIntroductionView({
         <TeamStarterPicker
           disabled={locked || loading || (!!startRequest.current && !plan)}
           hideHeading={props.templatesOnly}
+          existingTeams={props.existingTeams}
           onUse={(starter) => void mutate('start', starter)}
           onUseAndOpen={(starter, draft) => void mutate('start', starter, draft)}
         />

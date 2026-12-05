@@ -18,10 +18,10 @@ import {
   sidebarMessagePreview,
   sidebarTargetKey,
 } from '../sidebarRoster';
-import { Avatar, GroupAvatar } from './Avatar';
+import { Avatar } from './Avatar';
 import { CollaborationConversationLink } from './CollaborationNavigation';
 import { ConversationSidebarEmpty } from './ConversationSidebarFilters';
-import { ConversationTypeAvatar } from './ConversationTypeAvatar';
+import { ConversationGroupAvatar, ConversationTypeAvatar } from './ConversationTypeAvatar';
 import { PrimaryBotEntry, primaryBotSummary } from './PrimaryBotEntry';
 import './SidebarRoster.css';
 import { RosterActions } from './roster/RosterActions';
@@ -143,9 +143,7 @@ export function SidebarRosterList(props: ListProps) {
           onClick={() => props.onOpen(conversation)}
         >
           <span className="conversation-avatar">
-            {kind === 'direct' ||
-            kind === 'human-group' ||
-            (kind === 'bot-group' && !!conversation.avatarMembers?.length) ? (
+            {kind === 'direct' ? (
               <ConversationTypeAvatar
                 kind={kind}
                 title={conversation.title}
@@ -154,16 +152,16 @@ export function SidebarRosterList(props: ListProps) {
                 avatarMembers={conversation.avatarMembers}
                 avatarBots={agents}
               />
-            ) : conversation.isGroup && agents.length ? (
-              <GroupAvatar
+            ) : conversation.isGroup ? (
+              <ConversationGroupAvatar
+                kind={kind}
+                conversation={conversation}
                 agents={agents}
                 size={44}
                 motion={activity.motion}
                 sustain={working}
                 activeAgentId={activity.agentId}
               />
-            ) : conversation.isGroup ? (
-              <ConversationTypeAvatar kind={kind} title={conversation.title} />
             ) : (
               <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
             )}

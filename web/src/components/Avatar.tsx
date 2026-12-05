@@ -1,5 +1,5 @@
 import { uiText } from '../i18n';
-import type { BotAgent } from '../../../shared/types';
+import type { BotAgent, Conversation } from '../../../shared/types';
 import { useEffect, useRef, useState } from 'react';
 import { isSharedBot } from '../../../shared/shared-bots';
 import { sharedAvatarPath } from '../sharedBots';
@@ -12,6 +12,7 @@ import { useAvatarAppearance } from '../avatarAppearance';
 import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
 import { AvatarArtwork } from './AvatarArtwork';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
+import { groupCoverId, TeamCover } from './TeamCover';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
 
 export type AvatarMotion =
@@ -243,28 +244,56 @@ export function Avatar({
 }
 export function GroupAvatar({
   agents,
+  conversation,
   size = 40,
   motion,
   sustain = false,
   activeAgentId,
 }: {
   agents: BotAgent[];
+  conversation?: Conversation;
   size?: number;
   motion?: AvatarMotion;
   sustain?: boolean;
   activeAgentId?: string;
 }) {
-  const visible = agents.slice(0, 3);
   const active = agents.find((agent) => agent.id === activeAgentId);
+  const cover = groupCoverId(conversation);
+  if (cover)
+    return (
+      <span
+        className="group-avatar group-cover"
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      >
+        <TeamCover id={cover} size={size} />
+        {active && motion && motion !== 'idle' && (
+          <Avatar
+            agent={active}
+            size={Math.round(size * 0.46)}
+            className="group-cover-speaker"
+            motion={motion}
+            sustain={sustain}
+          />
+        )}
+      </span>
+    );
+  const visible = agents.slice(0, conversation ? 4 : 3);
   if (active && !visible.includes(active)) visible[visible.length - 1] = active;
+  const part = visible.length === 1 ? 1 : visible.length === 4 ? 0.49 : 0.62;
   const animatedId = activeAgentId || visible[0]?.id;
   return (
-    <span className="group-avatar" style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className="group-avatar"
+      data-count={visible.length}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
       {visible.map((a, i) => (
         <Avatar
           key={a.id}
           agent={a}
-          size={size * 0.62}
+          size={size * part}
           className={`group-avatar-${i}`}
           motion={a.id === animatedId ? motion : undefined}
           sustain={sustain && a.id === animatedId}

@@ -103,7 +103,7 @@ export function RoutineScheduleEditorView(model: RoutineDialogModel) {
         }
       }}
     >
-      {onChatRequest && !editing && (
+      {onChatRequest && !editing && !draft.studyReview && (
         <section className="routine-chat-entry" aria-label={uiText('routines:text_d5777aeaf871')}>
           <label>
             {uiText('routines:text_68458e102038')}
@@ -136,25 +136,27 @@ export function RoutineScheduleEditorView(model: RoutineDialogModel) {
           <p className="field-help">{uiText('routines:text_54b1c098aaa0')}</p>
         </section>
       )}
-      <div className="routine-editor-heading">
-        <h3>
-          {onChatRequest
-            ? editing
-              ? uiText('routines:text_d6cf3cddaab9')
-              : uiText('routines:text_cd824faf3026')
-            : editing
-              ? uiText('routines:text_6b6ec9a057fd')
-              : uiText('routines:text_71d613f272cf')}
-        </h3>
-        {editing && (
-          <span>
-            {(currentEditing || editing).enabled
-              ? uiText('routines:text_dfb802238b38')
-              : uiText('routines:text_eb0c326b60ae')}
-            {uiText('routines:text_1301f8f37507')}
-          </span>
-        )}
-      </div>
+      {!draft.studyReview && (
+        <div className="routine-editor-heading">
+          <h3>
+            {onChatRequest
+              ? editing
+                ? uiText('routines:text_d6cf3cddaab9')
+                : uiText('routines:text_cd824faf3026')
+              : editing
+                ? uiText('routines:text_6b6ec9a057fd')
+                : uiText('routines:text_71d613f272cf')}
+          </h3>
+          {editing && (
+            <span>
+              {(currentEditing || editing).enabled
+                ? uiText('routines:text_dfb802238b38')
+                : uiText('routines:text_eb0c326b60ae')}
+              {uiText('routines:text_1301f8f37507')}
+            </span>
+          )}
+        </div>
+      )}
       {editing && (
         <p className="field-help">
           {uiText('routines:text_e0a607fefb4e')}
@@ -164,17 +166,19 @@ export function RoutineScheduleEditorView(model: RoutineDialogModel) {
       )}
       <fieldset className="routine-editor-fields" disabled={formDisabled}>
         <label>
-          {uiText('routines:text_2479560deb33')}
+          {uiText(draft.studyReview ? 'workspace:studyReviewTopic' : 'routines:text_2479560deb33')}
           <input
             ref={titleRef}
             required
             maxLength={100}
-            placeholder={uiText('routines:text_87728e4b6c4e')}
+            placeholder={uiText(
+              draft.studyReview ? 'workspace:studyReviewExample' : 'routines:text_87728e4b6c4e',
+            )}
             value={draft.title}
             onChange={(event) => change('title', event.target.value)}
           />
         </label>
-        {(!onChatRequest || editing) && (
+        {(!onChatRequest || editing || draft.studyReview) && (
           <label>
             {uiText('routines:text_68458e102038')}
             <select
@@ -294,7 +298,7 @@ export function RoutineScheduleEditorView(model: RoutineDialogModel) {
           {uiText('routines:text_7b023cc57225')}
           <textarea
             required
-            maxLength={12000}
+            maxLength={draft.studyReview ? 11800 : 12000}
             rows={3}
             placeholder={uiText('routines:text_192ae43642d1')}
             value={draft.prompt}

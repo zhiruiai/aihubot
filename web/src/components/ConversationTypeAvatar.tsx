@@ -1,6 +1,8 @@
 import { Bot, Layers2, MessagesSquare } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import type { ConversationCover } from '../../../shared/types';
-import { Avatar } from './Avatar';
+import { Avatar, GroupAvatar } from './Avatar';
+import { groupCoverId } from './TeamCover';
 import { useAccount } from '../AccountContext';
 import type { ConversationKind } from '../groupCollaboration';
 import { PersonInitial } from './PersonInitial';
@@ -27,6 +29,7 @@ export function ConversationTypeAvatar({
   kind,
   title,
   visualId = title,
+  size,
   avatarPeople = [],
   avatarMembers,
   workspaceId,
@@ -37,6 +40,7 @@ export function ConversationTypeAvatar({
   kind: ConversationKind;
   title: string;
   visualId?: string;
+  size?: number;
   workspaceId?: string;
   viewerId?: string;
 }) {
@@ -80,6 +84,7 @@ export function ConversationTypeAvatar({
       return (
         <span
           className="conversation-type-avatar conversation-mosaic"
+          style={size ? { width: size, height: size } : undefined}
           data-count={tiles.length}
           data-kind={kind}
           aria-hidden="true"
@@ -94,6 +99,7 @@ export function ConversationTypeAvatar({
     <span
       className="conversation-type-avatar"
       data-kind={kind}
+      style={size ? { width: size, height: size } : undefined}
       data-group-tone={group ? groupTone(visualId) : undefined}
       aria-hidden="true"
     >
@@ -109,4 +115,29 @@ export function ConversationTypeAvatar({
         ))}
     </span>
   );
+}
+
+export function ConversationGroupAvatar({
+  kind,
+  ...props
+}: ComponentProps<typeof GroupAvatar> & { kind?: ConversationKind }) {
+  const { agents, conversation, size } = props;
+  const shared = kind === 'human-group' || conversation?.hasOtherPeople;
+  if (
+    conversation &&
+    (shared ||
+      (!groupCoverId(conversation) && (conversation.avatarMembers?.length || !agents.length)))
+  )
+    return (
+      <ConversationTypeAvatar
+        kind={shared ? 'human-group' : 'bot-group'}
+        title={conversation.title}
+        visualId={conversation.id}
+        size={size}
+        avatarPeople={conversation.avatarPeople}
+        avatarMembers={conversation.avatarMembers}
+        avatarBots={agents}
+      />
+    );
+  return <GroupAvatar {...props} />;
 }

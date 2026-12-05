@@ -144,11 +144,16 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
       ? model.conversation
       : undefined;
   const study = !!schoolGroup || lessons.length > 0;
+  const canScheduleReview = !!schoolGroup && model.canManage && !sharedRoom;
   const ticket = model.sendScope.ticket();
   function writeReflection(prompt: string, words?: string, lesson = false) {
     if (!model.sendScope.current(ticket)) return;
     const field = model.composerRef.current;
-    const tutorId = schoolGroup && lesson ? studyTutorId(schoolGroup, model.skills) : undefined;
+    const tutorId = lesson
+      ? studyTutorId(schoolGroup, model.skills)
+      : sharedRoom
+        ? schoolGroup?.teamBrief?.leadAgentId
+        : undefined;
     const tutor = tutorId ? model.members.find((member) => member.id === tutorId) : undefined;
     model.updateComposer(model.composerKey, (previous) =>
       reflectionDraft(previous, prompt, words, tutor, sharedRoom),
@@ -207,10 +212,20 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
               : model.toggleDetails
           }
         />
-        {lessons.length > 0 && (
+        {(lessons.length > 0 || canScheduleReview) && (
           <StudyLessonShelf
             key={model.navigationScope + ':' + selected}
             lessons={lessons}
+            onReview={
+              canScheduleReview
+                ? () => {
+                    if (!model.sendScope.current(ticket) || model.busy || model.modal) return;
+                    model.setRoutineToEdit(null);
+                    model.setRoutineInitialAction('study-review');
+                    model.setModal('routine');
+                  }
+                : undefined
+            }
             reflect={(prompt, words) => writeReflection(prompt, words, true)}
           />
         )}

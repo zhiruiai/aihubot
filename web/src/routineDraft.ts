@@ -1,5 +1,5 @@
 import { uiText } from './i18n';
-import type { BotAgent, Routine } from '../../shared/types';
+import type { BotAgent, Conversation, Routine } from '../../shared/types';
 import { normalizeRoutineSchedule, parseRoutineSchedule } from '../../shared/routine-schedule';
 import { DEFAULT_TIME_ZONE, effectiveTimeZone, normalizeTimeZone } from '../../shared/time-zone';
 import { routineConfigSnapshot } from '../../shared/routine-operations';
@@ -14,6 +14,7 @@ export type RoutineDraft = {
   minutes: string;
   days: number[];
   timeZone: string;
+  studyReview?: boolean;
   publicSearch?: { enabled: boolean; text: string };
 };
 export function draftForRoutine(
@@ -51,6 +52,23 @@ export function draftForRoutine(
     return { ...draft, mode: 'invalid' };
   }
 }
+export function draftForStudyReview(
+  agents: BotAgent[],
+  group: Conversation,
+  timeZone: string,
+): RoutineDraft {
+  const draft = draftForRoutine(agents, undefined, timeZone);
+  const lead = agents.find((agent) => agent.id === group.teamBrief?.leadAgentId);
+  return {
+    ...draft,
+    agentId: lead?.id || draft.agentId,
+    studyReview: true,
+    prompt: uiText('workspace:studyReviewPrompt'),
+    mode: 'weekly',
+    days: [7],
+    time: '19:00',
+  };
+}
 export function scheduleForRoutineDraft(draft: RoutineDraft): string {
   if (draft.mode === 'invalid') throw new Error(uiText('routines:text_57deccb05ce8'));
   if (draft.mode === 'webhook') return 'webhook';
@@ -85,7 +103,9 @@ export function routineSaveBody(draft: RoutineDraft, conversationId: string, edi
     agentId: draft.agentId,
     conversationId: editing?.conversationId || conversationId,
     title: draft.title,
-    prompt: draft.prompt,
+    prompt: draft.studyReview
+      ? `${uiText('workspace:studyReviewTopic')}: ${draft.title.trim()}\n${draft.prompt}`
+      : draft.prompt,
     ...(!editing || schedule !== previous ? { schedule } : {}),
     ...(!editing || timeZone !== previousZone ? { timeZone } : {}),
     ...(!editing ? { enabled: true } : {}),

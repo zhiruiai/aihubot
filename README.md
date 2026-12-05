@@ -28,11 +28,11 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 
 ### Work with teachers in a grade 1–12 tutoring group
 
-Open a new or upgraded personal workspace and expand a primary, middle or high school section in the Bot sidebar. Each of the 12 grade groups has its own subject teachers. Share the student's problem, textbook unit or first attempt so the teacher can tailor a hint. The groups are available before a model is connected and use the workspace's configured model when you ask a question.
+Open **Bot Plaza → Team templates**, choose primary, middle or high school, then pick the student's grade. You can browse all 12 teams before connecting a model. Only the team you choose joins your workspace. When you ask a question, its teachers use your configured work model. Existing groups keep their conversations when you upgrade.
 
-![A grade 12 tutoring group with its six subject teachers and their responsibilities](docs/demo/school-grade-tutors.webp)
+![Choose a grade-specific teaching team in Bot Plaza](docs/demo/school-grade-tutors.webp)
 
-For example, open the grade 7 group and ask its math teacher for a hint: “I expanded 3(x + 2) as 3x + 2. Where should I look?” The student can post a correction in the same chat and ask for a fresh equation to check their reasoning. The grade 1 unit on addition and subtraction with numbers 6–10 and the grade 7 unit on linear equations also include interactive exercises in Chinese, aligned with the corresponding PEP textbook units. [Foundation and specialist skills](docs/bot-models-and-skills.md#choose-skills)
+For example, open the grade 7 group and ask its math teacher for a hint: “I expanded 3(x + 2) as 3x + 2. Where should I look?” The student can post a correction in the same chat and ask for a fresh equation to check their reasoning. The grade 1 unit on addition and subtraction with numbers 6–10 and the grade 7 unit on linear equations also include interactive exercises in Chinese, aligned with the corresponding PEP textbook units. Parents can ask what to observe while the student tries, then schedule the teacher to bring a fresh problem back to the same group. [Tutoring and scheduled review](docs/education.md)
 
 A parent asks for an attempt first, then a hint. The tutor shares an equation with a missed term in the expansion. The coaching Bot prompts the tutor to revisit distribution, and the tutor checks the corrected approach on another problem. [Watch the workflow](docs/demo/hitl-learning-flow.webp)
 

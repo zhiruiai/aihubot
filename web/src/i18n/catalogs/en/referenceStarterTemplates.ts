@@ -1,4 +1,14 @@
 export default {
+  studyParent: 'How can I help my child practise?',
+  studyParentDraft:
+    'Subject and unit:\nWhat my child just said or wrote:\nTime we have today:\nPlease give me one question to ask, one sign of progress I can observe and a place to stop.',
+  studyReview: 'Schedule a review',
+  studyReviewTopic: 'Review topic',
+  studyReviewExample: 'For example: checking how I expand brackets in an equation',
+  studyReviewHelp:
+    'Choose a teacher, a topic and a time. After you save, the teacher will post in this group. Pause or delete the review in the group’s routines.',
+  studyReviewPrompt:
+    'Post one fresh, short exercise in this group on the review topic. Match the grade and subject. Use the learner’s own earlier attempt or correction from this chat if available. Otherwise start with one diagnostic question. Ask the learner to say or write the first step independently and wait for a reply before offering a hint. Give the parent one question they can ask. Leave unanswered checks pending.',
   studyTenLabel: 'Grade 1 · Get to know 10 (Chinese)',
   studyEquationLabel: 'Grade 7 · 5.2 Linear equations (Chinese)',
   studyPractice: 'Math practice',
@@ -17,6 +27,7 @@ export default {
   teamStarterHigh: 'High school',
   teamStarterHelp: 'Review each team’s roles before creating a group. No model needed.',
   teamStarterLead: 'Team lead',
+  teamStarterOpenExisting: 'Open existing chat · {{title}}',
   teamStarterUse: 'Edit first',
   smartTeamIntro: 'Describe the goal and review each role before creating the group chat.',
   smartTeamGoal: 'View team goal',

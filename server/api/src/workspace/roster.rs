@@ -257,45 +257,6 @@ async fn save(
     sqlx::query("INSERT INTO sidebar_rosters(actor_id,data) VALUES(?,?) ON CONFLICT(actor_id) DO UPDATE SET data=excluded.data").bind(format!("user:{user}")).bind(next.to_string()).execute(conn).await?;
     Ok(next)
 }
-/// Append newly created rooms in the owner's roster without moving existing entries.
-pub(super) async fn place_new_rooms(
-    conn: &mut SqliteConnection,
-    user: &str,
-    groups: &[(&str, Vec<Value>)],
-) -> Result<()> {
-    let mut current = read(conn, user).await?;
-    let mut sections = std::mem::take(current["sections"].as_array_mut().unwrap());
-    let mut entries = std::mem::take(current["entries"].as_array_mut().unwrap());
-    let mut changed = false;
-    for (title, ids) in groups {
-        if ids.is_empty() || entries.len() >= MAX_ENTRIES {
-            continue;
-        }
-        let section = if let Some(existing) = sections.iter().find(|s| {
-            s["name"]
-                .as_str()
-                .is_some_and(|name| name.to_lowercase() == title.to_lowercase())
-        }) {
-            existing["id"].clone()
-        } else {
-            if sections.len() >= MAX_SECTIONS {
-                continue;
-            }
-            let id = json!(uuid::Uuid::new_v4().to_string());
-            sections.push(json!({"id":id,"name":title,"collapsed":true}));
-            id
-        };
-        for id in ids.iter().take(MAX_ENTRIES - entries.len()) {
-            entries.push(json!({"target":{"kind":"conversation","id":id},"pinned":false,"hidden":false,"sectionId":section}));
-            changed = true;
-        }
-    }
-    if changed {
-        save(conn, user, sections, entries).await?;
-    }
-    Ok(())
-}
-
 pub async fn get(
     Extract(state): Extract<State>,
     Path(wid): Path<String>,

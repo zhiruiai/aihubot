@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, CalendarClock, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Dialog } from '../components/UI';
@@ -88,17 +88,24 @@ function StudyLessonDialog({
 export function StudyLessonShelf({
   lessons,
   reflect,
+  onReview,
 }: {
   lessons: readonly StudyLesson[];
+  onReview?: () => void;
   reflect: (prompt: string, words?: string) => void;
 }) {
   const [active, setActive] = useState<StudyLesson>();
   return (
-    <section className="study-lesson-shelf" aria-label={uiText('workspace:studyPractice')}>
-      <span>
-        <BookOpen size={16} aria-hidden="true" />
-        {uiText('workspace:studyPractice')}
-      </span>
+    <section
+      className="study-lesson-shelf"
+      aria-label={uiText(lessons.length ? 'workspace:studyPractice' : 'workspace:studyReview')}
+    >
+      {lessons.length > 0 && (
+        <span>
+          <BookOpen size={16} aria-hidden="true" />
+          {uiText('workspace:studyPractice')}
+        </span>
+      )}
       {lessons.map((lesson) => (
         <button
           key={lesson.file}
@@ -110,6 +117,12 @@ export function StudyLessonShelf({
           <ChevronRight size={14} aria-hidden="true" />
         </button>
       ))}
+      {onReview && (
+        <button type="button" aria-haspopup="dialog" onClick={onReview}>
+          <CalendarClock size={15} aria-hidden="true" />
+          {uiText('workspace:studyReview')}
+        </button>
+      )}
       {active && (
         <StudyLessonDialog
           key={active.file}

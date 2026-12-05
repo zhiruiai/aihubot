@@ -4,6 +4,7 @@ import '../../core/api.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
+import '../../widgets/team_cover.dart';
 
 class RosterConversation extends StatelessWidget {
   const RosterConversation({
@@ -36,11 +37,16 @@ class RosterConversation extends StatelessWidget {
         )
         .lastOrNull;
     final unread = conversation['unread'];
+    final coverId = TeamCover.forConversation(conversation);
+    final groupAvatar = BotGroupAvatar(bots: members, scope: scope);
+    final groupCover = coverId != null
+        ? TeamCover(id: coverId, size: 44, fallback: groupAvatar)
+        : groupAvatar;
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: conversation['isGroup'] == true
-            ? BotGroupAvatar(bots: members, scope: scope)
+            ? groupCover
             : BotAvatar(
                 bot: members.firstOrNull ?? {},
                 family: scope.session.avatarTheme,

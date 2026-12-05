@@ -112,6 +112,13 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   const conversation = {
     id: 'chat-0',
     title: 'Local review room',
+    teamBrief: {
+      starterTemplateId: 'school-grade-07',
+      goal: 'Study together',
+      leadAgentId: first.id,
+      summary: '',
+      assignments: [],
+    },
     isGroup: true,
     hasOtherPeople: true,
     agentIds: [first.id, second.id],
@@ -211,4 +218,50 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   await secondAvatar.waitFor();
   assert.equal(await secondAvatar.getAttribute('data-avatar-material'), 'matte');
   assert.equal(await secondAvatar.getAttribute('data-avatar-eye-color'), '#110055');
+});
+
+test('an adopted classroom keeps its illustrated cover across the list, header, welcome and details', async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const conversation = {
+    id: 'chat-0',
+    title: 'Renamed family classroom',
+    isGroup: true,
+    hasOtherPeople: false,
+    avatarMembers: [{ id: 'owner', name: 'Test Owner' }],
+    agentIds: ['reviewer'],
+    teamBrief: {
+      starterTemplateId: 'school-grade-08',
+      goal: 'Study together',
+      summary: 'One step at a time',
+      leadAgentId: 'reviewer',
+      assignments: [],
+    },
+    updatedAt: '2026-11-25T10:00:00Z',
+    unread: 0,
+    pinned: false,
+  };
+  const home = await workspaceViewportFixture(page, undefined, {
+    conversations: [conversation],
+    messages: [],
+  });
+  await page.goto(home);
+  for (const area of [
+    '.roster-conversation',
+    '.chat-header',
+    '.empty-conversation',
+    '.detail-identity',
+  ]) {
+    const cover = page.locator(`${area} img[data-team-cover="school-grade-08"]`);
+    await cover.waitFor();
+    assert.ok(
+      await cover.evaluate(async (img) => {
+        if (!(img instanceof HTMLImageElement)) return false;
+        await img.decode();
+        return img.naturalWidth > 0 && img.getBoundingClientRect().width >= 24;
+      }),
+      area,
+    );
+  }
 });

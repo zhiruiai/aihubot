@@ -39,12 +39,16 @@ export function RoutineDialogView(model: RoutineDialogModel) {
   } = model;
   return (
     <Dialog
-      title={uiText('routines:text_8983a65a2967')}
-      subtitle={uiText('routines:text_10a1eea0e20c')}
+      title={uiText(
+        model.draft.studyReview ? 'workspace:studyReview' : 'routines:text_8983a65a2967',
+      )}
+      subtitle={uiText(
+        model.draft.studyReview ? 'workspace:studyReviewHelp' : 'routines:text_10a1eea0e20c',
+      )}
       className="routine-library-dialog"
       onClose={() => navigate(onClose)}
     >
-      <RoutineListView {...model} />
+      {!model.draft.studyReview && <RoutineListView {...model} />}
       {model.transferring && (
         <RoutineTransferDialog
           routine={model.transferring}

@@ -1,10 +1,15 @@
 import { uiText } from '../../i18n';
 import type { BotTeamPlan } from '../../../../shared/bot-team-plans';
-import type { BotAgent } from '../../../../shared/types';
+import type { BotAgent, Conversation } from '../../../../shared/types';
 import { type ConfirmedTeamConversation } from '../../botTeamDraft';
 import '../SmartTeamPanel.css';
 import type { useSmartTeam } from './useSmartTeam';
+export type ExistingTeams = {
+  conversations: Conversation[];
+  open: (chat: Conversation) => void;
+};
 export type SmartTeamProps = {
+  existingTeams?: ExistingTeams;
   avatarBodyColor?: string;
   agents: BotAgent[];
   workspaceId?: string;

@@ -359,6 +359,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 : context.tr('chatThread'),
             scope: scope,
             bot: lead,
+            conversation: conversation,
             working: active != null && chatThreadRoot(active) == thread,
             messages: messages,
             threadRootId: thread,

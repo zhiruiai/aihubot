@@ -16,7 +16,10 @@ export type Props = {
   onSystemBotOpen?: (value: ConfirmedBotInstall) => void;
   onChanged: () => void;
   onOpenPublic: (path: string) => void;
-  teamTemplates?: Pick<SmartTeamProps, 'agents' | 'modelConfigured' | 'modelLabel' | 'onCreated'>;
+  teamTemplates?: Pick<
+    SmartTeamProps,
+    'agents' | 'modelConfigured' | 'modelLabel' | 'onCreated' | 'existingTeams'
+  >;
 };
 export type Common = Props & {
   scope: TemplateScope;

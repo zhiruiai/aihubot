@@ -305,6 +305,18 @@ button {
   position: relative;
   flex-shrink: 0;
 }
+.team-cover {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 22%;
+}
+.group-cover .group-cover-speaker {
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
 .group-avatar .avatar {
   position: absolute;
   filter: drop-shadow(0 0 1px #fff);
@@ -319,6 +331,20 @@ button {
 }
 .group-avatar-2 {
   left: 14%;
+  bottom: 0;
+}
+.group-avatar[data-count='2'] .group-avatar-1 {
+  top: auto;
+  bottom: 0;
+}
+.group-avatar[data-count='4'] .group-avatar-1 {
+  top: 0;
+}
+.group-avatar[data-count='4'] .group-avatar-2 {
+  left: 0;
+}
+.group-avatar-3 {
+  right: 0;
   bottom: 0;
 }
 .conversation-copy {

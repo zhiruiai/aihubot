@@ -1,5 +1,6 @@
 import { uiText, localizedData } from './i18n';
 import { AVATAR_MATERIALS, type BotAgent, type EditableBotProfile } from '../../shared/types';
+import { isAvatarTheme } from './avatarThemeCatalog';
 import { validAvatarImageId } from './avatarImages';
 import { AVATAR_COLORS } from '../../shared/avatar-palette';
 export type BotProfileDraft = EditableBotProfile;
@@ -22,6 +23,7 @@ export function botProfileDraft(agent?: BotAgent): BotProfileDraft {
     color: agent?.color || botColors[0],
     avatar: agent?.avatar || 'orb',
     avatarImageId: agent?.avatarImageId ?? null,
+    ...(agent?.avatarTheme !== undefined ? { avatarTheme: agent.avatarTheme } : {}),
     ...(agent?.avatarMaterial != null ? { avatarMaterial: agent.avatarMaterial } : {}),
     ...(agent?.avatarBodyColor != null ? { avatarBodyColor: agent.avatarBodyColor } : {}),
     ...(agent?.avatarEyeColor != null ? { avatarEyeColor: agent.avatarEyeColor } : {}),
@@ -45,6 +47,7 @@ export function botProfileProblem(draft: BotProfileDraft) {
   if (
     !/^#[\da-f]{6}$/i.test(draft.color) ||
     !botShapes.includes(draft.avatar) ||
+    (draft.avatarTheme != null && !isAvatarTheme(draft.avatarTheme)) ||
     (draft.avatarMaterial != null && !AVATAR_MATERIALS.includes(draft.avatarMaterial)) ||
     (draft.avatarBodyColor != null && !/^#[\da-f]{6}$/i.test(draft.avatarBodyColor)) ||
     (draft.avatarEyeColor != null && !/^#[\da-f]{6}$/i.test(draft.avatarEyeColor))

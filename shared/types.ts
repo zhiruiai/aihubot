@@ -22,6 +22,17 @@ export const AVATAR_MATERIALS = [
 ] as const;
 export type AvatarMaterial = (typeof AVATAR_MATERIALS)[number];
 
+export type AvatarThemeId =
+  | 'classic'
+  | 'colorful'
+  | 'companions'
+  | 'pandas'
+  | 'dinosaurs'
+  | 'chicks'
+  | 'elephants'
+  | `open-avatar-${string}`
+  | `grokbot-${string}`;
+
 export interface BotAgent {
   id: string;
   systemBot?: SystemBotId;
@@ -33,6 +44,7 @@ export interface BotAgent {
   color: string;
   avatar: 'orb' | 'drop' | 'leaf' | 'spark' | 'gem' | 'arch';
   /** Generated artwork inherits the theme when an override is null or absent. */
+  avatarTheme?: AvatarThemeId | null;
   avatarMaterial?: AvatarMaterial | null;
   avatarBodyColor?: string | null;
   avatarEyeColor?: string | null;
@@ -63,6 +75,7 @@ export type EditableBotProfile = Pick<
   | 'avatar'
   | 'color'
   | 'avatarImageId'
+  | 'avatarTheme'
   | 'avatarMaterial'
   | 'avatarBodyColor'
   | 'avatarEyeColor'
@@ -73,6 +86,7 @@ export type ConversationBotCover = Pick<
   BotAgent,
   | 'color'
   | 'avatar'
+  | 'avatarTheme'
   | 'avatarMaterial'
   | 'avatarBodyColor'
   | 'avatarEyeColor'

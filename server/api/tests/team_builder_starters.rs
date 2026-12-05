@@ -153,6 +153,66 @@ async fn starter_is_an_editable_idempotent_plan_without_model_or_implicit_work()
     assert_eq!(group["title"], "Edited Launch");
     assert_eq!(group["agentIds"][0], committed["result"]["leadAgentId"]);
     assert_eq!(group["teamBrief"]["starterTemplateId"], "launch");
+    let mut themes = std::collections::HashSet::new();
+    for (profile, id) in committed["draft"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(committed["result"]["createdAgentIds"].as_array().unwrap())
+    {
+        let bot = after["agents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|bot| &bot["id"] == id)
+            .unwrap();
+        assert!(themes.insert(bot["avatarTheme"].as_str().unwrap()));
+        for field in [
+            "avatar",
+            "avatarTheme",
+            "color",
+            "avatarMaterial",
+            "avatarEyeColor",
+        ] {
+            assert_eq!(bot[field], profile[field], "{field}");
+        }
+    }
+    let endpoint = f.path("/conversations");
+    let snapshot_faces = |data: &serde_json::Value| {
+        data["conversations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["id"] == group["id"])
+            .unwrap()["avatarBots"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    let (_, old) = f
+        .request("GET", &endpoint, None, false, Some(&f.owner))
+        .await;
+    let before_faces = snapshot_faces(&old);
+    let lead = group["agentIds"][0].as_str().unwrap();
+    let (status, _) = f
+        .request(
+            "PATCH",
+            &f.path(&format!("/agents/{lead}")),
+            Some(json!({"avatarTheme":"dinosaurs","color":"#6354cb"})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(status, 200);
+    let (status, latest) = f
+        .request("GET", &endpoint, None, false, Some(&f.owner))
+        .await;
+    assert_eq!(status, 200);
+    let faces = snapshot_faces(&latest);
+    assert_ne!(before_faces[0]["avatarTheme"], faces[0]["avatarTheme"]);
+    assert_eq!(faces[0]["avatarTheme"], "dinosaurs");
+    assert_eq!(faces[0]["color"], "#6354cb");
+    assert_eq!(before_faces[1..], faces[1..]);
     verify_template_origin(&f, group).await;
     assert_eq!(after["messages"], before["messages"]);
     assert_eq!(after["routines"], before["routines"]);
@@ -232,4 +292,148 @@ async fn verify_template_origin(f: &Fixture, group: &serde_json::Value) {
             .unwrap(),
         Some(untracked)
     );
+}
+
+#[tokio::test]
+async fn legacy_stock_member_faces_upgrade_once_without_touching_custom_or_handmade_bots() {
+    use openbot_backend::workspace::{Table, WorkspaceStore};
+    use serde_json::Value;
+    let f = Fixture::new().await;
+    let store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let mut tx = store.begin().await.unwrap();
+    let id = || uuid::Uuid::new_v4().to_string();
+    let plain = json!({"id":id(),"ownerUserId":f.owner,"name":"Math teacher","role":"Math","instructions":"Teach math","avatar":"orb","color":"#2868a2","status":"idle","configRevision":id()});
+    let mut stock = plain.clone();
+    stock["id"] = json!(id());
+    stock["name"] = json!("Renamed by the family");
+    stock["schoolTutor"] = json!({"grade":7,"subjectKey":"math"});
+    let mut agent_ids = vec![];
+    for bot in [plain.clone(), stock.clone()] {
+        WorkspaceStore::put_in(&mut tx, Table::Agents, &bot)
+            .await
+            .unwrap();
+        for (field, value) in [
+            ("avatar", json!("drop")),
+            ("color", json!("#111111")),
+            ("avatarMaterial", json!("metal")),
+            ("avatarImageId", json!(id())),
+            ("avatarTheme", json!("pandas")),
+            ("avatarBodyColor", json!("#654321")),
+            ("avatarEyeColor", json!("#123456")),
+            ("avatarEyeColor", Value::Null),
+        ] {
+            let mut custom = bot.clone();
+            custom["id"] = json!(id());
+            custom[field] = value;
+            WorkspaceStore::put_in(&mut tx, Table::Agents, &custom)
+                .await
+                .unwrap();
+            agent_ids.push(custom);
+        }
+    }
+    let mut template_bot = plain.clone();
+    let first_id = id();
+    template_bot["id"] = json!(first_id);
+    template_bot["avatar"] = json!("arch");
+    template_bot["color"] = json!("#3294f9");
+    WorkspaceStore::put_in(&mut tx, Table::Agents, &template_bot)
+        .await
+        .unwrap();
+    let mut manual_template_member = template_bot.clone();
+    manual_template_member["id"] = json!(id());
+    WorkspaceStore::put_in(&mut tx, Table::Agents, &manual_template_member)
+        .await
+        .unwrap();
+    let original = json!({"key":"brief","kind":"create","name":"Launch Coordinator","avatar":"arch","color":"#3294f9"});
+    let creator =
+        json!({"key":"copy","kind":"create","name":"Copywriter","avatar":"arch","color":"#3294f9"});
+    let mut edited = creator.clone();
+    edited["name"] = json!("User's own replacement");
+    let saved = json!({"catalog":{},"createdBy": f.owner,"template":{"language":"en","id":"launch"},
+        "starterMembers":[original,creator],"plan":{"status":"committed","draft":{"members":[original,{"kind":"reuse","agentId":plain["id"]},edited]},
+        "result":{"createdAgentIds":[first_id,manual_template_member["id"]]}}});
+    sqlx::query("INSERT INTO bot_team_plans(id,request_id,data) VALUES(?,?,?)")
+        .bind(id())
+        .bind(id())
+        .bind(saved.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    WorkspaceStore::delete_in(&mut tx, Table::Settings, "starter-member-appearance-v1")
+        .await
+        .unwrap();
+    openbot_backend::team_builder::initialize(&mut tx)
+        .await
+        .unwrap();
+    let read = |bot: &Value| bot["id"].as_str().unwrap().to_owned();
+    let changed = WorkspaceStore::get_in(&mut tx, Table::Agents, &read(&stock))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(changed["avatarTheme"].is_string());
+    assert_ne!(changed["configRevision"], stock["configRevision"]);
+    assert_eq!(changed["name"], stock["name"]);
+    let published = WorkspaceStore::get_in(&mut tx, Table::Agents, &first_id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(published["avatarTheme"].is_string());
+    for bot in agent_ids.iter().chain([&plain, &manual_template_member]) {
+        assert_eq!(
+            WorkspaceStore::get_in(&mut tx, Table::Agents, &read(bot))
+                .await
+                .unwrap(),
+            Some(bot.clone())
+        );
+    }
+    openbot_backend::team_builder::initialize(&mut tx)
+        .await
+        .unwrap();
+    assert_eq!(
+        WorkspaceStore::get_in(&mut tx, Table::Agents, &read(&stock))
+            .await
+            .unwrap(),
+        Some(changed.clone())
+    );
+    tx.commit().await.unwrap();
+    let route = f.path(&format!("/agents/{}", read(&stock)));
+    let (stale, _) = f
+        .request(
+            "PATCH",
+            &route,
+            Some(json!({"avatarTheme":"pandas","expectedRevision":stock["configRevision"]})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(stale, 409);
+    let (invalid, _) = f.request("PATCH", &route, Some(json!({"avatarTheme":"unknown-unreviewed-theme","expectedRevision":changed["configRevision"]})), false, Some(&f.owner)).await;
+    assert_eq!(invalid, 400);
+    let (ok, updated) = f
+        .request(
+            "PATCH",
+            &route,
+            Some(json!({"avatarTheme":null,"expectedRevision":changed["configRevision"]})),
+            false,
+            Some(&f.owner),
+        )
+        .await;
+    assert_eq!(ok, 200, "{updated}");
+    let mut tx = store.begin().await.unwrap();
+    openbot_backend::team_builder::initialize(&mut tx)
+        .await
+        .unwrap();
+    let reset = WorkspaceStore::get_in(&mut tx, Table::Agents, &read(&stock))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(reset["avatarTheme"].is_null());
+    assert_eq!(reset["configRevision"], updated["configRevision"]);
+    tx.commit().await.unwrap();
+    f.close().await;
 }

@@ -12,6 +12,7 @@ export default {
   firstModelKeyHelp: '有 API Key 时请填入。免密钥服务只需填写服务地址。',
   firstModelProfile: '已保存的配置',
   firstModelVerify: '保存后，发一条消息即可验证连接。',
+  botAvatarInheritTheme: '跟随默认形象',
   avatarMotionStyle: '工作动效',
   avatarOpenMotion: 'Open Bot Avatar · 光带',
   avatarMausMotion: 'OpenMausBot · 彩色彗尾',

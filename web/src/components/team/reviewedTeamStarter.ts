@@ -40,8 +40,16 @@ export function matchesReviewedTeamStarter(
     actual.leadKey === reviewed.leadKey &&
     Array.isArray(actual.members) &&
     actual.members.length === reviewed.members.length &&
-    reviewed.members.every((member, index) =>
-      matchesTeamStarterMember(member, actual.members[index], true),
-    )
+    reviewed.members.every((member, index) => {
+      const saved = actual.members[index];
+      return (
+        member.kind === 'create' &&
+        saved?.kind === 'create' &&
+        matchesTeamStarterMember(member, saved, true) &&
+        (['avatarTheme', 'avatarMaterial', 'avatarBodyColor', 'avatarEyeColor'] as const).every(
+          (field) => (member[field] ?? null) === (saved[field] ?? null),
+        )
+      );
+    })
   );
 }

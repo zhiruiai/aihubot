@@ -54,6 +54,7 @@ export interface BotTemplateSummary extends Pick<
   | 'description'
   | 'avatar'
   | 'color'
+  | 'avatarTheme'
   | 'avatarMaterial'
   | 'avatarBodyColor'
   | 'avatarEyeColor'

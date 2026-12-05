@@ -39,6 +39,7 @@ pub fn profile(agent: &Value) -> Value {
         "instructions",
         "avatar",
         "color",
+        "avatarTheme",
         "avatarMaterial",
         "avatarBodyColor",
         "avatarEyeColor",

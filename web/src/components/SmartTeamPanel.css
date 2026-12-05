@@ -350,10 +350,12 @@
   list-style: none;
 }
 .team-starter-roles li {
-  padding-inline-start: 10px;
-  border-inline-start: 2px solid var(--accent-border);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
 }
-.team-starter-roles span {
+.team-starter-member-copy > span {
   margin-inline-start: 7px;
   color: var(--text-secondary);
   font-size: 12px;
@@ -374,10 +376,6 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 6px;
     padding-inline: 7px;
-  }
-  .team-starter-option .team-cover {
-    width: 27px;
-    height: 27px;
   }
   .team-starter-option-arrow {
     display: none;

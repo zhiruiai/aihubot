@@ -10,6 +10,7 @@ export interface BotBlueprint {
     | 'instructions'
     | 'color'
     | 'avatar'
+    | 'avatarTheme'
     | 'avatarMaterial'
     | 'avatarBodyColor'
     | 'avatarEyeColor'

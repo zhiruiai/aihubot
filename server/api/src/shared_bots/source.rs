@@ -124,6 +124,7 @@ impl SourceDatabase {
             "description",
             "instructions",
             "avatar",
+            "avatarTheme",
             "avatarMaterial",
             "avatarBodyColor",
             "avatarEyeColor",

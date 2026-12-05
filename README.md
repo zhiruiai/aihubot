@@ -30,6 +30,8 @@ Product and delivery set a two-hour target for assigning new tickets. A Bot comp
 
 Open **Bot Plaza → Team templates**, choose primary, middle or high school, then pick the student's grade. You can browse all 12 teams before connecting a model. Only the team you choose joins your workspace. When you ask a question, its teachers use your configured work model. Existing groups keep their conversations when you upgrade.
 
+Each team preview combines the avatars its teachers use on the platform. Change one teacher’s avatar and only that tile changes. The mosaic also updates when members join or leave. [See the grade 7 group](docs/demo/school-group-members.webp) · [Compare its picture with the six teachers](docs/demo/school-group-avatar-detail.webp)
+
 ![Choose a grade-specific teaching team in Bot Plaza](docs/demo/school-grade-tutors.webp)
 
 For example, open the grade 7 group and ask its math teacher for a hint: “I expanded 3(x + 2) as 3x + 2. Where should I look?” The student can post a correction in the same chat and ask for a fresh equation to check their reasoning. The grade 1 unit on addition and subtraction with numbers 6–10 and the grade 7 unit on linear equations also include interactive exercises in Chinese, aligned with the corresponding PEP textbook units. Parents can ask what to observe while the student tries, then schedule the teacher to bring a fresh problem back to the same group. [See the student and parent conversation](docs/demo/school-family-coaching.webp) · [Tutoring and scheduled review](docs/education.md)

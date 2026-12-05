@@ -200,7 +200,11 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
       await tiles
         .first()
         .locator('img')
-        .evaluate((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
+        .evaluate(async (img) => {
+          if (!(img instanceof HTMLImageElement)) return false;
+          await img.decode();
+          return img.naturalWidth > 0;
+        }),
     );
     const generated = tiles.nth(1).locator('[data-avatar-theme="pandas"]');
     assert.equal(await generated.getAttribute('data-avatar-shape'), 'orb');
@@ -220,7 +224,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   assert.equal(await secondAvatar.getAttribute('data-avatar-eye-color'), '#110055');
 });
 
-test('an adopted classroom keeps its illustrated cover across the list, header, welcome and details', async (t) => {
+test('an adopted classroom shows its actual Bot roster across the list, header, welcome and details', async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -253,15 +257,10 @@ test('an adopted classroom keeps its illustrated cover across the list, header, 
     '.empty-conversation',
     '.detail-identity',
   ]) {
-    const cover = page.locator(`${area} img[data-team-cover="school-grade-08"]`);
+    const cover = page.locator(`${area} .bot-member-mosaic`);
     await cover.waitFor();
-    assert.ok(
-      await cover.evaluate(async (img) => {
-        if (!(img instanceof HTMLImageElement)) return false;
-        await img.decode();
-        return img.naturalWidth > 0 && img.getBoundingClientRect().width >= 24;
-      }),
-      area,
-    );
+    assert.equal(await cover.getAttribute('data-count'), '1', area);
+    assert.equal(await cover.locator('.bot-mosaic-tile .avatar > svg').count(), 1, area);
+    assert.equal(await cover.locator('.group-person-initial').count(), 0, area);
   }
 });

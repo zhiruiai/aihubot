@@ -85,9 +85,9 @@ test(
     );
     assert.equal(await page.locator('#group .avatar[data-avatar-sustained]').count(), 1);
     assert.equal(
-      await page.locator('#group .group-avatar-2').getAttribute('data-avatar-motion'),
+      await page.locator('#group .group-avatar-3').getAttribute('data-avatar-motion'),
       'working',
-      'fourth actual worker is visible and moves, not first member',
+      'fourth member animates in its own tile',
     );
     assert.equal(
       await page.locator('#group .group-avatar-0').getAttribute('data-avatar-motion'),

@@ -2,8 +2,12 @@ use crate::error::{ApiError, Result};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-pub(crate) const AVATAR_DETAILS: [&str; 3] =
-    ["avatarMaterial", "avatarEyeColor", "avatarBodyColor"];
+pub(crate) const AVATAR_DETAILS: [&str; 4] = [
+    "avatarMaterial",
+    "avatarEyeColor",
+    "avatarBodyColor",
+    "avatarTheme",
+];
 
 pub(crate) fn valid_avatar_color(value: &str) -> bool {
     value.len() == 7 && value.starts_with('#') && value[1..].bytes().all(|c| c.is_ascii_hexdigit())
@@ -53,7 +57,8 @@ pub(super) fn refresh_room_appearance(source: &Value, target: &mut Value) {
 pub(super) const COVER_BOTS: &str = "(SELECT json_group_array(json(face)) FROM (
     SELECT json_patch(
         json_object('avatar', json_extract(a.data,'$.avatar'), 'color', json_extract(a.data,'$.color')),
-        json_object('avatarMaterial', json_extract(a.data,'$.avatarMaterial'),
+        json_object('avatarTheme', json_extract(a.data,'$.avatarTheme'),
+                    'avatarMaterial', json_extract(a.data,'$.avatarMaterial'),
                     'avatarBodyColor', json_extract(a.data,'$.avatarBodyColor'),
                     'avatarEyeColor', json_extract(a.data,'$.avatarEyeColor'),
                     '_bot', a.id, '_image', image.id, '_shared',json_type(a.data,'$.sharedBot'),
@@ -169,6 +174,7 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             "instructions",
             "color",
             "avatar",
+            "avatarTheme",
             "avatarMaterial",
             "avatarBodyColor",
             "avatarEyeColor",
@@ -213,6 +219,12 @@ pub fn validate(body: &Value, partial: bool) -> Result<Value> {
             .filter(|value| valid_avatar_color(value))
             .ok_or_else(|| ApiError::bad("头像颜色无效。"))?;
         result[key] = json!(color.to_ascii_lowercase());
+    }
+    if let Some(theme) = body.get("avatarTheme") {
+        if !theme.is_null() && !theme.as_str().is_some_and(super::avatar_catalog::has_theme) {
+            return Err(ApiError::bad("头像主题无效。").with_code("AVATAR_THEME_INVALID"));
+        }
+        result["avatarTheme"] = theme.clone();
     }
     if let Some(material) = body.get("avatarMaterial") {
         if !material.is_null() && !material.as_str().is_some_and(valid_avatar_material) {

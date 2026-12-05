@@ -72,6 +72,7 @@ pub async fn translate(response: Response) -> Response {
 }
 fn message_en(message: &str, code: &str) -> &'static str {
     match message {
+        "头像主题无效。" => "Choose an available Bot avatar theme.",
         "头像图片无效。" => "Choose a valid, square profile image.",
         "头像图片过大。" => "The profile image is too large.",
         "头像处理暂不可用。" => "The profile image could not be processed. Try again.",

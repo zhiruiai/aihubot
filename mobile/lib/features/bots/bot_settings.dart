@@ -46,6 +46,7 @@ class _BotSettingsState extends State<BotSettings> {
       ])
         key: bot[key],
       for (final key in [
+        'avatarTheme',
         'avatarImageId',
         'avatarMaterial',
         'avatarEyeColor',

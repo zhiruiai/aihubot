@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, Layers3 } from 'lucide-react';
-import { TeamCover } from '../TeamCover';
+import { Avatar, GroupAvatar } from '../Avatar';
 import type { BotTeamDraft, CreateBotTeamPlan } from '../../../../shared/bot-team-plans';
 import catalog from '../../../../shared/team-starter-templates.json';
 import { currentLanguage, uiText } from '../../i18n';
@@ -82,7 +82,12 @@ export function TeamStarterPicker({
             disabled={disabled}
             onClick={() => setId(id === team.id ? '' : team.id)}
           >
-            <TeamCover id={team.id} size={32} />
+            <GroupAvatar
+              agents={team.draft.members.flatMap((member) =>
+                member.kind === 'create' ? [{ ...member, id: member.key }] : [],
+              )}
+              size={38}
+            />
             <strong>{team.draft.title}</strong>
             <ChevronRight className="team-starter-option-arrow" size={15} aria-hidden="true" />
           </button>
@@ -144,19 +149,22 @@ export function TeamStarterPicker({
               );
               return (
                 <li key={member.key}>
-                  <strong>{member.name}</strong>
-                  {selected.draft.leadKey === member.key && (
-                    <span>{uiText('workspace:teamStarterLead')}</span>
-                  )}
-                  <span>{member.role}</span>
-                  <p>{member.assignment}</p>
-                  {skills.length > 0 && (
-                    <p>
-                      {uiText('workspace:roleSkillNames', {
-                        names: skills.map((pack) => pack.name).join(' · '),
-                      })}
-                    </p>
-                  )}
+                  <Avatar agent={member} size={36} />
+                  <div className="team-starter-member-copy">
+                    <strong>{member.name}</strong>
+                    {selected.draft.leadKey === member.key && (
+                      <span>{uiText('workspace:teamStarterLead')}</span>
+                    )}
+                    <span>{member.role}</span>
+                    <p>{member.assignment}</p>
+                    {skills.length > 0 && (
+                      <p>
+                        {uiText('workspace:roleSkillNames', {
+                          names: skills.map((pack) => pack.name).join(' · '),
+                        })}
+                      </p>
+                    )}
+                  </div>
                 </li>
               );
             })}

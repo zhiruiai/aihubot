@@ -400,6 +400,7 @@ async fn open(
             "instructions",
             "avatar",
             "color",
+            "avatarTheme",
             "avatarMaterial",
             "avatarBodyColor",
             "avatarEyeColor",

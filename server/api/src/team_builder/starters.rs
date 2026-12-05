@@ -21,6 +21,17 @@ static CATALOG: LazyLock<Value> = LazyLock::new(|| {
     .expect("The checked-in team catalog is valid")
 });
 
+pub(super) fn catalog_member(language: &str, template: &str, key: &str) -> Option<&'static Value> {
+    CATALOG
+        .get(language)?
+        .as_array()?
+        .iter()
+        .find(|entry| entry["id"] == template)?["draft"]["members"]
+        .as_array()?
+        .iter()
+        .find(|member| member["key"] == key && member["kind"] == "create")
+}
+
 pub async fn list(
     Extract(state): Extract<State>,
     Path(wid): Path<String>,

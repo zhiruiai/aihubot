@@ -53,7 +53,7 @@ pub async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
             }
         }
     }
-    Ok(())
+    super::starter_appearance::migrate(conn).await
 }
 pub fn decode(data: String) -> Result<Value> {
     let v: Value =

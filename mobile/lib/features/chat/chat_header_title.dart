@@ -5,7 +5,6 @@ import '../../core/bot_access.dart';
 import '../../core/chat_draft.dart';
 import '../../core/workspace_controller.dart';
 import '../../widgets/bot_avatar.dart';
-import '../../widgets/team_cover.dart';
 import 'action_data.dart';
 import 'chat_avatar_motion.dart';
 import 'chat_question_data.dart';
@@ -59,12 +58,25 @@ class ChatHeaderTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis);
-    final cover = TeamCover.forConversation(conversation);
-    if (cover != null && !working) {
+    final chat = conversation;
+    if (chat != null && chat['isGroup'] == true) {
+      final people = groupMemberPeople(chat);
+      final other = people.where((p) => p['id'] != scope.userId).firstOrNull;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TeamCover(id: cover, size: 26),
+          if (chat['isHumanDirect'] == true && other != null)
+            GroupPersonAvatar(profile: other, scope: scope, size: 30)
+          else
+            BotGroupAvatar(
+              people: people,
+              conversationId: chat['id'] as String?,
+              bots: groupMemberBots(scope, chat),
+              scope: scope,
+              size: 30,
+              activeBotId: bot?['id'] as String?,
+              motion: working ? (_activity ?? BotAvatarMotion.thinking) : null,
+            ),
           const SizedBox(width: 8),
           Flexible(child: label),
         ],

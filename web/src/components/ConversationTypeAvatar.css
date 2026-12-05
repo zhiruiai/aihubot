@@ -119,3 +119,38 @@
   border-radius: 0;
   object-fit: cover;
 }
+
+.bot-member-mosaic {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  padding: 1px;
+  border-radius: 21%;
+  background: light-dark(#edf0f2, #293641);
+  overflow: hidden;
+}
+.bot-mosaic-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.bot-mosaic-tile {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.bot-mosaic-tile .avatar,
+.bot-mosaic-tile .avatar > :is(img, svg) {
+  max-width: 100%;
+  max-height: 100%;
+}
+.bot-mosaic-tile .avatar-image {
+  border-radius: 14%;
+  object-fit: cover;
+}

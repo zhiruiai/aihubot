@@ -98,6 +98,7 @@ export interface BotTeamCatalogMember {
     | 'avatar'
     | 'color'
     | 'avatarImageId'
+    | 'avatarTheme'
     | 'avatarMaterial'
     | 'avatarBodyColor'
     | 'avatarEyeColor'

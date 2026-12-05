@@ -191,7 +191,7 @@ export function ChatHeader({
                   agents={members}
                   activeAgentId={activity.agentId}
                   size={36}
-                  motion={avatarMotion}
+                  motion={avatarMotion ?? 'idle'}
                   sustain={online && working}
                 />
               )}

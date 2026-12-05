@@ -176,6 +176,13 @@ test('reviewed team templates open the group directly and recover an uncertain c
         }
         await page.getByRole('button', { name: starter.draft.title }).click();
         await page.getByText('Team lead', { exact: true }).waitFor();
+        const portraits = page.locator('.team-starter-roles li > .avatar svg[data-avatar-theme]');
+        assert.deepEqual(
+          await portraits.evaluateAll((faces) =>
+            faces.map((face) => face.getAttribute('data-avatar-theme')),
+          ),
+          starter.draft.members.map((member) => member.avatarTheme),
+        );
         await page.getByText(leadSkillText, { exact: true }).waitFor();
         const foundation = page.locator('.team-starter-preview .starter-capabilities details');
         const summary = foundation.locator('summary');

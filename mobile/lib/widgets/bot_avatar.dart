@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/api.dart';
 import '../core/avatar_assets.dart';
+import '../core/request_ids.dart';
 import '../core/avatar_palette.dart';
 import '../core/avatar_finish.dart';
 import '../core/avatar_preferences.dart';
@@ -46,6 +47,7 @@ class BotAvatar extends StatelessWidget {
     this.size = 44,
     this.scope,
     this.onUnavailable,
+    this.conversationId,
     this.previewTheme,
     this.useDeviceTheme = true,
     this.motion,
@@ -57,6 +59,7 @@ class BotAvatar extends StatelessWidget {
   final double size;
   final WorkspaceController? scope;
   final Widget Function(BuildContext context, Widget fallback)? onUnavailable;
+  final String? conversationId;
   final GeneratedAvatarTheme? previewTheme;
   final bool useDeviceTheme;
   final BotAvatarMotion? motion;
@@ -70,13 +73,20 @@ class BotAvatar extends StatelessWidget {
         : 'orb';
     final session = AvatarAppearance.of(context);
     final appearance = useDeviceTheme ? session : null;
+    final candidateTheme = bot['avatarTheme'];
+    final memberTheme =
+        candidateTheme is String && avatarThemes.contains(candidateTheme)
+        ? candidateTheme
+        : null;
     final generated =
         previewTheme ??
-        (appearance?.useCustomAvatarTheme == true
+        (memberTheme == null && appearance?.useCustomAvatarTheme == true
             ? appearance?.customAvatarTheme
             : null);
     final theme =
-        generated?.motif ?? validAvatarTheme(appearance?.avatarTheme ?? family);
+        generated?.motif ??
+        memberTheme ??
+        validAvatarTheme(appearance?.avatarTheme ?? family);
     final classic = theme == classicAvatarTheme;
     final character = classic || theme == colorfulAvatarTheme;
     final renderedTheme = character ? classicAvatarShapes[shape]! : theme;
@@ -91,7 +101,9 @@ class BotAvatar extends StatelessWidget {
                 displayAvatarColor(hex, fallback: avatarRoleColors[shape]!),
               ));
     final workspace = scope;
-    final path = workspace == null ? null : botAvatarPath(workspace, bot);
+    final path = workspace == null
+        ? null
+        : botAvatarPath(workspace, bot, conversationId: conversationId);
     final community = communityAvatarThemes.contains(renderedTheme);
     final animate = path == null && bot['avatarImageId'] == null;
     final defaults = (session ?? scope?.session)?.avatarSelection.finish;
@@ -265,41 +277,184 @@ class _AvatarImageState extends State<_AvatarImage> {
 }
 
 class BotGroupAvatar extends StatelessWidget {
-  const BotGroupAvatar({super.key, required this.bots, required this.scope});
+  const BotGroupAvatar({
+    super.key,
+    required this.bots,
+    required this.scope,
+    this.size = 44,
+    this.people = const [],
+    this.conversationId,
+    this.activeBotId,
+    this.motion,
+  });
 
-  final List<Json> bots;
+  final List<Json> bots, people;
   final WorkspaceController scope;
+  final double size;
+  final String? conversationId, activeBotId;
+  final BotAvatarMotion? motion;
 
   @override
   Widget build(BuildContext context) {
-    if (bots.isEmpty) {
-      return CircleAvatar(
-        backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-        child: const Icon(Icons.groups_outlined),
-      );
+    final members = <({bool person, Json profile})>[];
+    // Interleave the actual members so a busy room still represents people and Bots.
+    for (
+      var i = 0;
+      members.length < 9 && (i < bots.length || i < people.length);
+      i++
+    ) {
+      if (i < people.length) members.add((person: true, profile: people[i]));
+      if (i < bots.length && members.length < 9)
+        members.add((person: false, profile: bots[i]));
     }
-    const positions = [Offset(0, 0), Offset(17, 2), Offset(8, 17)];
+    final columns = members.length > 4
+        ? 3
+        : members.length > 1
+        ? 2
+        : 1;
+    final gap = size * .035;
+    final tile = (size - gap * (columns + 1)) / columns;
     return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: 44,
-        child: Stack(
-          children: [
-            for (final (index, bot) in bots.take(3).indexed)
-              Positioned(
-                left: positions[index].dx,
-                top: positions[index].dy,
-                child: BotAvatar(
-                  bot: bot,
-                  family: scope.session.avatarTheme,
-                  scope: scope,
-                  size: 26,
-                ),
-              ),
-          ],
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(size * .21),
         ),
+        child: members.isEmpty
+            ? Icon(Icons.groups_outlined, size: size * .55)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: gap,
+                children: [
+                  for (var start = 0; start < members.length; start += columns)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: gap,
+                      children: [
+                        for (final member in members.skip(start).take(columns))
+                          if (member.person)
+                            GroupPersonAvatar(
+                              profile: member.profile,
+                              scope: scope,
+                              size: tile,
+                            )
+                          else
+                            BotAvatar(
+                              key: member.profile['id'] is String
+                                  ? ValueKey(member.profile['id'])
+                                  : null,
+                              bot: member.profile,
+                              family: scope.session.avatarTheme,
+                              scope: scope,
+                              size: tile,
+                              conversationId: conversationId,
+                              motion: member.profile['id'] == activeBotId
+                                  ? motion
+                                  : null,
+                              sustainMotion:
+                                  activeBotId != null &&
+                                  member.profile['id'] == activeBotId,
+                            ),
+                      ],
+                    ),
+                ],
+              ),
       ),
     );
   }
+}
+
+class GroupPersonAvatar extends StatelessWidget {
+  const GroupPersonAvatar({
+    super.key,
+    required this.profile,
+    required this.scope,
+    required this.size,
+  });
+  final Json profile;
+  final WorkspaceController scope;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (profile['name'] as String? ?? '').trim();
+    final id = profile['id'], revision = profile['avatarVersion'];
+    final seed = (id is String && id.isNotEmpty ? id : name).runes.fold(
+      0,
+      (hash, c) => (hash * 31 + c) & 0xffff,
+    );
+    const palettes = [
+      Color(0xff486680),
+      Color(0xff416f60),
+      Color(0xff866174),
+      Color(0xff776345),
+    ];
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palettes[seed % palettes.length],
+        borderRadius: BorderRadius.circular(size * .2),
+      ),
+      child: name.isEmpty
+          ? Icon(Icons.person_outline, size: size * .65, color: Colors.white)
+          : Text(
+              name.characters.first.toUpperCase(),
+              maxLines: 1,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: size * .53,
+                height: 1,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+    );
+    if (!isRequestId(id) || !isRequestId(revision)) return fallback;
+    final path = '/api/account/avatars/$id/$revision';
+    return _AvatarImage(
+      key: ValueKey((scope, path)),
+      scope: scope,
+      path: path,
+      size: size,
+      label: name,
+      fallback: fallback,
+    );
+  }
+}
+
+List<Json> groupMemberPeople(Json chat) {
+  if (chat['isHumanDirect'] != true && chat['hasOtherPeople'] != true)
+    return [];
+  final members = (chat['avatarMembers'] as List? ?? [])
+      .whereType<Json>()
+      .toList();
+  if (members.isNotEmpty) return members;
+  return [
+    for (final name
+        in (chat['avatarPeople'] as List? ?? []).whereType<String>())
+      {'name': name},
+  ];
+}
+
+List<Json> groupMemberBots(WorkspaceController scope, Json conversation) {
+  final projected = (conversation['avatarBots'] as List? ?? [])
+      .whereType<Json>();
+  final ids = conversation['agentIds'];
+  if (ids is! List) return projected.toList();
+  final byId = {
+    for (final bot in projected)
+      if (bot['id'] is String) bot['id']: bot,
+  };
+  return [
+    for (final id in ids.whereType<String>())
+      if ((scope.find('agents', id) ?? byId[id]) case final Json bot) bot,
+  ];
 }
 
 class AvatarColorMapper extends ColorMapper {

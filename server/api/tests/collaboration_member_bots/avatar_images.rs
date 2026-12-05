@@ -25,6 +25,7 @@ async fn publish(f: &Fixture, guest: bool, bot: &Value, color: u8) -> (String, V
         .unwrap();
     let mut changes = json!({"expectedRevision":bot["configRevision"], "avatarImageId":asset});
     if guest {
+        changes["avatarTheme"] = json!("dinosaurs");
         changes["avatarEyeColor"] = json!("#907545");
         changes["avatarMaterial"] = Value::Null;
     }
@@ -105,6 +106,7 @@ pub(super) async fn check(
                 .unwrap();
             if id == public_guest {
                 for member in [face, bot] {
+                    assert_eq!(member["avatarTheme"], "dinosaurs");
                     assert_eq!(member["avatarEyeColor"], "#907545");
                     assert!(member.get("avatarMaterial").is_none());
                 }

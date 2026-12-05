@@ -50,7 +50,7 @@ pub async fn create(
     let lease = if let Some(mut starter) = starter {
         starters::unique_names(&mut starter, &agents);
         saved["plan"]["draft"] =
-            draft::validate(&mut tx, &starter, &agents, None, false, false).await?;
+            draft::validate(&mut tx, &starter, &agents, None, true, false).await?;
         saved["plan"]["status"] = json!("ready");
         saved["template"] = body["template"].clone();
         saved["starterMembers"] = saved["plan"]["draft"]["members"].clone();

@@ -1,5 +1,5 @@
 import { uiText } from '../i18n';
-import type { BotAgent, Conversation } from '../../../shared/types';
+import type { BotAgent } from '../../../shared/types';
 import { useEffect, useRef, useState } from 'react';
 import { isSharedBot } from '../../../shared/shared-bots';
 import { sharedAvatarPath } from '../sharedBots';
@@ -9,10 +9,10 @@ import { groupApiPath, type GroupAccess } from '../groupCollaboration';
 import { currentWorkspaceId } from '../workspace-scope';
 import './AvatarPicker.css';
 import { useAvatarAppearance } from '../avatarAppearance';
-import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
+import { isAvatarTheme, isOriginalAvatarTheme } from '../avatarThemeCatalog';
 import { AvatarArtwork } from './AvatarArtwork';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
-import { groupCoverId, TeamCover } from './TeamCover';
+import './ConversationTypeAvatar.css';
 import type { AvatarFaceMotion } from './avatarFaceMotion';
 
 export type AvatarMotion =
@@ -53,10 +53,10 @@ export function Avatar({
   const avatarMaterial = agent?.avatarMaterial ?? appearance.avatarMaterial;
   const avatarBodyColor = agent?.avatarBodyColor ?? undefined;
   const avatarEyeColor = agent?.avatarEyeColor ?? appearance.avatarEyeColor;
-  const avatarTheme = appearance.avatarTheme;
-  const customAvatarTheme = appearance.useCustomAvatarTheme
-    ? appearance.customAvatarTheme
-    : undefined;
+  const memberTheme = isAvatarTheme(agent?.avatarTheme) ? agent.avatarTheme : undefined;
+  const avatarTheme = memberTheme ?? appearance.avatarTheme;
+  const customAvatarTheme =
+    !memberTheme && appearance.useCustomAvatarTheme ? appearance.customAvatarTheme : undefined;
   const character = !isOriginalAvatarTheme(customAvatarTheme?.motif ?? avatarTheme);
   const actor = userId || account?.session.user?.id;
   const room =
@@ -244,60 +244,52 @@ export function Avatar({
 }
 export function GroupAvatar({
   agents,
-  conversation,
   size = 40,
   motion,
   sustain = false,
   activeAgentId,
+  group,
 }: {
-  agents: BotAgent[];
-  conversation?: Conversation;
+  agents: Partial<BotAgent>[];
   size?: number;
   motion?: AvatarMotion;
   sustain?: boolean;
   activeAgentId?: string;
+  group?: GroupAccess;
 }) {
-  const active = agents.find((agent) => agent.id === activeAgentId);
-  const cover = groupCoverId(conversation);
-  if (cover)
-    return (
-      <span
-        className="group-avatar group-cover"
-        style={{ width: size, height: size }}
-        aria-hidden="true"
-      >
-        <TeamCover id={cover} size={size} />
-        {active && motion && motion !== 'idle' && (
-          <Avatar
-            agent={active}
-            size={Math.round(size * 0.46)}
-            className="group-cover-speaker"
-            motion={motion}
-            sustain={sustain}
-          />
-        )}
-      </span>
-    );
-  const visible = agents.slice(0, conversation ? 4 : 3);
-  if (active && !visible.includes(active)) visible[visible.length - 1] = active;
-  const part = visible.length === 1 ? 1 : visible.length === 4 ? 0.49 : 0.62;
-  const animatedId = activeAgentId || visible[0]?.id;
+  const visible = agents.slice(0, 9);
+  const columns = visible.length > 4 ? 3 : visible.length > 1 ? 2 : 1;
+  const animatedId = activeAgentId ?? visible[0]?.id;
   return (
     <span
-      className="group-avatar"
+      className="group-avatar bot-member-mosaic"
       data-count={visible.length}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {visible.map((a, i) => (
-        <Avatar
-          key={a.id}
-          agent={a}
-          size={size * part}
-          className={`group-avatar-${i}`}
-          motion={a.id === animatedId ? motion : undefined}
-          sustain={sustain && a.id === animatedId}
-        />
+      {Array.from({ length: Math.ceil(visible.length / columns) }, (_, row) => (
+        <span key={row} className="bot-mosaic-row" style={{ height: 100 / columns + '%' }}>
+          {visible.slice(row * columns, (row + 1) * columns).map((agent, column) => {
+            const active = !!animatedId && agent.id === animatedId;
+            return (
+              <span
+                className="bot-mosaic-tile"
+                key={agent.id ?? column}
+                style={{ width: 100 / columns + '%' }}
+              >
+                <Avatar
+                  agent={agent}
+                  group={group}
+                  size={Math.max(1, Math.floor((size - 2) / columns))}
+                  className={`group-avatar-${row * columns + column}`}
+                  motion={active ? motion : undefined}
+                  sustain={active && sustain}
+                  still={!active || (!motion && !sustain)}
+                />
+              </span>
+            );
+          })}
+        </span>
       ))}
     </span>
   );

@@ -1,4 +1,4 @@
-import { AVATAR_MATERIALS, type AvatarMaterial } from '../../shared/types';
+import { AVATAR_MATERIALS, type AvatarMaterial, type AvatarThemeId } from '../../shared/types';
 import catalog from '../../shared/avatar-packs/catalog.json';
 import classic from '../../shared/avatar-classic.json';
 import { AVATAR_ROLE_COLORS, displayAvatarColor } from '../../shared/avatar-palette';
@@ -14,8 +14,7 @@ export type OriginalAvatarTheme = (typeof ORIGINAL_AVATAR_THEMES)[number];
 export type CommunityAvatarTheme = `open-avatar-${string}` | `grokbot-${string}`;
 export const DEFAULT_AVATAR_THEME = 'colorful' as const;
 export const CLASSIC_AVATAR = classic;
-export type AvatarTheme =
-  OriginalAvatarTheme | CommunityAvatarTheme | 'classic' | typeof DEFAULT_AVATAR_THEME;
+export type AvatarTheme = AvatarThemeId;
 export const BUILTIN_AVATAR_THEMES = [
   DEFAULT_AVATAR_THEME,
   'classic',
@@ -31,10 +30,11 @@ export type AvatarShape = (typeof AVATAR_SHAPES)[number];
 export function isOriginalAvatarTheme(value: AvatarTheme): value is OriginalAvatarTheme {
   return (ORIGINAL_AVATAR_THEMES as readonly string[]).includes(value);
 }
+export function isAvatarTheme(value: unknown): value is AvatarTheme {
+  return AVATAR_THEMES.includes(value as AvatarTheme);
+}
 export function avatarTheme(value: unknown): AvatarTheme {
-  return AVATAR_THEMES.includes(value as AvatarTheme)
-    ? (value as AvatarTheme)
-    : DEFAULT_AVATAR_THEME;
+  return isAvatarTheme(value) ? value : DEFAULT_AVATAR_THEME;
 }
 export function avatarShape(value: unknown): AvatarShape {
   return AVATAR_SHAPES.includes(value as AvatarShape) ? (value as AvatarShape) : 'orb';

@@ -1,8 +1,7 @@
 import { Bot, Layers2, MessagesSquare } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import type { ConversationCover } from '../../../shared/types';
+import type { BotAgent, Conversation, ConversationCover } from '../../../shared/types';
 import { Avatar, GroupAvatar } from './Avatar';
-import { groupCoverId } from './TeamCover';
 import { useAccount } from '../AccountContext';
 import type { ConversationKind } from '../groupCollaboration';
 import { PersonInitial } from './PersonInitial';
@@ -52,6 +51,9 @@ export function ConversationTypeAvatar({
     avatarMembers ?? avatarPeople.map((name) => ({ id: '', name, avatarVersion: undefined }));
   const direct = kind === 'direct' ? avatarMembers?.find((p) => p.id !== actor) : undefined;
   const group = kind === 'bot-group' || kind === 'human-group';
+  if (kind === 'bot-group' && avatarBots.length) {
+    return <GroupAvatar agents={avatarBots} size={size} group={room} />;
+  }
   if (group) {
     // Interleave both rosters so a large team can see people and Bots at a glance.
     const tiles = [];
@@ -120,24 +122,32 @@ export function ConversationTypeAvatar({
 export function ConversationGroupAvatar({
   kind,
   ...props
-}: ComponentProps<typeof GroupAvatar> & { kind?: ConversationKind }) {
+}: Omit<ComponentProps<typeof GroupAvatar>, 'agents'> & {
+  agents: BotAgent[];
+  kind?: ConversationKind;
+  conversation?: Conversation;
+}) {
   const { agents, conversation, size } = props;
   const shared = kind === 'human-group' || conversation?.hasOtherPeople;
-  if (
-    conversation &&
-    (shared ||
-      (!groupCoverId(conversation) && (conversation.avatarMembers?.length || !agents.length)))
-  )
+  const account = useAccount();
+  const projected =
+    conversation?.avatarBots ?? (conversation?.avatarBot ? [conversation.avatarBot] : []);
+  const profiles = agents.length ? agents : projected;
+  if (conversation && (shared || !profiles.length))
     return (
       <ConversationTypeAvatar
         kind={shared ? 'human-group' : 'bot-group'}
         title={conversation.title}
         visualId={conversation.id}
         size={size}
-        avatarPeople={conversation.avatarPeople}
-        avatarMembers={conversation.avatarMembers}
-        avatarBots={agents}
+        avatarPeople={shared ? conversation.avatarPeople : undefined}
+        avatarMembers={shared ? conversation.avatarMembers : undefined}
+        avatarBots={profiles}
       />
     );
-  return <GroupAvatar {...props} />;
+  const room =
+    !agents.length && conversation && account?.workspace.id
+      ? { workspaceId: account.workspace.id, conversationId: conversation.id }
+      : undefined;
+  return <GroupAvatar {...props} agents={profiles} group={room} />;
 }

@@ -6,7 +6,24 @@ import 'byte_read.dart';
 import 'request_ids.dart';
 import 'workspace_controller.dart';
 
-String? botAvatarPath(WorkspaceController scope, Json profile) {
+String? botAvatarPath(
+  WorkspaceController scope,
+  Json profile, {
+  String? conversationId,
+}) {
+  if (profile['hasAvatarImage'] == true) {
+    final room = conversationId ?? profile['groupMemberBot'];
+    final id = profile['id'], revision = profile['avatarRevision'];
+    final safeId = RegExp(r'^[a-zA-Z0-9_-]{1,128}$');
+    if (room is! String ||
+        id is! String ||
+        revision is! String ||
+        !safeId.hasMatch(room) ||
+        !safeId.hasMatch(id) ||
+        !RegExp(r'^[a-f0-9]{16}$').hasMatch(revision))
+      return null;
+    return scope.path('/conversations/$room/bot-avatars/$id?v=$revision');
+  }
   if (profile.containsKey('sharedBot')) {
     final shared = profile['sharedBot'];
     final path = shared is Json ? shared['avatarPath'] : null;

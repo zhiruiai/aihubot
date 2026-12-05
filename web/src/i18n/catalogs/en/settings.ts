@@ -13,6 +13,7 @@ export default {
   firstModelKeyHelp: 'Enter a key if your service requires one. Keyless services only need a URL.',
   firstModelProfile: 'Saved profile',
   firstModelVerify: 'Send a message after saving to check the connection.',
+  botAvatarInheritTheme: 'Use default appearance',
   avatarMotionStyle: 'Working animation',
   avatarOpenMotion: 'Open Bot Avatar · Ribbons',
   avatarMausMotion: 'OpenMausBot · Comets',

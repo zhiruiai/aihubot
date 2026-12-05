@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/common.dart';
-import '../../widgets/team_cover.dart';
+import '../../widgets/bot_avatar.dart';
+import 'team_avatar.dart';
 import 'team_controller.dart';
 
 Future<Json?> pickTeamStarter(
@@ -60,9 +61,12 @@ class _TeamStarterDialogState extends State<_TeamStarterDialog> {
                             ExpansionTile(
                               key: ValueKey(row['id']),
                               tilePadding: EdgeInsets.zero,
-                              leading: TeamCover(
-                                id: row['id'] as String,
-                                size: 36,
+                              leading: BotGroupAvatar(
+                                bots: (row['draft']['members'] as List)
+                                    .whereType<Json>()
+                                    .toList(),
+                                scope: controller.scope,
+                                size: 38,
                               ),
                               title: Text(row['draft']['title'] as String),
                               subtitle: Text(row['draft']['summary'] as String),
@@ -70,6 +74,10 @@ class _TeamStarterDialogState extends State<_TeamStarterDialog> {
                                 for (final member
                                     in row['draft']['members'] as List)
                                   ListTile(
+                                    leading: TeamAvatar(
+                                      scope: controller.scope,
+                                      profile: member as Json,
+                                    ),
                                     title: Text(member['name'] as String),
                                     subtitle: Text(
                                       member['assignment'] as String,

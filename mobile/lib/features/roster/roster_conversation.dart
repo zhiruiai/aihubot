@@ -4,7 +4,6 @@ import '../../core/api.dart';
 import '../../core/workspace_controller.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/bot_avatar.dart';
-import '../../widgets/team_cover.dart';
 
 class RosterConversation extends StatelessWidget {
   const RosterConversation({
@@ -23,11 +22,9 @@ class RosterConversation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ids = conversation['agentIds'] as List? ?? [];
-    final members = [
-      for (final id in ids.whereType<String>())
-        if (scope.find('agents', id) case final Json bot) bot,
-    ];
+    final members = groupMemberBots(scope, conversation);
+    final people = groupMemberPeople(conversation);
+    final other = people.where((p) => p['id'] != scope.userId).firstOrNull;
     final last = scope
         .items('messages')
         .where(
@@ -37,16 +34,18 @@ class RosterConversation extends StatelessWidget {
         )
         .lastOrNull;
     final unread = conversation['unread'];
-    final coverId = TeamCover.forConversation(conversation);
-    final groupAvatar = BotGroupAvatar(bots: members, scope: scope);
-    final groupCover = coverId != null
-        ? TeamCover(id: coverId, size: 44, fallback: groupAvatar)
-        : groupAvatar;
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
-        leading: conversation['isGroup'] == true
-            ? groupCover
+        leading: conversation['isHumanDirect'] == true && other != null
+            ? GroupPersonAvatar(profile: other, scope: scope, size: 44)
+            : conversation['isGroup'] == true
+            ? BotGroupAvatar(
+                bots: members,
+                people: people,
+                scope: scope,
+                conversationId: conversation['id'] as String?,
+              )
             : BotAvatar(
                 bot: members.firstOrNull ?? {},
                 family: scope.session.avatarTheme,

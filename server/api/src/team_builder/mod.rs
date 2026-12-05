@@ -7,6 +7,7 @@ mod planning;
 mod proposals;
 mod routes;
 mod school_roles;
+mod starter_appearance;
 mod starters;
 mod store;
 pub use jobs::TeamBuilderJobs;

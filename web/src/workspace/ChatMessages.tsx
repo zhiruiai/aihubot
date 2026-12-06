@@ -433,7 +433,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                           </button>
                         )}
                         <div
-                          className={`message-footer ${groupedWithNext || streaming ? 'compact-message-footer' : ''}`}
+                          className={`message-footer ${m.kind !== 'question' && (groupedWithNext || streaming) ? 'compact-message-footer' : ''}`}
                         >
                           {!groupedWithNext && !streaming && (
                             <div className="message-time">

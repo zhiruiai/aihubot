@@ -1,5 +1,5 @@
 import { AtSign } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { composerChoiceLabel } from './composerChoiceLabel';
 import { uiText } from '../i18n';
 import type { WorkspaceModel } from './types';
@@ -9,6 +9,7 @@ import './composerCommands.css';
 export type ComposerInputProps = CommandProps & {
   websitePrompt?: string;
   destinationId?: string;
+  attachmentControl?: ReactNode;
 } & Pick<
     WorkspaceModel,
     | 'appearance'
@@ -87,20 +88,6 @@ export function ComposerInput(props: ComposerInputProps) {
             )}
           </div>
         </div>
-      )}
-      {mixed && (
-        <button
-          type="button"
-          className="icon-button composer-mention-trigger"
-          aria-label={mentionTitle}
-          title={mentionTitle}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => {
-            if (!props.compositionRef.current && !imeEnding.current) commands.openMentions();
-          }}
-        >
-          <AtSign size={18} aria-hidden="true" />
-        </button>
       )}
       <textarea
         ref={props.composerRef}
@@ -191,6 +178,21 @@ export function ComposerInput(props: ComposerInputProps) {
           uiText(props.threadRootId ? 'workspace:threadComposer' : 'workspace:text_387278213e79')
         }
       />
+      {props.attachmentControl}
+      {mixed && (
+        <button
+          type="button"
+          className="icon-button composer-mention-trigger"
+          aria-label={mentionTitle}
+          title={mentionTitle}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (!props.compositionRef.current && !imeEnding.current) commands.openMentions();
+          }}
+        >
+          <AtSign size={18} aria-hidden="true" />
+        </button>
+      )}
     </>
   );
 }

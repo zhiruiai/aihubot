@@ -383,24 +383,20 @@ export function ChatComposerView(
           {voiceMemoRequested && (
             <VoiceMemoSelection eligible={voiceMemoEligible} queued={working} />
           )}
-          <form
-            key={`composer:${composerKey}`}
-            className="composer composer-with-voice"
-            onSubmit={sendCurrent}
-          >
+          <form key={`composer:${composerKey}`} className="composer" onSubmit={sendCurrent}>
             <ComposerInput
               {...props}
               send={sendCurrent}
               destinationId={destination ? destinationId : undefined}
               websitePrompt={websitePrompt}
+              attachmentControl={<ComposerAttachments {...props} />}
               toggleDictation={() => {
                 if (props.voiceCall?.active || voiceRecording?.pending) return;
                 voice.stopReading();
                 toggleDictation();
               }}
             />
-            <ComposerAttachments {...props} />
-            <div className="composer-actions">
+            <div className="composer-tools">
               <ComposerEmoji
                 disabled={dictation.busy || voiceRecording?.pending}
                 onInsert={(emoji) => {
@@ -411,6 +407,8 @@ export function ChatComposerView(
                   });
                 }}
               />
+            </div>
+            <div className="composer-actions">
               <ComposerVoiceActionsView
                 {...{ selected, dictation, voice, toggleDictation }}
                 voiceCall={props.voiceCall}
@@ -454,7 +452,7 @@ export function ChatComposerView(
                 type="submit"
                 aria-label={uiText('workspace:text_008814832cf7')}
                 aria-describedby={destination ? destinationId : undefined}
-                title={uiText('workspace:text_008814832cf7')}
+                title={uiText('workspace:text_8d5d9a2365aa')}
                 className="send-button"
                 disabled={
                   sharedUnavailable ||
@@ -481,11 +479,7 @@ export function ChatComposerView(
               onChange={(e) => void upload(e.target.files)}
             />
           </form>
-          {destination ? (
-            <ComposerDestination id={destinationId} {...destination} />
-          ) : (
-            <p className="composer-footnote">{uiText('workspace:text_8d5d9a2365aa')}</p>
-          )}
+          {destination && <ComposerDestination id={destinationId} {...destination} />}
         </div>
       )}
     </>

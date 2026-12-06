@@ -37,9 +37,6 @@
 .composer textarea::placeholder {
   color: var(--text-muted);
 }
-.composer-footnote {
-  color: var(--text-muted);
-}
 .details-footer {
   color: light-dark(#90909a, var(--text-muted));
   font-size: 12px;

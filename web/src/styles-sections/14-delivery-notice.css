@@ -25,10 +25,6 @@
 .delivery-interrupted {
   color: light-dark(#9b766b, var(--danger));
 }
-.composer-actions {
-  gap: 4px;
-  flex-shrink: 0;
-}
 .stop-button {
   width: 29px;
   height: 29px;

@@ -214,82 +214,6 @@ export function SharedGroupComposer({
           void submit();
         }}
       >
-        {menuOpen && (
-          <div className="mention-menu">
-            <span>
-              {uiText('collaboration:mentionMember')}
-              <small>{uiText('workspace:composerCommandHint')}</small>
-            </span>
-            <div
-              className="mention-options shared-group-mention-options"
-              id={listId}
-              role="listbox"
-              aria-label={uiText('collaboration:mentionMember')}
-            >
-              {choices.map((choice, index) => (
-                <button
-                  type="button"
-                  role="option"
-                  id={`${listId}-${choice.id}`}
-                  key={choice.id}
-                  aria-selected={active?.id === choice.id}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => select(choice)}
-                >
-                  {choice.bot ? (
-                    <Avatar agent={choice.bot} group={group} userId={userId} size={28} />
-                  ) : (
-                    <PersonInitial
-                      name={choice.name}
-                      userId={choice.person.userId}
-                      avatarVersion={choice.person.avatarVersion}
-                    />
-                  )}
-                  <span className="shared-group-mention-name">{choice.name}</span>
-                  <small>{choice.bot ? 'Bot' : uiText('collaboration:person')}</small>
-                </button>
-              ))}
-            </div>
-            {!choices.length && (
-              <p className="shared-group-no-matches" role="status">
-                {uiText('collaboration:mentionNoMatches')}
-              </p>
-            )}
-          </div>
-        )}
-        <input
-          ref={file}
-          type="file"
-          hidden
-          onChange={async (event) => {
-            const selection = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (!selection || lock.current || busy || uploading || recording) return;
-            lock.current = true;
-            setUploading(true);
-            try {
-              await upload(selection);
-            } finally {
-              lock.current = false;
-              setUploading(false);
-            }
-          }}
-        />
-        <button
-          className="icon-button composer-attach"
-          type="button"
-          disabled={busy || uploading || recording}
-          onClick={() => file.current?.click()}
-          aria-label={uiText('collaboration:attach')}
-          title={uiText('collaboration:attach')}
-        >
-          {uploading ? (
-            <Loader2 size={17} className="spin" />
-          ) : (
-            <Plus size={21} aria-hidden="true" />
-          )}
-        </button>
         <textarea
           ref={textarea}
           rows={1}
@@ -360,26 +284,105 @@ export function SharedGroupComposer({
             }
           }}
         />
-        <div className="composer-actions">
-          {canMention && (
-            <button
-              type="button"
-              className="icon-button composer-mention-trigger"
+        {menuOpen && (
+          <div className="mention-menu">
+            <span>
+              {uiText('collaboration:mentionMember')}
+              <small>{uiText('workspace:composerCommandHint')}</small>
+            </span>
+            <div
+              className="mention-options shared-group-mention-options"
+              id={listId}
+              role="listbox"
               aria-label={uiText('collaboration:mentionMember')}
-              title={uiText('collaboration:mentionMember')}
-              disabled={busy || uploading || composing || recording}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={openMentions}
             >
-              <AtSign size={18} />
-            </button>
+              {choices.map((choice, index) => (
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  id={`${listId}-${choice.id}`}
+                  key={choice.id}
+                  aria-selected={active?.id === choice.id}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => select(choice)}
+                >
+                  {choice.bot ? (
+                    <Avatar agent={choice.bot} group={group} userId={userId} size={28} />
+                  ) : (
+                    <PersonInitial
+                      name={choice.name}
+                      userId={choice.person.userId}
+                      avatarVersion={choice.person.avatarVersion}
+                    />
+                  )}
+                  <span className="shared-group-mention-name">{choice.name}</span>
+                  <small>{choice.bot ? 'Bot' : uiText('collaboration:person')}</small>
+                </button>
+              ))}
+            </div>
+            {!choices.length && (
+              <p className="shared-group-no-matches" role="status">
+                {uiText('collaboration:mentionNoMatches')}
+              </p>
+            )}
+          </div>
+        )}
+        <input
+          ref={file}
+          type="file"
+          hidden
+          onChange={async (event) => {
+            const selection = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (!selection || lock.current || busy || uploading || recording) return;
+            lock.current = true;
+            setUploading(true);
+            try {
+              await upload(selection);
+            } finally {
+              lock.current = false;
+              setUploading(false);
+            }
+          }}
+        />
+        <button
+          className="icon-button composer-attach"
+          type="button"
+          disabled={busy || uploading || recording}
+          onClick={() => file.current?.click()}
+          aria-label={uiText('collaboration:attach')}
+          title={uiText('collaboration:attach')}
+        >
+          {uploading ? (
+            <Loader2 size={17} className="spin" />
+          ) : (
+            <Plus size={21} aria-hidden="true" />
           )}
+        </button>
+        {canMention && (
+          <button
+            type="button"
+            className="icon-button composer-mention-trigger"
+            aria-label={uiText('collaboration:mentionMember')}
+            title={uiText('collaboration:mentionMember')}
+            disabled={busy || uploading || composing || recording}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={openMentions}
+          >
+            <AtSign size={18} />
+          </button>
+        )}
+        <div className="composer-tools">
           <ComposerEmoji
             disabled={busy || uploading || composing || recording}
             onInsert={(emoji) => {
               if (!imeEnding.current) insertComposerEmoji(textarea.current, emoji, placeCaret);
             }}
           />
+        </div>
+        <div className="composer-actions">
           {voiceRecording?.startButton}
           <button
             className="send-button"

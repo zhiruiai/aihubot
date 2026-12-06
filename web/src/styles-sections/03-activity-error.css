@@ -45,7 +45,6 @@
 }
 .composer-area {
   position: relative;
-  container-type: inline-size;
   width: 100%;
   max-width: calc(var(--chat-lane-width) + 56px);
   align-self: center;
@@ -70,52 +69,89 @@
   color: light-dark(#755598, var(--text-secondary));
 }
 .composer {
-  --composer-control-size: 34px;
+  --composer-control-size: 30px;
   position: relative;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  border-radius: 12px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'attach prompt actions';
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  grid-template-areas: 'prompt prompt prompt prompt' 'attach mention tools actions';
   align-items: end;
-  gap: 8px;
+  gap: 4px 2px;
   padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface-raised);
+  box-shadow: 0 2px 8px var(--shadow-soft);
 }
 .composer:focus-within {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent),
+    0 3px 12px var(--shadow-soft);
 }
 .composer-attach {
   grid-area: attach;
+}
+.composer .composer-attach {
   background: var(--surface-subtle);
-  border-radius: 11px;
-  color: var(--text-secondary);
+}
+.composer .composer-attach:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.composer .composer-attach[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.composer .composer-mention-trigger {
+  grid-area: mention;
 }
 .composer .composer-attach,
+.composer .composer-mention-trigger,
 .composer .composer-actions > button,
+.composer .composer-tools .icon-button,
 .composer .voice-controls > button {
+  flex: none;
   width: var(--composer-control-size);
   height: var(--composer-control-size);
+  border-radius: 50%;
+}
+.composer :is(.icon-button, .send-button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.composer :is(.icon-button, .send-button) > svg:not(.spin) {
+  width: 17px;
+  height: 17px;
 }
 .composer textarea {
   grid-area: prompt;
   width: 100%;
+  min-width: 0;
   resize: none;
   max-height: min(160px, 26dvh);
-  min-height: var(--composer-control-size);
+  min-height: 29px;
   field-sizing: content;
-  line-height: 22px;
-  padding: 6px 0;
+  line-height: 21px;
+  padding: 4px 6px 3px;
   border: 0;
+  outline: 0;
   background: transparent;
   box-shadow: none !important;
   font-size: 14px;
 }
+.composer-tools,
 .composer-actions {
-  grid-area: actions;
   display: flex;
   align-items: center;
+  gap: 2px;
   min-width: 0;
+}
+.composer-tools {
+  grid-area: tools;
+}
+.composer-actions {
+  grid-area: actions;
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 .composer-actions .dictation-button:not(.is-recording) {
   color: var(--text-secondary);
@@ -124,41 +160,27 @@
 .composer-actions .dictation-button:hover:not(:disabled):not(.is-recording) {
   background: var(--surface-hover);
 }
-@container (max-width: 490px) {
-  .composer {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'prompt prompt' 'attach actions';
-    gap: 4px 6px;
-  }
-  .composer > textarea {
-    padding-inline: 6px;
-  }
-  .composer-actions {
-    flex-wrap: wrap;
-    justify-content: end;
-  }
-}
 .send-button {
+  margin-inline-start: 4px;
   background: var(--accent);
   color: var(--on-accent);
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  padding: 0;
   border: 0;
-  flex-shrink: 0;
 }
 .send-button:disabled {
-  background: light-dark(#e8e8eb, var(--surface-subtle));
-  color: light-dark(#a7a7ad, var(--text-muted));
+  background: var(--surface-subtle);
+  color: var(--text-disabled);
   opacity: 1;
 }
 .send-button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 89%, var(--text));
 }
-.composer-footnote {
-  text-align: end;
-  font-size: 12px;
-  padding: 6px 2px 0;
+@media (pointer: coarse) {
+  .composer {
+    --composer-control-size: 44px;
+  }
 }
 .attachment-tray {
   display: flex;

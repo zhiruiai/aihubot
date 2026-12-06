@@ -2,9 +2,6 @@
   display: inline-flex;
   align-items: center;
 }
-.composer-with-voice textarea {
-  min-width: 0;
-}
 .voice-popover {
   position: absolute;
   bottom: calc(100% + 10px);

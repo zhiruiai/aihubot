@@ -139,13 +139,6 @@
 .chat-panel[data-group-chat] .outgoing .message-bubble a {
   color: var(--accent);
 }
-.chat-panel[data-group-chat] .composer {
-  border-radius: 20px;
-}
-.chat-panel[data-group-chat] .composer-attach {
-  border-radius: 50%;
-}
-
 @media (min-width: 1150px) {
   .chat-header[data-group] {
     display: grid;

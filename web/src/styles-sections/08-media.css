@@ -139,14 +139,8 @@
   .composer-area {
     padding: 4px 10px calc(9px + env(safe-area-inset-bottom, 0px));
   }
-  .composer {
-    --composer-control-size: 38px;
-  }
   .composer > textarea {
     font-size: 16px;
-  }
-  .composer-footnote {
-    display: none;
   }
   .setup-note {
     font-size: 12px;

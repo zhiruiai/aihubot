@@ -41,7 +41,9 @@ test('Bot Gallery exposes built-in Bots, read-only teams and published templates
   try {
     await ui.flush();
     assert.equal(component(ui.tree, 'Dialog').props.title, 'Bot 广场');
-    assert.equal(ui.button('系统 Bot').props['aria-selected'], true);
+    assert.equal(ui.button('aihubot 原创').props['aria-selected'], true);
+    ui.button('系统 Bot').props.onClick();
+    await ui.flush();
     assert.equal(component(ui.tree, 'SystemBotDirectory').props.canOpen, false);
     ui.button('aihubot 原创').props.onClick();
     await ui.flush();

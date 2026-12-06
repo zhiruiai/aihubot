@@ -61,14 +61,15 @@
 
 /* The same four slots identify the room in the sidebar, chat title and details. */
 .compact-group-portrait {
-  --portrait-gap: 3%;
+  --portrait-seam: light-dark(#fafbfd, var(--surface-subtle));
+  container-type: inline-size;
   display: inline-grid;
   flex: none;
   box-sizing: border-box;
   width: var(--conversation-type-size, 40px);
   height: var(--conversation-type-size, 40px);
   grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
-  gap: var(--portrait-gap);
+  gap: 0;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -99,7 +100,49 @@
 .compact-group-portrait[data-count='3'] > :first-child {
   grid-column: 1 / -1;
   justify-self: center;
-  width: calc((100% - var(--portrait-gap)) / 2);
+  width: 50%;
+}
+.compact-group-portrait > span {
+  --portrait-edge: clamp(0.65px, 2cqi, 1.8px);
+  --portrait-x: 5%;
+  --portrait-y: 5%;
+  --portrait-dx: 0px;
+  --portrait-dy: 0px;
+  --portrait-angle: -8deg;
+}
+.compact-group-portrait > :last-child,
+.compact-group-portrait[data-count='4'] > :nth-child(2) {
+  --portrait-x: -5%;
+  --portrait-dx: calc(-1 * var(--portrait-edge));
+  --portrait-angle: 5deg;
+}
+.compact-group-portrait > :nth-last-child(-n + 2) {
+  --portrait-y: -5%;
+  --portrait-dy: calc(-1 * var(--portrait-edge));
+}
+.compact-group-portrait[data-count='2'] > :first-child {
+  --portrait-x: 9%;
+  --portrait-y: 7%;
+}
+.compact-group-portrait[data-count='2'] > :last-child {
+  --portrait-x: -9%;
+  --portrait-y: -7%;
+}
+.compact-group-portrait[data-count='3'] > :first-child {
+  --portrait-x: 0%;
+  --portrait-y: 9%;
+}
+/* Offset the artwork inside its slot, leaving the underlying face animation independent. */
+.compact-group-portrait:not([data-count='1']) > span > :is(.avatar, .group-person-initial) {
+  translate: var(--portrait-x) var(--portrait-y);
+}
+.compact-group-portrait:not([data-count='1'])
+  .avatar:has(> svg:is([data-avatar-theme='colorful'], [data-avatar-theme='classic'])) {
+  rotate: var(--portrait-angle);
+  scale: 1.26;
+}
+.compact-group-portrait > span + span > :is(.avatar, .group-person-initial) {
+  filter: drop-shadow(var(--portrait-dx) var(--portrait-dy) 0 var(--portrait-seam));
 }
 .compact-group-portrait .avatar,
 .compact-group-portrait .avatar > :is(svg, img),

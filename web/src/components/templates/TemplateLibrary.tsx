@@ -37,7 +37,7 @@ const collectionEmptyStates = {
 } as const;
 
 export function TemplateLibrary(props: Common) {
-  const [tab, setTab] = useState<'system' | 'starters' | 'teams' | 'gallery' | 'mine'>('system'),
+  const [tab, setTab] = useState<'system' | 'starters' | 'teams' | 'gallery' | 'mine'>('starters'),
     [gallery, setGallery] = useState<BotTemplateSummary[]>([]),
     [mine, setMine] = useState<BotTemplate[]>([]),
     [queries, setQueries] = useState({ gallery: '', mine: '' }),
@@ -86,7 +86,7 @@ export function TemplateLibrary(props: Common) {
   useEffect(() => {
     if (!props.owner && tab === 'mine') {
       setMine([]);
-      setTab('system');
+      setTab('starters');
       return;
     }
     if (tab === 'gallery' || tab === 'mine') void read();
@@ -110,7 +110,9 @@ export function TemplateLibrary(props: Common) {
   const filteredMine = mine.filter((item) =>
     matches(`${item.blueprint.profile.name} ${item.blueprint.profile.role}`),
   );
-  const filteredGallery = gallery.filter((item) => matches(`${item.name} ${item.role}`));
+  const filteredGallery = gallery.filter((item) =>
+    matches(`${item.name} ${item.role} ${item.description}`),
+  );
   const resultCount = tab === 'mine' ? filteredMine.length : filteredGallery.length;
   function navigate(action: () => void) {
     if (locked || !props.scope.current(props.scope.ticket())) return;
@@ -144,6 +146,14 @@ export function TemplateLibrary(props: Common) {
       if (props.scope.current(ticket)) setOpening(undefined);
     }
   }
+  const systemDirectory = () => (
+    <SystemBotDirectory
+      canOpen={props.owner && !!props.onSystemBotOpen}
+      pending={opening}
+      error={tab === 'system' || tab === 'starters' ? error : ''}
+      onOpen={(id) => void openSystemBot(id)}
+    />
+  );
   if (starter && props.owner)
     return (
       <StarterTemplateCreate
@@ -158,21 +168,11 @@ export function TemplateLibrary(props: Common) {
   return (
     <Dialog
       title={uiText('workspace:botGalleryTitle')}
-      className={`bot-template-dialog bot-gallery-frame${tab === 'starters' ? ' bot-gallery-dialog' : collection ? ' bot-gallery-collection' : ''}`}
-      scrollBody={tab !== 'starters'}
+      className={`bot-template-dialog bot-gallery-frame${collection ? ' bot-gallery-collection' : ''}`}
+      scrollBody
       onClose={() => navigate(props.onClose)}
     >
       <div className="segmented" role="tablist" aria-label={uiText('common:text_02a897db6c07')}>
-        <button
-          type="button"
-          role="tab"
-          disabled={locked}
-          aria-selected={tab === 'system'}
-          className={tab === 'system' ? 'active' : ''}
-          onClick={() => pickTab('system')}
-        >
-          {uiText('workspace:systemBotsTab')}
-        </button>
         <button
           type="button"
           role="tab"
@@ -182,6 +182,16 @@ export function TemplateLibrary(props: Common) {
           onClick={() => pickTab('starters')}
         >
           {uiText('workspace:starterOriginal')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          disabled={locked}
+          aria-selected={tab === 'system'}
+          className={tab === 'system' ? 'active' : ''}
+          onClick={() => pickTab('system')}
+        >
+          {uiText('workspace:systemBotsTab')}
         </button>
         <button
           type="button"
@@ -242,16 +252,12 @@ export function TemplateLibrary(props: Common) {
         </div>
       )}
       {tab === 'system' || (tab === 'mine' && !props.owner) ? (
-        <SystemBotDirectory
-          canOpen={props.owner && !!props.onSystemBotOpen}
-          pending={opening}
-          error={error}
-          onOpen={(id) => void openSystemBot(id)}
-        />
+        systemDirectory()
       ) : tab === 'starters' ? (
         <StarterTemplateCatalog
           canCreate={props.owner}
-          disabled={starterInstall.busy}
+          disabled={locked}
+          renderSystem={systemDirectory}
           onInstall={starterInstall.install}
           installError={starterInstall.error}
           excludedIds={systemStarterIds}

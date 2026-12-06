@@ -241,157 +241,208 @@
 }
 .team-starter-picker {
   display: grid;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  min-width: 0;
+  gap: 12px;
 }
 .team-starter-heading {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text-secondary);
 }
 .team-starter-heading h3 {
+  margin: 0;
+  color: var(--text);
   font-size: 16px;
-  font-weight: 600;
 }
 .team-starter-categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  align-items: center;
-  justify-self: start;
-  max-width: 100%;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--surface-subtle);
+  gap: 4px;
 }
 .team-starter-categories button {
-  border: 0;
-  border-radius: 6px;
-  padding: 5px 9px;
+  min-height: 30px;
+  padding: 4px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
+.team-starter-categories button:hover:enabled {
+  background: var(--surface-subtle);
+}
 .team-starter-categories button[aria-pressed='true'] {
-  background: var(--surface);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
+  background: var(--surface-hover);
+  font-weight: 600;
 }
-.team-starter-categories button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.team-starter-options,
+.team-starter-roles {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.team-starter-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 8px;
+.team-starter-item + .team-starter-item {
+  border-block-start: 1px solid var(--border);
 }
-.team-starter-option {
+.team-starter-row {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
-  min-height: 46px;
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--surface);
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+}
+.team-starter-row:has(.team-starter-option:hover:enabled),
+.team-starter-row[data-expanded='true'] {
+  background: var(--surface-subtle);
+}
+.team-starter-option {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--text);
   text-align: start;
   font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-.team-starter-option strong {
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}
-.team-starter-option-arrow {
-  color: var(--text-secondary);
-}
-.team-starter-option:hover:not(:disabled),
-.team-starter-option[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-}
-.team-starter-option[aria-pressed='true'] .team-starter-option-arrow {
-  transform: rotate(90deg);
+.team-starter-option::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
 }
 .team-starter-option:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
 }
-.team-starter-option:disabled {
+.team-starter-option:focus-visible::after,
+.team-starter-categories button:focus-visible,
+.team-starter-existing:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.team-starter-identity p {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-starter-row[data-expanded='true'] .team-starter-identity p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.team-starter-option-arrow {
+  color: var(--text-muted);
+}
+.team-starter-row[data-expanded='true'] .team-starter-option-arrow {
+  transform: rotate(90deg);
+}
+.team-starter-row:has(.team-starter-option:disabled),
+.team-starter-categories button:disabled {
   opacity: 0.55;
+}
+.team-starter-option:disabled,
+.team-starter-categories button:disabled {
   cursor: default;
 }
 .team-starter-preview {
   display: grid;
   gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
+  padding: 12px 10px 16px;
 }
-.team-starter-summary {
-  margin: 0;
-  font-weight: 600;
+.team-starter-existing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
 }
 .team-starter-preview > .smart-team-actions {
+  align-items: center;
   margin: 0;
+}
+.team-starter-preview .smart-team-actions button {
+  min-height: 34px;
+  font-size: 13px;
+}
+.team-starter-preview .smart-team-actions small {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 .team-starter-roles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 0 22px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0 18px;
 }
 .team-starter-roles li {
-  padding-block: 12px;
-  border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
+  gap: 9px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
 }
 .team-starter-member-name {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 8px;
+  align-items: center;
+  gap: 3px 7px;
+  color: var(--text);
+  font-size: 13px;
 }
 .team-starter-member-name small {
-  color: var(--text-secondary);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 12px;
 }
-.team-starter-member-copy > span {
-  display: block;
-  margin-block: 2px 6px;
-  color: var(--text-secondary);
-  font-size: 12px;
+.team-starter-member-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+.team-starter-member-copy > span,
 .team-starter-roles p {
+  display: block;
   margin: 3px 0 0;
   color: var(--text-secondary);
+  font-size: 12px;
   line-height: 1.5;
 }
-@media (max-width: 640px) {
-  .team-starter-picker {
-    padding: 12px;
-  }
-  .team-starter-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .team-starter-option {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px;
-    padding-inline: 7px;
-  }
-  .team-starter-option-arrow {
-    display: none;
+.team-starter-roles .team-starter-role-skills {
+  margin-top: 5px;
+  color: var(--text-muted);
+}
+@media (pointer: coarse) {
+  .team-starter-categories button,
+  .team-starter-existing,
+  .team-starter-preview .smart-team-actions button {
+    min-height: 44px;
   }
 }

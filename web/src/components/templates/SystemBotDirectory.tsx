@@ -18,10 +18,7 @@ export function SystemBotDirectory({
 }) {
   return (
     <section className="system-directory" aria-label={uiText('workspace:systemBotsTab')}>
-      <header className="system-directory-header">
-        <h3>{uiText('workspace:systemBotsTitle')}</h3>
-        <p>{uiText('workspace:systemBotsHelp')}</p>
-      </header>
+      <h3>{uiText('workspace:systemBotsTab')}</h3>
       {error && (
         <p role="alert" className="system-directory-error">
           {error}
@@ -29,17 +26,12 @@ export function SystemBotDirectory({
       )}
       <div className="system-directory-grid">
         {systemBots().map(({ id, profile }) => (
-          <article className="system-directory-card" key={id} data-role={id}>
+          <article className="system-directory-card" key={id}>
+            <Avatar agent={profile} size={36} />
             <div className="system-directory-identity">
-              <div className="system-directory-avatar">
-                <Avatar agent={profile} size={50} />
-              </div>
-              <div>
-                <h4>{profile.name}</h4>
-                <p>{profile.role}</p>
-              </div>
+              <h4 title={profile.name}>{profile.name}</h4>
+              <p title={profile.description}>{profile.description}</p>
             </div>
-            <p className="system-directory-description">{profile.description}</p>
             {canOpen && (
               <button
                 type="button"

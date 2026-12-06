@@ -96,16 +96,20 @@ export function BotTemplatePreview({
   userId,
   compact = false,
   skillDetails,
+  headerActions,
 }: {
   blueprint: BotBlueprint;
   avatarPath?: string;
   routineMode?: RoutineInstallMode;
   compact?: boolean;
   skillDetails?: ReactNode;
+  headerActions?: ReactNode;
 } & TemplateIdentity) {
   return (
     <section className="bot-template-preview" aria-label={uiText('bots:text_f5144e31acdc')}>
-      <div className="bot-settings-preview">
+      <div
+        className={`bot-settings-preview${headerActions ? ' template-preview-with-actions' : ''}`}
+      >
         <BotTemplateAvatar
           blueprint={blueprint}
           avatarPath={avatarPath}
@@ -117,6 +121,7 @@ export function BotTemplatePreview({
           <h3>{blueprint.profile.name}</h3>
           <p>{blueprint.profile.role}</p>
         </div>
+        {headerActions}
       </div>
       <p className="template-description">
         {blueprint.profile.description || uiText('bots:text_4fa5b0911bab')}

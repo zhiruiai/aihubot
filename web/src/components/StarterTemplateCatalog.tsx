@@ -1,5 +1,5 @@
 import { StarterCapabilitySummary } from './StarterCapabilitySummary';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import type { BotProfileDraft } from '../botProfiles';
 import type { CreationStarter } from '../../../shared/creation-requests';
@@ -13,6 +13,7 @@ import {
 } from '../starterTemplates';
 import { Avatar } from './Avatar';
 import { BotTemplatePreview } from './BotTemplatePreview';
+import { MarketplaceBrowse } from './templates/MarketplaceBrowse';
 import './StarterTemplateCatalog.css';
 export function StarterTemplateCatalog(props: {
   canCreate: boolean;
@@ -22,6 +23,7 @@ export function StarterTemplateCatalog(props: {
   onInstall?: (id: StarterTemplateId, language: Language) => void;
   installError?: string;
   excludedIds?: readonly StarterTemplateId[];
+  renderSystem?: () => ReactNode;
 }) {
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(''),
@@ -32,7 +34,8 @@ export function StarterTemplateCatalog(props: {
     const panel = preview.current;
     if (!panel) return;
     panel.focus({ preventScroll: true });
-    if (window.matchMedia('(max-width: 760px)').matches) panel.scrollIntoView({ block: 'start' });
+    if (props.onInstall || window.matchMedia('(max-width: 760px)').matches)
+      panel.scrollIntoView({ block: 'nearest' });
   }, [selected]);
   const mounted = useRef(true);
   useEffect(() => {
@@ -54,12 +57,95 @@ export function StarterTemplateCatalog(props: {
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
   const shown = visible.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
-  const item = shown.find((template) => template.id === selected);
+  const item = (props.onInstall ? templates : shown).find((template) => template.id === selected);
   const included = item ? starterBotPacks(item.id, language) : [];
   const live = () => mounted.current && latest.current.current() && !latest.current.disabled;
+  const actions =
+    item &&
+    (props.canCreate ? (
+      <div className="starter-selected-actions">
+        {props.onInstall && (
+          <button
+            type="button"
+            className="primary-button"
+            disabled={props.disabled}
+            onClick={() => {
+              if (live() && latest.current.canCreate) latest.current.onInstall?.(item.id, language);
+            }}
+          >
+            {uiText(props.disabled ? 'workspace:starterInstalling' : 'workspace:starterInstall')}
+          </button>
+        )}
+        <button
+          type="button"
+          className={props.onInstall ? 'secondary-button' : 'primary-button'}
+          disabled={props.disabled}
+          onClick={() => {
+            if (live() && latest.current.canCreate)
+              latest.current.onChoose(structuredClone(item.profile), {
+                id: item.id,
+                language,
+              });
+          }}
+        >
+          {uiText('workspace:starterUse')}
+        </button>
+      </div>
+    ) : (
+      <p className="field-help">{uiText('workspace:starterOwner')}</p>
+    ));
+  const review = item && (
+    <section
+      ref={preview}
+      tabIndex={-1}
+      className="starter-selected"
+      aria-label={uiText('workspace:starterReview')}
+    >
+      {!props.onInstall || !props.canCreate ? actions : null}
+      {props.installError && (
+        <p className="error-text" role="alert">
+          {props.installError}
+        </p>
+      )}
+      <div className="starter-selected-scroll">
+        <BotTemplatePreview
+          compact
+          headerActions={props.onInstall && props.canCreate ? actions : undefined}
+          skillDetails={<StarterCapabilitySummary skills={included} detailed />}
+          blueprint={{
+            version: 1,
+            profile: item.profile,
+            skills: included.map((pack) => ({
+              name: pack.name,
+              description: pack.description,
+              content: pack.instructions,
+            })),
+            routines: [],
+          }}
+        />
+      </div>
+    </section>
+  );
+  if (props.onInstall)
+    return (
+      <MarketplaceBrowse
+        templates={templates}
+        selected={item}
+        review={review}
+        canCreate={props.canCreate}
+        disabled={props.disabled}
+        renderSystem={props.renderSystem}
+        onSelect={(id) => {
+          if (live()) setSelected(id);
+        }}
+        onBack={() => {
+          if (live()) setSelected(undefined);
+        }}
+      />
+    );
   return (
     <section className="starter-catalog" aria-label={uiText('workspace:starterTitle')}>
-      {!props.onInstall && <p>{uiText('workspace:starterIntro')}</p>}
+      <p>{uiText('workspace:starterIntro')}</p>
       <div className="starter-filters">
         <div className="starter-search">
           <Search size={16} aria-hidden="true" />
@@ -107,26 +193,18 @@ export function StarterTemplateCatalog(props: {
                 type="button"
                 key={template.id}
                 className={`starter-card${selected === template.id ? ' selected' : ''}`}
-                style={{ '--starter-color': template.profile.color } as CSSProperties}
                 aria-pressed={selected === template.id}
                 disabled={props.disabled}
                 onClick={() => {
                   if (live()) setSelected(template.id);
                 }}
               >
-                <Avatar agent={template.profile} size={props.onInstall && !item ? 54 : 44} />
+                <Avatar agent={template.profile} size={44} />
                 <span className="starter-copy">
                   <strong>{template.profile.name}</strong>
                   <span className="starter-outcome">{template.profile.description}</span>
                   <span className="starter-meta">
                     <small>{template.category}</small>
-                    {props.onInstall && (
-                      <small>
-                        {uiText('workspace:starterSkillCount', {
-                          count: starterBotPacks(template.id, language).length,
-                        })}
-                      </small>
-                    )}
                   </span>
                 </span>
               </button>
@@ -163,75 +241,9 @@ export function StarterTemplateCatalog(props: {
             </nav>
           )}
         </div>
-        {item && (
-          <section
-            ref={preview}
-            tabIndex={-1}
-            className="starter-selected"
-            aria-label={uiText('workspace:starterReview')}
-          >
-            {props.canCreate ? (
-              <div className="starter-selected-actions">
-                {props.onInstall && (
-                  <button
-                    type="button"
-                    className="primary-button"
-                    disabled={props.disabled}
-                    onClick={() => {
-                      if (live() && latest.current.canCreate)
-                        latest.current.onInstall?.(item.id, language);
-                    }}
-                  >
-                    {uiText(
-                      props.disabled ? 'workspace:starterInstalling' : 'workspace:starterInstall',
-                    )}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={props.onInstall ? 'secondary-button' : 'primary-button'}
-                  disabled={props.disabled}
-                  onClick={() => {
-                    if (live() && latest.current.canCreate)
-                      latest.current.onChoose(structuredClone(item.profile), {
-                        id: item.id,
-                        language,
-                      });
-                  }}
-                >
-                  {uiText('workspace:starterUse')}
-                </button>
-              </div>
-            ) : (
-              <p className="field-help">{uiText('workspace:starterOwner')}</p>
-            )}
-            {props.installError && (
-              <p className="error-text" role="alert">
-                {props.installError}
-              </p>
-            )}
-            <div className="starter-selected-scroll">
-              <BotTemplatePreview
-                compact
-                skillDetails={<StarterCapabilitySummary skills={included} detailed />}
-                blueprint={{
-                  version: 1,
-                  profile: item.profile,
-                  skills: included.map((pack) => ({
-                    name: pack.name,
-                    description: pack.description,
-                    content: pack.instructions,
-                  })),
-                  routines: [],
-                }}
-              />
-            </div>
-          </section>
-        )}
+        {review}
       </div>
-      <p className="starter-notice">
-        {uiText(props.onInstall ? 'workspace:starterInstallNotice' : 'workspace:starterNotice')}
-      </p>
+      <p className="starter-notice">{uiText('workspace:starterNotice')}</p>
     </section>
   );
 }

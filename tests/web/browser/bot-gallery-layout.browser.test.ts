@@ -3,11 +3,11 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium, type Locator } from 'playwright-core';
 import catalog from '../../../shared/bot-starter-templates.json';
+import { starterBotPacks } from '../../../web/src/starterSkillPacks';
 import type { BotTemplateSummary } from '../../../shared/bot-templates';
 
 const origin = 'https://bot-gallery-layout.example.test';
 const total = Object.keys(catalog).length - 2;
-const pageCount = Math.ceil(total / 4);
 
 async function bounds(locator: Locator) {
   const box = await locator.boundingBox();
@@ -16,7 +16,7 @@ async function bounds(locator: Locator) {
 }
 
 test(
-  'Bot gallery pages and preview actions stay reachable without overlapping cards at desktop and mobile sizes',
+  'Bot Gallery shows featured and categorized templates, searches, and installs the chosen Bot across screen sizes',
   { skip: process.env.OPENBOT_BROWSER_TEST !== '1', timeout: 60000 },
   async (t) => {
     const { outputFiles } = await build({
@@ -27,12 +27,18 @@ test(
           import { createRoot } from 'react-dom/client';
           import { TemplateLibrary } from './web/src/components/templates/TemplateLibrary';
           import { initializeLanguage } from './web/src/i18n';
+          import { initializeAppearance } from './web/src/appearance';
+          initializeAppearance();
           initializeLanguage().setLanguage('zh-CN');
           const scope = {
             ticket: () => 1,
             current: () => true,
             request: async (path, method, body) => {
               if (path === '/bot-templates') return [];
+              if (path === '/starter-bots') {
+                const response = await fetch('/fixture-api/starter-bots', {method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+                return response.json();
+              }
               if (method !== 'POST' || body.locale !== 'zh-CN') throw Error('Invalid system request');
               const id = path.split('/').pop();
               return { systemBot: id, agentId: id, conversationId: 'chat-'+id,
@@ -41,7 +47,9 @@ test(
             }
           };
           createRoot(document.getElementById('root')).render(
-            <TemplateLibrary owner scope={scope} onClose={() => {}} onSystemBotOpen={(receipt) => {
+            <TemplateLibrary owner workspaceId="review-space" userId="owner" scope={scope} onClose={() => {}} onCreated={({conversation}) => {
+              document.getElementById('root').dataset.created = conversation.id;
+            }} onSystemBotOpen={(receipt) => {
               document.getElementById('root').dataset.opened = receipt.conversation.id;
             }} onOpenPublic={(path) => { document.getElementById('root').dataset.template = path; }} />
           );
@@ -63,12 +71,18 @@ test(
     const style = outputFiles.find(({ path }) => path.endsWith('.css'))!.text;
     const browser = await chromium.launch({
       headless: true,
-      executablePath: process.env.CHROME_EXECUTABLE,
+      executablePath:
+        process.env.CHROME_EXECUTABLE ||
+        (process.platform === 'darwin'
+          ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+          : undefined),
     });
     t.after(() => browser.close());
     const page = await browser.newPage({ locale: 'zh-CN' });
     page.setDefaultTimeout(5000);
     const errors: string[] = [];
+    const requests: string[] = [];
+    const colors = new Set<string>();
     let published: BotTemplateSummary[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', async (route) => {
@@ -79,118 +93,169 @@ test(
           contentType: 'text/html',
           body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${style}</style><div id="root"></div><script src="/fixture.js"></script>`,
         });
+      if (url.pathname === '/fixture-api/starter-bots') {
+        const request = route.request();
+        const { id, language, requestId } = request.postDataJSON();
+        assert.equal(request.method(), 'POST');
+        assert.equal(id, 'research');
+        assert.equal(language, 'zh-CN');
+        assert.match(requestId, /^[a-f0-9-]{36}$/i);
+        requests.push(requestId);
+        const agent = { id: 'created-research', name: '研究员', role: '核对证据' };
+        return route.fulfill({
+          json: {
+            agent,
+            conversation: { id: 'chat-created-research', isGroup: false, agentIds: [agent.id] },
+            skills: starterBotPacks('research', 'zh-CN').map(({ id: name }) => ({
+              id: 'installed-' + name,
+              agentId: agent.id,
+              name,
+              skillPackage: { frontmatter: { name } },
+            })),
+          },
+        });
+      }
       if (url.pathname === '/api/bot-template-gallery') return route.fulfill({ json: published });
       assert.equal(url.pathname, '/fixture.js');
       return route.fulfill({ contentType: 'text/javascript', body: script });
     });
-    for (const viewport of [
-      { width: 1280, height: 800 },
-      { width: 960, height: 720 },
-      { width: 390, height: 844 },
-      { width: 320, height: 560 },
-    ]) {
-      await page.setViewportSize(viewport);
+    for (const [width, height, colorScheme] of [
+      [1280, 800, 'light'],
+      [960, 720, 'dark'],
+      [390, 844, 'light'],
+      [320, 560, 'dark'],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme });
       await page.goto(origin);
       const dialog = page.getByRole('dialog', { name: 'Bot 广场' });
+      const originals = dialog.getByRole('tab', { name: 'aihubot 原创', exact: true });
+      const browse = dialog.locator('.marketplace-browse');
+      await browse.waitFor();
+      assert.equal(await originals.getAttribute('aria-selected'), 'true');
+      await page.waitForFunction(
+        (theme) => document.documentElement.dataset.theme === theme,
+        colorScheme,
+      );
+      colors.add(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor));
+      const featured = browse.getByRole('region', { name: '精选', exact: true });
+      assert.equal(
+        await browse.getByRole('region', { name: '系统 Bot' }).locator('article').count(),
+        3,
+        'system assistants also appear in the main discovery view',
+      );
+      const cards = featured.locator('.marketplace-feature');
+      assert.equal(await cards.count(), 4);
+      const boxes = await Promise.all((await cards.all()).map(bounds));
+      for (const [index, a] of boxes.entries()) {
+        assert.ok(a.x >= 0 && a.x + a.width <= width + 1, 'featured card fits horizontally');
+        for (const b of boxes.slice(index + 1))
+          assert.ok(
+            a.x + a.width <= b.x + 1 ||
+              b.x + b.width <= a.x + 1 ||
+              a.y + a.height <= b.y + 1 ||
+              b.y + b.height <= a.y + 1,
+            'featured cards do not cover one another',
+          );
+      }
+      const rows = browse.locator('.marketplace-list .marketplace-row');
+      const seen = new Set<string>();
+      const categories = browse.getByRole('group', { name: '模板分类' }).getByRole('button');
+      const categoryLabels = await categories.allTextContents();
+      assert.ok(categoryLabels.includes('销售'));
+      assert.ok(categoryLabels.includes('招聘与人事'));
+      for (const label of categoryLabels.slice(1)) {
+        await browse.getByRole('button', { name: label, exact: true }).click();
+        for (const entry of await rows.evaluateAll((elements) =>
+          elements.map((el) => el.getAttribute('aria-label') ?? ''),
+        ))
+          seen.add(entry);
+      }
+      assert.equal(
+        seen.size,
+        total,
+        'all available templates can be found through the category filters',
+      );
+      await browse.getByRole('button', { name: '全部', exact: true }).click();
+      const engineering = browse.getByRole('region', { name: '工程与设计', exact: true });
+      await engineering.getByRole('button', { name: '查看全部' }).click();
+      assert.ok((await rows.count()) > 4);
+      const design = rows.filter({ hasText: '界面体验评审员' });
+      await design.click();
+      assert.equal(
+        await dialog.getByRole('link', { name: '查看参考 Bot' }).getAttribute('href'),
+        'https://grok.com/marketplace/bots/critiquito',
+      );
+      await dialog.getByRole('button', { name: '返回广场', exact: true }).click();
+      await browse.getByRole('button', { name: '全部', exact: true }).click();
+      const beforeInstall = requests.length;
+      await cards.first().click();
+      const detail = dialog.locator('.starter-selected');
+      await detail.waitFor();
+      await dialog
+        .getByRole('button', { name: '使用模板并编辑', exact: true })
+        .click({ trial: true });
+      await dialog.getByRole('button', { name: '返回广场', exact: true }).click();
+      await page.waitForFunction(() => document.activeElement?.matches('.marketplace-feature'));
+      const company = browse.getByRole('button', { name: '企业协作', exact: true });
+      await company.click();
+      assert.equal(await company.getAttribute('aria-pressed'), 'true');
+      assert.equal(await rows.count(), 4);
+      for (const name of ['项目协调员', '飞书协作助手', '钉钉协作助手', '企业微信协作助手'])
+        await rows.getByText(name, { exact: true }).waitFor();
+      await browse.getByRole('button', { name: '全部', exact: true }).click();
+      const finder = browse.getByRole('searchbox', { name: '搜索原创模板' });
+      await finder.fill('没有这款模板');
+      await browse.getByRole('status').filter({ hasText: '没有匹配的原创模板' }).waitFor();
+      assert.equal(await rows.count(), 0);
+      assert.equal(await featured.count(), 0);
+      await finder.fill('');
+      await featured.waitFor();
+      await finder.fill('研究员');
+      assert.equal(await rows.count(), 1);
+      assert.equal(await featured.count(), 0);
+      await rows.first().press('Enter');
+      await detail.waitFor();
+      await dialog.getByRole('button', { name: '返回广场' }).click();
+      assert.equal(
+        await finder.inputValue(),
+        '研究员',
+        'returning to results preserves the search',
+      );
+      await rows.first().press('Enter');
+      await detail.waitFor();
+      assert.equal(requests.length, beforeInstall, 'browsing and previewing never install');
+      const install = dialog.getByRole('button', { name: '直接使用', exact: true });
+      const actionBounds = await bounds(install);
+      assert.ok(
+        actionBounds.y >= 0 && actionBounds.y + actionBounds.height <= height + 1,
+        `The install action fits the ${width}×${height} preview: ${JSON.stringify(actionBounds)}`,
+      );
+      await install.click();
+      await page.waitForFunction(
+        () => document.getElementById('root')?.dataset.created === 'chat-created-research',
+      );
+      assert.equal(requests.length, beforeInstall + 1);
+      const dialogBounds = await bounds(dialog);
+      assert.ok(
+        dialogBounds.x >= -1 &&
+          dialogBounds.y >= -1 &&
+          dialogBounds.x + dialogBounds.width <= width + 1 &&
+          dialogBounds.y + dialogBounds.height <= height + 1,
+      );
+      assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await dialog.getByRole('tab', { name: '系统 Bot', exact: true }).click();
       const system = dialog.getByRole('region', { name: '系统 Bot' });
       assert.equal(await system.locator('article').count(), 3);
-      assert.equal(await system.getByRole('button', { name: '打开技能助理的对话' }).count(), 1);
-      const open = system.getByRole('button', { name: '打开招聘助理的对话' });
-      await open.click();
+      await system.getByRole('button', { name: '打开招聘助理的对话' }).click();
       await page.waitForFunction(
         () => document.getElementById('root')?.dataset.opened === 'chat-recruiter',
       );
-      assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
-      await dialog.getByRole('tab', { name: 'aihubot 原创', exact: true }).click();
-      const cards = dialog.locator('.starter-card');
-      await cards.first().waitFor();
-      const header = await bounds(dialog.locator('.modal-header'));
-      const seen = new Set<string>();
-      for (let index = 0; index < pageCount; index++) {
-        assert.equal(await cards.count(), Math.min(4, total - index * 4));
-        for (const name of await cards.locator('strong').allTextContents()) seen.add(name);
-        await cards.last().click();
-        const preview = dialog.locator('.starter-selected');
-        await preview.waitFor();
-        if (viewport.width <= 760) {
-          const action = dialog.getByRole('button', { name: '直接使用', exact: true });
-          const install = await bounds(action);
-          assert.ok(
-            install.y >= 0 && install.y + install.height <= viewport.height,
-            `Primary action is visible after choosing a Bot at ${viewport.width}×${viewport.height}, page ${index + 1}: ${JSON.stringify(install)}`,
-          );
-          assert.ok(
-            await action.evaluate((button) => {
-              const box = button.getBoundingClientRect();
-              return button.contains(
-                document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
-              );
-            }),
-            'The install action is uncovered immediately after selection',
-          );
-        }
-        const pagination = await bounds(dialog.locator('.starter-pagination'));
-        const lastCard = await bounds(cards.last());
-        assert.ok(lastCard.y + lastCard.height <= pagination.y + 1, 'cards stop before pagination');
-        if (viewport.width > 760) {
-          const notice = await bounds(dialog.locator('.starter-notice'));
-          assert.ok(pagination.y + pagination.height <= notice.y, 'pagination stops before footer');
-          const grid = await dialog.locator('.starter-grid').evaluate((el) => ({
-            content: el.scrollHeight,
-            viewport: el.clientHeight,
-          }));
-          assert.ok(
-            grid.content <= grid.viewport + 1,
-            `The results fit at ${viewport.width}×${viewport.height}, page ${index + 1} (${grid.content}/${grid.viewport}px)`,
-          );
-        } else {
-          const panel = await bounds(preview);
-          assert.ok(
-            panel.y >= pagination.y + pagination.height,
-            'mobile preview follows pagination',
-          );
-          assert.equal(
-            await preview
-              .locator('.starter-selected-scroll')
-              .evaluate((el) => getComputedStyle(el).overflowY),
-            'visible',
-            'mobile content uses the catalog scroll region',
-          );
-        }
-        await dialog.getByRole('button', { name: '直接使用', exact: true }).click({ trial: true });
-        await dialog
-          .getByRole('button', { name: '使用模板并编辑', exact: true })
-          .click({ trial: true });
-        assert.deepEqual(await bounds(dialog.locator('.modal-header')), header);
-        const next = dialog.getByRole('button', { name: '下一页 Bot', exact: true });
-        if (index + 1 < pageCount) await next.click();
-        else assert.equal(await next.isDisabled(), true);
-      }
-      assert.equal(seen.size, total, 'all shipped Bot templates are reachable through real clicks');
-      await dialog.getByRole('button', { name: '上一页 Bot', exact: true }).click();
-      const category = dialog.getByRole('combobox', { name: '模板分类' });
-      assert.equal(await category.locator('option[value="企业协作"]').count(), 1);
-      await category.selectOption('企业协作');
-      assert.equal(await cards.count(), 3);
-      assert.equal(await dialog.locator('.starter-pagination').count(), 0);
-      await category.selectOption('');
-      await dialog.getByRole('searchbox').fill('研究员');
-      assert.equal(await cards.count(), 1);
-      await cards.first().press('Enter');
-      await page.keyboard.press('Tab');
-      const install = dialog.getByRole('button', { name: '直接使用', exact: true });
-      assert.equal(await install.evaluate((node) => document.activeElement === node), true);
-      const summary = dialog
-        .locator('.starter-selected .template-detail')
+      await dialog.getByRole('tab', { name: '团队模板', exact: true }).click();
+      await dialog
+        .getByRole('button', { name: /产品发布小组/ })
         .first()
-        .locator('summary');
-      await summary.click();
-      await dialog.getByRole('button', { name: '直接使用', exact: true }).click({ trial: true });
-      assert.equal(
-        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
-        false,
-      );
-      assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+        .waitFor();
 
       const publishedTab = dialog.getByRole('tab', { name: '用户发布' });
       const savedTab = dialog.getByRole('tab', { name: '我的模板' });
@@ -216,6 +281,7 @@ test(
       assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     }
 
+    assert.equal(colors.size, 2, 'dialog surface follows both application themes');
     const dialog = page.getByRole('dialog', { name: 'Bot 广场' });
     published = Array.from({ length: 12 }, (_, index) => ({
       token: String(index).padStart(43, 'a'),

@@ -114,24 +114,31 @@ test(
       navigator.mediaDevices.getUserMedia = async () => {
         capture.count++;
         const context = new AudioContext();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        gain.gain.value = 0;
         const destination = context.createMediaStreamDestination();
-        oscillator.connect(gain).connect(destination);
-        oscillator.start();
         await context.resume();
-        capture.gain = gain;
+        capture.context = context;
+        capture.destination = destination;
         capture.stream = destination.stream;
         return destination.stream;
       };
       Object.assign(window, {
         voiceFixture: {
           wave: async () => {
-            capture.gain.gain.value = 0.35;
-            await new Promise((resolve) => setTimeout(resolve, 560));
-            capture.gain.gain.value = 0;
-            await new Promise((resolve) => setTimeout(resolve, 900));
+            const context = capture.context;
+            const start = context.currentTime + 0.12;
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            // Generate a fixed utterance and trailing silence on the audio clock.
+            // Main-thread delays under load must not change the recorded WAV duration.
+            gain.gain.setValueAtTime(0.35, start);
+            gain.gain.setValueAtTime(0, start + 0.56);
+            oscillator.connect(gain).connect(capture.destination);
+            const ended = new Promise((resolve) => { oscillator.onended = resolve; });
+            oscillator.start(start);
+            oscillator.stop(start + 1.56);
+            await ended;
+            oscillator.disconnect();
+            gain.disconnect();
           },
           finish: () => {
             const value = pending;
@@ -302,10 +309,19 @@ test(
     await page.evaluate(() => (window as any).voiceFixture.wave());
     assert.equal(recognized, 0);
     await panel.getByRole('button', { name: 'Unmute microphone' }).click();
-    await page.evaluate(() => (window as any).voiceFixture.wave());
+    async function sendUtterance() {
+      await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname === `${base}/speech/transcribe` && response.ok(),
+        ),
+        page.evaluate(() => (window as any).voiceFixture.wave()),
+      ]);
+    }
+    await sendUtterance();
     await panel.getByRole('button', { name: 'Interrupt playback' }).click();
     await panel.getByText('Listening…').waitFor();
-    await page.evaluate(() => (window as any).voiceFixture.wave());
+    await sendUtterance();
     await panel.getByText('Reading the reply…').waitFor();
     await page.evaluate(() => (window as any).voiceFixture.finish());
     await panel.getByText('Listening…').waitFor();

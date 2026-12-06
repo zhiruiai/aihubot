@@ -72,7 +72,7 @@ test('Bot and shared chats give the draft its own growing row and keep tools rea
         const form = page.locator(selector);
         const draft = form.locator('textarea');
         await draft.fill('Hello');
-        const colors = new Set();
+        const colors = new Set<string>();
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme });
           await page.waitForFunction(
@@ -116,7 +116,10 @@ test('Bot and shared chats give the draft its own growing row and keep tools rea
         }
         assert.equal(colors.size, 2, 'composer surface follows the active theme');
         const short = await measure(form);
-        await draft.fill('Review the dates.\nCheck the amount.\nConfirm the owner.');
+        await draft.focus();
+        await page.keyboard.insertText(
+          ' Check the delivery dates.'.repeat(Math.ceil(short.input.width / 80)),
+        );
         const grown = await measure(form);
         assert.ok(
           grown.input.height > short.input.height && grown.input.height < grown.limit,

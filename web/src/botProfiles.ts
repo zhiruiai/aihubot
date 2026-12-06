@@ -38,6 +38,9 @@ export function newBotProfileDraft(
     ? { ...profile, color: defaultColor, avatarBodyColor: defaultColor }
     : profile;
 }
+export function withDefaultBotRole(draft: BotProfileDraft): BotProfileDraft {
+  return draft.role.trim() ? draft : { ...draft, role: uiText('workspace:createBotDefaultRole') };
+}
 export function botProfileProblem(draft: BotProfileDraft) {
   if (!draft.name.trim() || draft.name.length > 40) return uiText('bots:text_4801ed294538');
   if (!draft.role.trim() || draft.role.length > 80) return uiText('bots:text_09dcc9123bd0');

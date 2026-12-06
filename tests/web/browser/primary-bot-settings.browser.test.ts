@@ -158,6 +158,7 @@ test(
           const botName = mode === 'create' ? 'Contract reviewer' : snapshot.agents[0].name;
           if (mode === 'create') {
             await nameField.fill(botName);
+            await dialog.locator('.bot-create-options > summary').click();
             await dialog
               .getByRole('textbox', { name: 'Work role', exact: true })
               .fill('Review contracts');

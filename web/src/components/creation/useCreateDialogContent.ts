@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { GROUP_MIN_MEMBERS } from '../../../../shared/group-members';
 import { createAppConnectionScope } from '../../appConnections';
 import { useAvatarEdits } from '../../avatarImages';
-import { newBotProfileDraft, botProfileProblem, type BotProfileDraft } from '../../botProfiles';
+import {
+  newBotProfileDraft,
+  botProfileProblem,
+  withDefaultBotRole,
+  type BotProfileDraft,
+} from '../../botProfiles';
 import { useCreationRequests } from '../../creationRequests';
 import type { CreationReceipt, CreationStarter } from '../../../../shared/creation-requests';
 import { localPacks, starterBotPacks } from '../../starterSkillPacks';
@@ -138,9 +143,10 @@ export function useCreateDialogContent(props: Props & { avatarBodyColor?: string
     const selectedTitle = manual.current.customTitle
       ? manual.current.title
       : suggestedGroupTitle(selectedIds, latest.current.agents);
+    const profile = withDefaultBotRole(draft);
     const problem =
       mode === 'bot'
-        ? botProfileProblem(draft)
+        ? botProfileProblem(profile)
         : !selectedTitle.trim() ||
             selectedTitle.length > 100 ||
             /[\x00-\x1f\x7f\u2028\u2029]/.test(selectedTitle) ||
@@ -162,7 +168,7 @@ export function useCreateDialogContent(props: Props & { avatarBodyColor?: string
       const receipt =
         mode === 'group'
           ? await creation.createGroup({ title: selectedTitle.trim(), agentIds: selectedIds })
-          : await creation.createBot(draft, starter);
+          : await creation.createBot(profile, starter);
       await enterCreated(receipt, ticket);
     } catch (cause) {
       if (!scope.current(ticket)) return;

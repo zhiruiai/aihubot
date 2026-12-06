@@ -1,0 +1,90 @@
+.bot-first-tasks {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 500px);
+  padding-block: clamp(24px, 5dvh, 52px);
+  overflow-wrap: anywhere;
+}
+
+.bot-first-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bot-first-profile > div {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.bot-first-profile > div > span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.bot-first-profile button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.bot-first-profile button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.bot-first-greeting {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.bot-first-choices {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-raised);
+}
+
+.bot-first-choices h2 {
+  padding: 5px 8px 9px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.bot-first-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  text-align: start;
+}
+
+.bot-first-choices button svg {
+  color: var(--text-secondary);
+}
+
+.bot-first-choices button:hover {
+  background: var(--surface-hover);
+}
+
+@media (max-width: 430px) {
+  .bot-first-profile button {
+    padding: 8px;
+  }
+
+  .bot-first-profile button > span {
+    display: none;
+  }
+}

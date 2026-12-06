@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import { uiText } from '../i18n';
 import type { BotProfileDraft } from '../botProfiles';
 import type { AvatarEditActivity } from '../avatarImages';
@@ -5,6 +6,7 @@ import { ChevronDown, Pencil } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { AvatarPicker } from './AvatarPicker';
 import { BotModelSelect } from './BotModelSelect';
+import { CreateBotAvatar } from './creation/CreateBotAvatar';
 import './BotProfiles.css';
 export function BotProfileFields({
   draft,
@@ -19,6 +21,7 @@ export function BotProfileFields({
   onAvatarChange,
   modelSelection = false,
   compactCreation = false,
+  children,
 }: {
   draft: BotProfileDraft;
   preserveRoleColor?: boolean;
@@ -32,7 +35,26 @@ export function BotProfileFields({
   onAvatarChange?: (patch: Partial<BotProfileDraft>) => void;
   modelSelection?: boolean;
   compactCreation?: boolean;
+  children?: ReactNode;
 }) {
+  const [workOpen, setWorkOpen] = useState(
+    !!(draft.role || draft.instructions || draft.description),
+  );
+  const changeAvatar = (patch: Partial<BotProfileDraft>) =>
+    onAvatarChange ? onAvatarChange(patch) : onChange({ ...draft, ...patch });
+  const picker = (
+    <AvatarPicker
+      showPreview={!compactCreation}
+      preserveRoleColor={preserveRoleColor}
+      draft={draft}
+      locationWorkspace={locationWorkspace}
+      disabled={disabled}
+      workspaceId={workspaceId}
+      userId={userId}
+      onActivity={onAvatarActivity}
+      onChange={changeAvatar}
+    />
+  );
   const avatar = (
     <details className="bot-avatar-disclosure">
       <summary>
@@ -43,45 +65,36 @@ export function BotProfileFields({
         <span>{uiText('workspace:editBotAvatar')}</span>
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
-      <AvatarPicker
-        preserveRoleColor={preserveRoleColor}
-        draft={draft}
-        locationWorkspace={locationWorkspace}
-        disabled={disabled}
-        workspaceId={workspaceId}
-        userId={userId}
-        onActivity={onAvatarActivity}
-        onChange={(patch) =>
-          onAvatarChange ? onAvatarChange(patch) : onChange({ ...draft, ...patch })
-        }
-      />
+      {picker}
     </details>
   );
-  const identity = (
-    <>
-      <label>
-        {uiText('bots:text_194154ae5bca')}
-        <input
-          required
-          maxLength={40}
-          disabled={disabled}
-          value={draft.name}
-          onChange={(event) => onChange({ ...draft, name: event.target.value })}
-          placeholder={uiText('bots:text_3790971df7ee')}
-        />
-      </label>
-      <label>
-        {uiText('bots:text_447f856340eb')}
-        <input
-          required
-          maxLength={80}
-          disabled={disabled}
-          value={draft.role}
-          onChange={(event) => onChange({ ...draft, role: event.target.value })}
-          placeholder={uiText('bots:text_617e8e96f4d1')}
-        />
-      </label>
-    </>
+  const nameField = (
+    <label>
+      {uiText('bots:text_194154ae5bca')}
+      <input
+        required
+        maxLength={40}
+        disabled={disabled}
+        value={draft.name}
+        onChange={(event) => onChange({ ...draft, name: event.target.value })}
+        placeholder={uiText('bots:text_3790971df7ee')}
+      />
+    </label>
+  );
+  const roleField = (
+    <label>
+      {uiText('bots:text_447f856340eb')}
+      <input
+        required={!compactCreation}
+        maxLength={80}
+        disabled={disabled}
+        value={draft.role}
+        onChange={(event) => onChange({ ...draft, role: event.target.value })}
+        placeholder={uiText(
+          compactCreation ? 'workspace:createBotDefaultRole' : 'bots:text_617e8e96f4d1',
+        )}
+      />
+    </label>
   );
   const options = (
     <>
@@ -127,12 +140,28 @@ export function BotProfileFields({
   if (compactCreation)
     return (
       <>
-        <div className="bot-create-identity">{identity}</div>
-        {avatar}
-        {instructions}
-        <details className="bot-create-options">
-          <summary>{uiText('workspace:creationBotOptions')}</summary>
-          <div className="dialog-form">{options}</div>
+        <CreateBotAvatar
+          draft={draft}
+          disabled={disabled}
+          picker={picker}
+          onChange={changeAvatar}
+        />
+        <div className="bot-create-identity bot-create-name">{nameField}</div>
+        <details
+          className="bot-create-options"
+          open={workOpen}
+          onToggle={(event) => setWorkOpen(event.currentTarget.open)}
+        >
+          <summary>
+            {uiText('workspace:createBotWorkOptions')}
+            <ChevronDown size={15} aria-hidden="true" />
+          </summary>
+          <div className="dialog-form">
+            {roleField}
+            {instructions}
+            {options}
+            {children}
+          </div>
         </details>
       </>
     );
@@ -140,7 +169,10 @@ export function BotProfileFields({
     <>
       {section !== 'instructions' && (
         <>
-          <div className="bot-create-identity">{identity}</div>
+          <div className="bot-create-identity">
+            {nameField}
+            {roleField}
+          </div>
           {avatar}
           {options}
         </>

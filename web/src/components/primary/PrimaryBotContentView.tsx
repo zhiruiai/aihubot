@@ -102,7 +102,9 @@ export function PrimaryBotContentView(model: PrimaryBotContentModel) {
                   type="submit"
                   form="primary-bot-form"
                   className="primary-button"
-                  disabled={locked || avatarEdits.pending}
+                  disabled={
+                    locked || avatarEdits.pending || (mode === 'create' && !draft.name.trim())
+                  }
                 >
                   {saving ? (
                     <>

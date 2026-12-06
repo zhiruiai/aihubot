@@ -12,6 +12,7 @@ export default function FirstModelSetup(props: SettingsDialogProps & { team: boo
   const form = useId();
   const model = useModelSettingsDialog({ ...props, showManagement: false });
   const { draft, edit, locked, profile, pending, list, error } = model;
+  const configured = props.settings.configured;
   const close = () => {
     if (!model.pendingRef.current) props.onClose();
   };
@@ -31,9 +32,11 @@ export default function FirstModelSetup(props: SettingsDialogProps & { team: boo
       subtitle={uiText(
         own
           ? 'settings:firstModelVerify'
-          : props.team
-            ? 'settings:firstModelShared'
-            : 'settings:firstModelPersonal',
+          : configured
+            ? 'settings:firstUseModelReady'
+            : props.team
+              ? 'settings:firstModelShared'
+              : 'settings:firstModelPersonal',
       )}
       onClose={close}
       className="first-model-setup"
@@ -48,6 +51,11 @@ export default function FirstModelSetup(props: SettingsDialogProps & { team: boo
             >
               <ArrowLeft size={15} />
               {uiText('settings:firstModelBack')}
+            </button>
+          ) : configured ? (
+            <button type="button" className="primary-button" onClick={close}>
+              {uiText('settings:firstUseModelContinue')}
+              <ArrowRight size={15} aria-hidden="true" />
             </button>
           ) : (
             <button type="button" className="secondary-button" disabled={!!pending} onClick={close}>
@@ -68,7 +76,20 @@ export default function FirstModelSetup(props: SettingsDialogProps & { team: boo
           {error}
         </p>
       )}
-      {!list &&
+      {configured && !own && (
+        <div className="first-model-options">
+          <button type="button" disabled={locked} onClick={() => setOwn(true)}>
+            <KeyRound aria-hidden="true" />
+            <span>
+              <strong>{props.settings.model}</strong>
+              <small>{uiText('settings:firstUseModelEdit')}</small>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {(!configured || own) &&
+        !list &&
         (model.loading ? (
           <p role="status" className="model-loading">
             <Loader2 size={15} className="spin" />
@@ -83,7 +104,7 @@ export default function FirstModelSetup(props: SettingsDialogProps & { team: boo
             {uiText('settings:text_5d3bf702b137')}
           </button>
         ))}
-      {!own && list && (
+      {!configured && !own && list && (
         <div className="first-model-options">
           <button type="button" disabled={locked} onClick={() => setOwn(true)}>
             <KeyRound aria-hidden="true" />

@@ -1,0 +1,18 @@
+.first-use-screen {
+  height: 100dvh;
+  background: var(--surface);
+}
+
+.first-use-model-screen > .first-use-wordmark {
+  padding: 16px clamp(16px, 4vw, 52px);
+}
+
+.first-use-model-screen > .modal-overlay {
+  background: none;
+  backdrop-filter: none;
+  padding: 68px 16px 16px;
+}
+
+.first-use-model-screen .first-model-setup {
+  box-shadow: 0 12px 44px color-mix(in srgb, var(--text) 7%, transparent);
+}

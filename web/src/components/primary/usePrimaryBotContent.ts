@@ -6,7 +6,7 @@ import { DEFAULT_TIME_ZONE, normalizeTimeZone } from '../../../../shared/time-zo
 import type { Bootstrap } from '../../../../shared/types';
 import { ApiError } from '../../api';
 import { useAvatarEdits } from '../../avatarImages';
-import { newBotProfileDraft, botProfileProblem } from '../../botProfiles';
+import { newBotProfileDraft, botProfileProblem, withDefaultBotRole } from '../../botProfiles';
 import { confirmedPrimary, createPrimaryBotScope } from '../../primaryBot';
 import { PrimaryBotMode, Props } from './parts';
 export function usePrimaryBotContent(props: Props & { avatarBodyColor?: string }) {
@@ -168,12 +168,13 @@ export function usePrimaryBotContent(props: Props & { avatarBodyColor?: string }
       setError(uiText('bots:text_865a354e722e'));
       return;
     }
+    const profile = withDefaultBotRole(draft);
     const problem = clear
       ? ''
       : !/^([01]\d|2[0-3]):[0-5]\d$/.test(checkIn.time)
         ? uiText('bots:text_509cae761656')
         : mode === 'create'
-          ? botProfileProblem(draft)
+          ? botProfileProblem(profile)
           : !latest.current.agents.some((agent) => agent.id === agentId && !isSharedBot(agent))
             ? uiText('bots:text_40451dd72adc')
             : '';
@@ -193,7 +194,7 @@ export function usePrimaryBotContent(props: Props & { avatarBodyColor?: string }
     const body: UpdatePrimaryBot = clear
       ? { mode: 'clear', expectedRevision: base.revision }
       : mode === 'create'
-        ? { mode, bot: draft, checkIn: selectedCheckIn, expectedRevision: base.revision }
+        ? { mode, bot: profile, checkIn: selectedCheckIn, expectedRevision: base.revision }
         : { mode, agentId, checkIn: selectedCheckIn, expectedRevision: base.revision };
     running.current = true;
     writing.current = true;

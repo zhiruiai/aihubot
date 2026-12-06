@@ -1,5 +1,6 @@
 import type zh from '../zh-CN/settings';
 export default {
+  firstUseModelEdit: 'Edit model',
   firstModelTitle: 'Connect a model to your workspace',
   firstModelOwn: 'Connect your own model',
   firstModelOwnHelp: 'Use an API key, a local model or a compatible endpoint.',
@@ -7,12 +8,35 @@ export default {
   firstModelLater: 'Set up later',
   firstModelSaved: 'Default model saved. Send a message to try it.',
   firstModelShared: 'Your choice becomes the default model for this team.',
-  firstModelPersonal: 'Choose a default model to chat with your tutors and other Bots.',
+  firstModelPersonal: 'Choose a default model so your Bots can reply.',
   firstModelBack: 'Back to options',
   firstModelEndpoint: 'Custom service URL',
   firstModelKeyHelp: 'Enter a key if your service requires one. Keyless services only need a URL.',
   firstModelProfile: 'Saved profile',
   firstModelVerify: 'Send a message after saving to check the connection.',
+  firstUseModelReady: 'Your default model is ready.',
+  firstUseModelContinue: 'Continue',
+  firstUsePurposeTitle: 'What would you like help with first?',
+  firstUsePurposeWrite: 'Writing and editing',
+  firstUsePurposeOrganize: 'Organizing my work',
+  firstUsePurposeCollaborate: 'Working with my team',
+  firstUsePurposeDevelop: 'Building software',
+  firstUsePurposeLearn: 'Learning and tutoring',
+  firstUsePurposeExplore: 'Exploring ideas',
+  firstUsePurposeSkip: 'Skip for now',
+  firstUsePurposeContinue: 'Start chatting',
+  firstUseDraftWrite:
+    'Help me draft something. Start by asking who it is for and what I want them to do after reading.',
+  firstUseDraftOrganize:
+    'Help me organize today’s tasks. Start by asking what needs doing and which tasks have deadlines.',
+  firstUseDraftCollaborate:
+    'Help me turn a team project into tasks people can own. Start by asking about the goal, the people involved, and the deadline.',
+  firstUseDraftDevelop:
+    'Help me plan a software feature. Start by asking about its users, the problem it solves, and how we will know it works.',
+  firstUseDraftLearn:
+    'Help me learn a topic. Ask what I want to learn and what I already know, then give me a short question to find my starting point.',
+  firstUseDraftExplore:
+    'Help me explore an idea I have not fully worked out. Ask me what I am interested in, then suggest two ways to get started.',
   avatarMotionStyle: 'Working animation',
   avatarOpenMotion: 'Open Bot Avatar · Ribbons',
   avatarMausMotion: 'OpenMausBot · Comets',

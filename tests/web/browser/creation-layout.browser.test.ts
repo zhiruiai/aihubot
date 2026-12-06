@@ -263,22 +263,24 @@ test(
       }
       await page.goto(`${origin}/w/${workspaceId}`);
       const botDialog = page.getByRole('dialog');
-      await botDialog.locator('.modal-footer [type=submit]').click();
-      assert.equal(
-        await botDialog
-          .getByLabel('Bot name', { exact: true })
-          .evaluate((input) => input === document.activeElement),
-        true,
-      );
+      assert.equal(await botDialog.locator('.modal-footer [type=submit]').isDisabled(), true);
       await botDialog.getByLabel('Bot name', { exact: true }).fill('Synthetic created Bot');
+      const avatar = botDialog.locator('.bot-create-avatar');
+      const swatch = avatar.locator('button[data-color="#FF263C"]');
+      await swatch.click();
+      assert.equal(await swatch.getAttribute('aria-pressed'), 'true');
+      await avatar.locator('input[type="color"]:visible').fill('#087CB7');
+      assert.equal(await swatch.getAttribute('aria-pressed'), 'false');
       const avatarEditor = botDialog.locator('.bot-avatar-disclosure');
       await avatarEditor.locator('summary').click();
       const bodyColor = avatarEditor.getByRole('textbox', { name: 'Body color HEX', exact: true });
+      assert.equal(await bodyColor.inputValue(), '#087CB7');
       await bodyColor.fill('#A23CE8');
       await bodyColor.press('Enter');
       assert.equal(await bodyColor.inputValue(), '#A23CE8');
       await avatarEditor.locator('.shape-choices button').nth(2).click();
       await avatarEditor.locator('summary').click();
+      await botDialog.locator('.bot-create-options > summary').click();
       await botDialog.getByLabel('Work role', { exact: true }).fill('Researcher');
       await botDialog
         .getByLabel('Persistent instructions', { exact: true })
@@ -293,6 +295,11 @@ test(
       assert.equal(writes.at(-1)!.body.profile.color, '#A23CE8');
       assert.equal(writes.at(-1)!.body.profile.avatarBodyColor, '#A23CE8');
       assert.equal(writes.at(-1)!.body.profile.instructions, 'Verify the selected sources.');
+      await page.goto(`${origin}/w/${workspaceId}`);
+      await botDialog.getByLabel('Bot name', { exact: true }).fill('Name only');
+      await botDialog.locator('.modal-footer [type=submit]').click();
+      await page.getByText('Name only', { exact: true }).waitFor();
+      assert.equal(writes.at(-1)!.body.profile.role, 'Work assistant');
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

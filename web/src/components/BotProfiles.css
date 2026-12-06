@@ -3,26 +3,40 @@
   min-height: 44px;
 }
 .bot-creation-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 12px;
+  margin-top: 12px;
 }
-.bot-creation-options > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
+.bot-creation-options .creation-brief {
+  margin: 0;
+}
+.bot-creation-options .creation-brief:has(.creation-brief-body) {
+  flex-basis: 100%;
+}
+.bot-creation-options .secondary-button {
+  gap: 5px;
+  min-height: 30px;
   max-width: 100%;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
   white-space: normal;
   text-align: start;
+}
+.bot-creation-options .secondary-button:hover {
+  color: var(--accent);
 }
 .bot-create > .modal-body > .segmented {
   margin-bottom: 14px;
 }
 @media (min-width: 761px) {
   .modal.bot-create-bot {
-    width: min(560px, calc(100vw - 48px));
+    width: min(454px, calc(100vw - 48px));
   }
 }
 .bot-create-identity {
@@ -75,15 +89,28 @@
 .bot-settings > .modal-footer .dialog-actions {
   margin: 0;
 }
-.bot-create-options {
-  border-top: 1px solid var(--border);
-}
 .bot-create-options > summary {
-  min-height: 44px;
-  align-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  list-style: none;
   cursor: pointer;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--text-secondary);
+}
+.bot-create-options > summary::-webkit-details-marker {
+  display: none;
+}
+.bot-create-options[open] > summary svg {
+  transform: rotate(180deg);
+}
+.bot-create-options > .dialog-form {
+  margin: 6px 0 14px;
+}
+.bot-create-name input {
+  min-height: 42px;
 }
 .bot-model-selection,
 .bot-skill-selection {

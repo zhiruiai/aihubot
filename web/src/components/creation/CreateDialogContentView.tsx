@@ -105,6 +105,7 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 disabled={
                   manualLocked ||
                   avatarEdits.pending ||
+                  (mode === 'bot' && !draft.name.trim()) ||
                   (mode === 'group' && ids.length < GROUP_MIN_MEMBERS)
                 }
               >
@@ -287,30 +288,6 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
             )}
           </section>
         )}
-        {mode === 'bot' && props.canCreateBot && (
-          <div className="bot-creation-options">
-            {props.onBrowseSystemBots && (
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={manualLocked || avatarEdits.pending}
-                onClick={() => navigate(() => latest.current.onBrowseSystemBots?.())}
-              >
-                <UserPlus size={16} aria-hidden="true" />
-                {uiText('workspace:systemBotsTab')}
-              </button>
-            )}
-            <button
-              type="button"
-              className="secondary-button starter-trigger"
-              disabled={manualLocked || avatarEdits.pending}
-              onClick={model.browseStarters}
-            >
-              <Layers3 size={16} aria-hidden="true" />
-              {uiText('workspace:starterBrowse')}
-            </button>
-          </div>
-        )}
         {mode === 'team' ? (
           <SmartTeamPanel
             avatarBodyColor={props.avatarBodyColor}
@@ -336,22 +313,6 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
           />
         ) : (
           <>
-            {mode === 'bot' && props.canCreateBot && props.workspaceId && props.userId && (
-              <CreationBrief
-                kind="bot"
-                active={view === 'create' && !manualLocked && !avatarEdits.pending}
-                configured={props.modelConfigured}
-                workspaceId={props.workspaceId}
-                userId={props.userId}
-                onUse={(draft) => {
-                  if (draft.kind === 'bot')
-                    model.chooseStarter(
-                      newBotProfileDraft(props.avatarBodyColor, draft.profile),
-                      recommendedStarter(draft, currentLanguage()),
-                    );
-                }}
-              />
-            )}
             <form
               id={formId}
               className={mode === 'group' ? 'dialog-form group-create-form' : 'dialog-form'}
@@ -360,7 +321,6 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 void create();
               }}
             >
-              {mode === 'bot' && <StarterCapabilitySummary skills={model.starterPacks} />}
               {mode === 'bot' ? (
                 <BotProfileFields
                   modelSelection
@@ -379,7 +339,9 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                     avatarEdits.markChanged();
                     setDraft((current) => ({ ...current, ...patch }));
                   }}
-                />
+                >
+                  <StarterCapabilitySummary skills={model.starterPacks} />
+                </BotProfileFields>
               ) : (
                 <>
                   <div className="group-create-name">
@@ -436,6 +398,46 @@ export function CreateDialogContentView(model: CreateDialogContentModel) {
                 </>
               )}
             </form>
+            {mode === 'bot' && props.canCreateBot && (
+              <div className="bot-creation-options">
+                {props.onBrowseSystemBots && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={manualLocked || avatarEdits.pending}
+                    onClick={() => navigate(() => latest.current.onBrowseSystemBots?.())}
+                  >
+                    <UserPlus size={16} aria-hidden="true" />
+                    {uiText('workspace:systemBotsTab')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="secondary-button starter-trigger"
+                  disabled={manualLocked || avatarEdits.pending}
+                  onClick={model.browseStarters}
+                >
+                  <Layers3 size={16} aria-hidden="true" />
+                  {uiText('workspace:starterBrowse')}
+                </button>
+                {props.workspaceId && props.userId && (
+                  <CreationBrief
+                    kind="bot"
+                    active={view === 'create' && !manualLocked && !avatarEdits.pending}
+                    configured={props.modelConfigured}
+                    workspaceId={props.workspaceId}
+                    userId={props.userId}
+                    onUse={(draft) => {
+                      if (draft.kind === 'bot')
+                        model.chooseStarter(
+                          newBotProfileDraft(props.avatarBodyColor, draft.profile),
+                          recommendedStarter(draft, currentLanguage()),
+                        );
+                    }}
+                  />
+                )}
+              </div>
+            )}
           </>
         )}
       </Dialog>

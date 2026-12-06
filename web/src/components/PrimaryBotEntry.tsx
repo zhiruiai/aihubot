@@ -1,6 +1,6 @@
 import { uiText } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, Settings, UserRound, ArrowRight, Crown, Plus } from 'lucide-react';
+import { MoreHorizontal, Settings, UserRound, ArrowRight, Crown } from 'lucide-react';
 import type { BotAgent, Conversation } from '../../../shared/types';
 import type { PrimaryBotState, PrimaryCheckInStatus } from '../../../shared/primary-bot';
 import type { PrimaryBotMode } from './PrimaryBotDialog';
@@ -84,10 +84,18 @@ export function PrimaryBotTile({
       onClick={onClick}
     >
       <span className="primary-bot-portrait">
-        <Avatar agent={agent} size={44} motion={motion} sustain={working} />
-        <span className="primary-bot-mark" aria-hidden="true">
-          {agent ? <Crown size={11} /> : <Plus size={11} />}
-        </span>
+        {agent ? (
+          <>
+            <Avatar agent={agent} size={44} motion={motion} sustain={working} />
+            <span className="primary-bot-mark" aria-hidden="true">
+              <Crown size={11} />
+            </span>
+          </>
+        ) : (
+          <span className="primary-bot-unset" aria-hidden="true">
+            <Crown size={18} strokeWidth={1.65} />
+          </span>
+        )}
       </span>
       <span className="primary-bot-name">{name}</span>
       {!!unread && <span className="unread-badge">{unread}</span>}

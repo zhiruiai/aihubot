@@ -39,18 +39,20 @@ export function useConversationSidebarView(userId?: string) {
   return [value, setValue] as const;
 }
 
-function storedCollapsed(key: string) {
+function storedCollapsed(key: string, fallback: boolean) {
   try {
-    return localStorage.getItem(key) === 'true';
+    const value = localStorage.getItem(key);
+    if (value !== null) return value === 'true';
   } catch {
-    return false;
+    // The initial layout still works when storage is unavailable.
   }
+  return fallback;
 }
 
-export function useConversationSidebarCollapsed(userId?: string) {
+export function useConversationSidebarCollapsed(userId?: string, fallback = false) {
   const key = `aihubot:conversation-sidebar-collapsed:${userId ? `user:${userId}` : 'local'}`;
-  const [saved, setSaved] = useState(() => ({ key, value: storedCollapsed(key) }));
-  const value = saved.key === key ? saved.value : storedCollapsed(key);
+  const [saved, setSaved] = useState(() => ({ key, value: storedCollapsed(key, fallback) }));
+  const value = saved.key === key ? saved.value : storedCollapsed(key, fallback);
   function setValue(next: boolean) {
     setSaved({ key, value: next });
     try {

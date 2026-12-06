@@ -9,6 +9,8 @@ import { ChatComposer } from './ChatComposer';
 import { ChatHeader } from './ChatHeader';
 import { ChatMessages } from './ChatMessages';
 import { ChatStarter } from './ChatStarter';
+import { BotFirstTasks } from './BotFirstTasks';
+import { isSharedBot } from '../../../shared/shared-bots';
 import { StudyLessonShelf } from './StudyLessonShelf';
 import { lessonsForConversation, reflectionDraft, studyTutorId } from './studyLessons';
 import { ConversationDetails } from './ConversationDetails';
@@ -25,6 +27,7 @@ import { WorkspaceTaskDialogs } from './WorkspaceTaskDialogs';
 import { groupPath, type GroupAccess } from '../groupCollaboration';
 import { SharedGroupRoom, type RoomLayout } from '../platform/groupChat/SharedGroupRoom';
 import { useHumanVoiceCallActive } from '../platform/groupChat/HumanVoiceCall';
+import { useFirstWorkspaceSetup } from './useFirstWorkspaceSetup';
 
 const WorkspacePrimaryBotDialog = lazy(() => import('./WorkspacePrimaryBotDialog'));
 
@@ -52,12 +55,16 @@ export function WorkspaceLayout({
   const preview = guest ? room?.previewing : localPreview;
   const details = model.showDetail && (!guest || (!sharedList && !room?.unavailable));
   const mobileChat = guest ? !sharedList : model.mobileChat;
+  const setup = useFirstWorkspaceSetup(model, !sharedGroup);
+  const firstChat = !!setup.enteredChat && setup.enteredChat === model.selected;
+  if (setup.screen) return setup.screen;
   return (
     <main
       className={`app-shell${guest ? ' shared-group-page' : ''}${mobileChat ? ' mobile-chat-open' : ''}${preview ? ' with-website' : details ? ' with-detail' : ''}`}
     >
       <WorkspaceSidebar
         {...model}
+        compactInitially={firstChat}
         sharedGroup={sharedGroup}
         openPrimary={guest ? () => setPrimaryRoom(address) : model.openPrimary}
         sharedWorking={room?.working}
@@ -78,6 +85,7 @@ export function WorkspaceLayout({
       ) : (
         <WorkspaceContent {...model} onPreview={setLocalPreview} />
       )}
+      {setup.modelSetup}
       {(openingFromRoom || (!guest && model.modal === 'primary')) && (
         <LoadBoundary onClose={closePrimary}>
           <Suspense
@@ -145,6 +153,14 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
     ? chatGroup
     : undefined;
   const study = !!schoolGroup || lessons.length > 0;
+  const starterBot =
+    model.conversation &&
+    !model.conversation.isGroup &&
+    !model.conversation.isHumanDirect &&
+    !threadRoot &&
+    !isSharedBot(model.lead)
+      ? model.lead
+      : undefined;
   const canScheduleReview = !!schoolGroup && model.canManage && !sharedRoom;
   const ticket = model.sendScope.ticket();
   function writeReflection(prompt: string, words?: string, lesson = false) {
@@ -246,20 +262,39 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           {...model}
           people={group.people?.members}
           starter={
-            <ChatStarter
-              lead={model.lead}
-              group={chatGroup}
-              members={model.members}
-              study={study}
-              includeParentPrompt={!!schoolGroup}
-              choose={(prompt) => {
-                if (study) writeReflection(prompt);
-                else {
-                  model.setDraft(prompt);
+            starterBot ? (
+              <BotFirstTasks
+                bot={starterBot}
+                hasDraft={!!model.draft}
+                choose={(prompt) => {
+                  model.setDraft((draft) => draft || prompt);
                   model.composerRef.current?.focus();
+                }}
+                editIdentity={
+                  model.canManage
+                    ? () => {
+                        model.setInspected(starterBot.id);
+                        model.setModal('agent');
+                      }
+                    : undefined
                 }
-              }}
-            />
+              />
+            ) : (
+              <ChatStarter
+                lead={model.lead}
+                group={chatGroup}
+                members={model.members}
+                study={study}
+                includeParentPrompt={!!schoolGroup}
+                choose={(prompt) => {
+                  if (study) writeReflection(prompt);
+                  else {
+                    model.setDraft(prompt);
+                    model.composerRef.current?.focus();
+                  }
+                }}
+              />
+            )
           }
           voice={
             call.active || (model.mobileHome && !mobileChat)

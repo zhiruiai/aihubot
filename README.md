@@ -49,6 +49,8 @@ After the student explains their correction, the teacher can offer a new problem
 
 **Choose your model.** In **Settings → Models**, enter your provider, model name, and credentials or compatible local endpoint. Set a workspace default, or assign a saved profile to a particular Bot. Requests go to the provider you select.
 
+When you first open a new personal workspace in the desktop client, you can connect a model or do it later. Choose a starting task to open your Bot chat with an editable draft, or skip directly to the conversation. To make another Bot, choose a name and an avatar from **+ → Create a Bot**. The new chat offers starting tasks based on its role. You can review each draft before sending it.
+
 **Choose what to share.** On a shared service, the model runs through the service. In the desktop client, each colleague can grant their Bot access to one folder on their computer. When the owner explicitly mentions that Bot for a supported file operation, the client performs it in the selected folder. Bringing a Bot into a group keeps its owner’s private app credentials in their workspace. Other members can see the reply in the group. [Device routing and permissions](docs/architecture.md#personal-folders-in-shared-groups)
 
 ### Run from source

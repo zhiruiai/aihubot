@@ -168,11 +168,7 @@ export function WorkspacePeopleDialogs({
             setSelected(created.id);
             showChat(created.id);
             setModal(null);
-            setToast(
-              created.isGroup
-                ? uiText('workspace:text_911317d77e31')
-                : uiText('workspace:text_ae08ce06f4b0'),
-            );
+            if (created.isGroup) setToast(uiText('workspace:text_911317d77e31'));
             void refresh();
           }}
           onTeamCreated={(plan, start, confirmed) => {

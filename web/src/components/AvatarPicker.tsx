@@ -21,6 +21,7 @@ import './AvatarPicker.css';
 type Props = {
   draft: BotProfileDraft;
   preserveRoleColor?: boolean;
+  showPreview?: boolean;
   disabled?: boolean;
   workspaceId?: string;
   locationWorkspace?: () => string | undefined;
@@ -126,13 +127,18 @@ function AvatarPickerContent(props: Props) {
         </button>
       </div>
       {tab === 'original' ? (
-        <div className="avatar-picker bot-identity-picker">
-          <Avatar
-            key={`${props.draft.avatar}:${props.draft.color}`}
-            agent={props.draft}
-            size={68}
-            motion="preview"
-          />
+        <div
+          className="avatar-picker bot-identity-picker"
+          data-has-preview={props.showPreview !== false}
+        >
+          {props.showPreview !== false && (
+            <Avatar
+              key={`${props.draft.avatar}:${props.draft.color}`}
+              agent={props.draft}
+              size={68}
+              motion="preview"
+            />
+          )}
           <div className="avatar-picker-options">
             <p className="field-help">{uiText('common:text_e3b5c7f70826')}</p>
             <div className="shape-choices">
@@ -197,7 +203,7 @@ function AvatarPickerContent(props: Props) {
               if (!locked) select(event.dataTransfer.files);
             }}
           >
-            <Avatar agent={props.draft} size={64} />
+            {props.showPreview !== false && <Avatar agent={props.draft} size={64} />}
             <div>
               <strong>{uiText('common:text_d44799eac0cd')}</strong>
               <small>{uiText('common:text_1db584c5352b')}</small>

@@ -31,6 +31,15 @@
   position: relative;
   display: inline-flex;
 }
+.primary-bot-unset {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
 .primary-bot-mark {
   position: absolute;
   inset-inline-end: -1px;

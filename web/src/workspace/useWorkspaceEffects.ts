@@ -173,7 +173,7 @@ export function useWorkspaceEffects({
             : key === ',' && !e.shiftKey
               ? 'settings'
               : undefined;
-      if (!action) return;
+      if (!action || document.querySelector('.first-use-screen')) return;
       e.preventDefault();
       if (
         !sendScope.current(sendScope.ticket()) ||

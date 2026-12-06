@@ -63,6 +63,7 @@ export function WorkspaceSidebar({
   sharedUpdatedAt,
   sharedPreview,
   onOpenJoined,
+  compactInitially,
 }: Pick<
   WorkspaceModel,
   | 'mobileHome'
@@ -99,6 +100,7 @@ export function WorkspaceSidebar({
   sharedUpdatedAt?: string;
   sharedPreview?: string;
   onOpenJoined?: () => void;
+  compactInitially?: boolean;
 }) {
   const [picker, setPicker] = useState<{ scope: string; ticket: number }>();
   const [pending, setPending] = useState<SidebarAction>();
@@ -108,7 +110,10 @@ export function WorkspaceSidebar({
   const accountUser = account?.session.user;
   const collaborationUser = accountUser && !accountUser.localOnly ? accountUser.id : undefined;
   const [view, setView] = useConversationSidebarView(accountUser?.id);
-  const [collapsed, setCollapsed] = useConversationSidebarCollapsed(accountUser?.id);
+  const [collapsed, setCollapsed] = useConversationSidebarCollapsed(
+    accountUser?.id,
+    compactInitially,
+  );
   const query = mobileHome ? '' : search;
   const localConversations = useMemo(
     () =>

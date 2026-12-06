@@ -44,6 +44,7 @@
   height: 15px;
 }
 .composer-area {
+  container: composer-space / inline-size;
   position: relative;
   width: 100%;
   max-width: calc(var(--chat-lane-width) + 56px);
@@ -80,13 +81,13 @@
   border: 1px solid var(--border);
   border-radius: 17px;
   background: var(--surface-raised);
-  box-shadow: 0 2px 8px var(--shadow-soft);
+  box-shadow: 0 1px 4px var(--shadow-soft);
 }
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent),
-    0 3px 12px var(--shadow-soft);
+    0 0 0 2px color-mix(in srgb, var(--accent) 8%, transparent),
+    0 1px 5px var(--shadow-soft);
 }
 .composer-attach {
   grid-area: attach;
@@ -130,13 +131,13 @@
   max-height: min(160px, 26dvh);
   min-height: 29px;
   field-sizing: content;
-  line-height: 21px;
-  padding: 4px 6px 3px;
+  line-height: 1.47;
+  padding: 4px 8px;
   border: 0;
   outline: 0;
   background: transparent;
   box-shadow: none !important;
-  font-size: 14px;
+  font-size: 15px;
 }
 .composer-tools,
 .composer-actions {
@@ -152,6 +153,16 @@
   grid-area: actions;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+@media (pointer: fine) {
+  @container composer-space (min-width: 600px) {
+    .composer {
+      grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'attach mention tools prompt actions';
+      column-gap: 4px;
+      padding: 6px 7px;
+    }
+  }
 }
 .composer-actions .dictation-button:not(.is-recording) {
   color: var(--text-secondary);
@@ -180,6 +191,9 @@
 @media (pointer: coarse) {
   .composer {
     --composer-control-size: 44px;
+  }
+  .composer textarea {
+    font-size: 16px;
   }
 }
 .attachment-tray {

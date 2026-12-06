@@ -267,8 +267,3 @@
     margin-left: auto;
   }
 }
-/* Keep the compact messenger layout readable on standard-density displays. */
-.message-bubble {
-  font-size: 13px;
-  color: light-dark(#303034, var(--text));
-}

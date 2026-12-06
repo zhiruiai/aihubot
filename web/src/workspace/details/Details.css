@@ -1,3 +1,34 @@
+.details-panel .detail-identity h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.details-panel .detail-identity p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.details-panel .detail-identity p + p {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.details-panel .detail-section > .section-label {
+  color: var(--text-muted);
+  margin-bottom: 7px;
+}
+.details-panel .resources > button > span:nth-child(2),
+.details-panel .routine-copy,
+.details-panel .member-mini {
+  font-size: 13px;
+}
+.details-panel .resources small,
+.details-panel .routine-copy small {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.details-panel .resources small {
+  margin-top: 2px;
+}
 .detail-navigation-tabs {
   justify-content: flex-start;
   overflow-x: auto;
@@ -8,7 +39,8 @@
 .detail-navigation-tabs button {
   flex: 1 0 auto;
   min-height: 44px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .detail-navigation-tabs button:focus-visible {

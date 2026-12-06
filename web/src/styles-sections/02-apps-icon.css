@@ -163,9 +163,9 @@
   text-overflow: ellipsis;
 }
 .chat-title-copy > strong {
-  font-size: 16px;
-  font-weight: 650;
-  line-height: 1.25;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.35;
 }
 .chat-title-copy > small {
   font-size: 12px;
@@ -296,14 +296,15 @@
   font-size: 12px;
   font-weight: 550;
   color: var(--text-secondary);
-  margin: 0 0 5px 4px;
+  margin: 0 0 4px 3px;
 }
 .message-bubble {
   background: var(--bubble);
+  color: light-dark(#303034, var(--text));
   border-radius: 12px;
-  padding: 12px 15px;
-  font-size: 14px;
-  line-height: 1.65;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
   position: relative;
 }
@@ -322,7 +323,7 @@
   font-weight: 600;
 }
 .message-bubble code {
-  font-size: 12px;
+  font-size: 13px;
   background: var(--code-inline);
   border-radius: 4px;
   padding: 1px 4px;
@@ -340,8 +341,18 @@
 .message-bubble h1,
 .message-bubble h2,
 .message-bubble h3 {
-  font-size: 15px;
   margin: 10px 0 6px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.message-bubble h1 {
+  font-size: 19px;
+}
+.message-bubble h2 {
+  font-size: 17px;
+}
+.message-bubble h3 {
+  font-size: 16px;
 }
 .message-bubble blockquote {
   border-left: 2px solid var(--border-strong);

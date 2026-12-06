@@ -7,6 +7,7 @@ use axum::{
     response::sse::{Event, KeepAlive, Sse},
 };
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use tokio_stream::wrappers::ReceiverStream;
 
 #[derive(sqlx::FromRow)]
@@ -186,7 +187,20 @@ pub async fn bootstrap(
     tx.commit().await?;
     let mut room_previews =
         super::collaboration::navigation::workspace_people(&state, &grant).await?;
-    let agent_ids: std::collections::HashSet<String> = data["agents"]
+    let readable_rooms = room_previews
+        .iter()
+        .filter(|(_, room)| room.active_count.is_some())
+        .map(|(id, _)| id.as_str())
+        .collect();
+    let mut active_aliases = super::avatars::project_member_profiles(
+        &state,
+        &store,
+        &headers,
+        &readable_rooms,
+        &mut data,
+    )
+    .await?;
+    let agent_ids: HashSet<String> = data["agents"]
         .as_array()
         .into_iter()
         .flatten()
@@ -194,26 +208,18 @@ pub async fn bootstrap(
         .filter_map(|agent| agent["id"].as_str().map(str::to_owned))
         .collect();
     if let Some(conversations) = data["conversations"].as_array_mut() {
-        let mut alias_counts = MemberBotCounts::default();
-        for (index, chat) in conversations.iter_mut().enumerate() {
+        for chat in conversations {
             // Counts are viewer-specific projections. Never inherit one from a saved chat.
             if let Some(fields) = chat.as_object_mut() {
                 fields.remove("avatarMemberCount");
             }
-            let room = chat["id"].as_str().and_then(|id| room_previews.remove(id));
+            let cid = chat["id"].as_str().unwrap_or_default();
+            let room = room_previews.remove(cid);
             if chat["isGroup"] == true {
+                let aliases = active_aliases.remove(cid).unwrap_or_default();
+                let bots = active_group_roster(chat, &agent_ids, &aliases);
                 if let Some(people) = room.as_ref().map_or(Some(0), |room| room.active_count) {
-                    let bots: std::collections::HashSet<&str> = chat["agentIds"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(Value::as_str)
-                        .filter(|id| agent_ids.contains(*id))
-                        .collect();
-                    chat["avatarMemberCount"] = json!(people + bots.len() as i64);
-                    if let Some(id) = chat["id"].as_str() {
-                        alias_counts.include(&store, index, id);
-                    }
+                    chat["avatarMemberCount"] = json!(people + bots as i64);
                 }
             }
             let preview = room.unwrap_or_default();
@@ -222,7 +228,6 @@ pub async fn bootstrap(
             chat["avatarPeople"] = json!(super::collaboration::navigation::cover_names(&members));
             chat["avatarMembers"] = json!(members);
         }
-        alias_counts.complete(&state, conversations).await?;
     }
     data["computer"] = state
         .computer
@@ -230,7 +235,6 @@ pub async fn bootstrap(
         .await?
         .state()
         .await;
-    super::avatars::bootstrap_member_images(&state, &store, &headers, &mut data).await?;
     crate::shared_bots::project_snapshot(&state, &grant, &mut data).await?;
     for agent in data["agents"].as_array_mut().unwrap() {
         if agent.get("sharedBot").is_some() {
@@ -249,6 +253,30 @@ pub async fn bootstrap(
     grant.authorize(&state).await?;
     Ok(Json(data))
 }
+
+// Project only the effective seats. Stored rosters and historic authors remain intact.
+fn active_group_roster(
+    chat: &mut Value,
+    local_ids: &HashSet<String>,
+    aliases: &HashSet<String>,
+) -> usize {
+    let Some(ids) = chat["agentIds"].as_array_mut() else {
+        return 0;
+    };
+    let initial = ids.len();
+    let mut seen = HashSet::new();
+    ids.retain(|value| {
+        value.as_str().is_some_and(|id| {
+            (local_ids.contains(id) || aliases.contains(id)) && seen.insert(id.to_owned())
+        })
+    });
+    let remaining = ids.len();
+    if remaining != initial {
+        super::groups::reconcile(chat);
+    }
+    remaining
+}
+
 pub async fn events(
     Extract(state): Extract<State>,
     Path(wid): Path<String>,

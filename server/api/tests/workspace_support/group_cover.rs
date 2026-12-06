@@ -142,6 +142,9 @@ async fn covers_count_active_people_and_existing_bots_beyond_both_preview_limits
             .find(|c| c["id"] == cid || c["conversationId"] == cid)
             .unwrap();
         assert_eq!(cover["avatarMemberCount"], 23, "{cover}");
+        if path.ends_with("/bootstrap") {
+            assert_eq!(cover["agentIds"], json!(&ids[..11]));
+        }
         assert_eq!(cover["avatarMembers"].as_array().unwrap().len(), 9);
         if let Some(bots) = cover["avatarBots"].as_array() {
             assert_eq!(bots.len(), 9);

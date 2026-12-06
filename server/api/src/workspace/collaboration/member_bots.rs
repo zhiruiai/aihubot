@@ -407,11 +407,13 @@ pub(super) async fn projected_agents(
     .fetch_optional(&state.pool)
     .await?;
     let mut agents = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for id in agent_ids
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
+        .filter(|id| seen.insert(*id))
     {
         if let Some(bot) = store.get(Table::Agents, id).await? {
             let mut projected = fields(

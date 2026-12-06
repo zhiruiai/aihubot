@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, SqliteConnection};
 use std::collections::HashSet;
 
+pub(in crate::workspace) mod cover_counts;
 mod direct;
 pub(crate) mod followups;
 mod invitations;
-pub(in crate::workspace) mod cover_counts;
 pub(crate) mod member_bots;
 pub(super) mod navigation;
 pub(crate) use direct::{open_direct, title_for};
@@ -204,7 +204,6 @@ async fn snapshot(
         &[
             "id",
             "title",
-            "agentIds",
             "isGroup",
             "isHumanDirect",
             "updatedAt",
@@ -223,17 +222,22 @@ async fn snapshot(
         let calls = super::human_voice_calls::history(&state, &wid, &cid, &grant.user_id).await?;
         data["voiceCalls"] = json!(calls);
     }
-    data["agents"] = json!(
-        member_bots::projected_agents(
-            &state,
-            &store,
-            &cid,
-            &chat["agentIds"],
-            &data["members"],
-            &grant.user_id
-        )
-        .await?
+    let agents = member_bots::projected_agents(
+        &state,
+        &store,
+        &cid,
+        &chat["agentIds"],
+        &data["members"],
+        &grant.user_id,
+    )
+    .await?;
+    data["conversation"]["agentIds"] = json!(
+        agents
+            .iter()
+            .filter_map(|bot| bot["id"].as_str())
+            .collect::<Vec<_>>()
     );
+    data["agents"] = Value::Array(agents);
     data["followUp"] = followups::current(&store, &cid)
         .await?
         .unwrap_or(Value::Null);

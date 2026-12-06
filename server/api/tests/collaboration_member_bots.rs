@@ -152,15 +152,75 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
     )
     .await;
     // A surviving host alias no longer represents a member if its source Bot is removed.
-    let source = f.state.workspace.get(&f.foreign, &f.foreign).await.unwrap();
+    let host_store = f
+        .state
+        .workspace
+        .get(&f.workspace, &f.workspace)
+        .await
+        .unwrap();
+    let prior_message = json!({
+        "id":"prior-delivery-reply","conversationId":group["id"],"agentId":link["agentId"],
+        "role":"assistant","kind":"text","content":"Delivery reviewed.","status":"done",
+        "metadata":{"author":{"name":"Delivery desk"}}
+    });
+    host_store
+        .put(openbot_backend::workspace::Table::Messages, &prior_message)
+        .await
+        .unwrap();
+    let original_ids = snapshot["conversation"]["agentIds"].as_array().unwrap();
     for expected in [9, 8] {
         if expected == 8 {
-            sqlx::query("DELETE FROM agents WHERE id=?")
-                .bind(b["id"].as_str().unwrap())
-                .execute(&source.pool)
-                .await
-                .unwrap();
+            let before = host_store.sync()["revision"].as_u64().unwrap();
+            let (status, result) = f
+                .request(
+                    "DELETE",
+                    &format!("{guest}/agents/{}", b["id"].as_str().unwrap()),
+                    None,
+                    true,
+                    Some(&f.member),
+                )
+                .await;
+            assert_eq!(status, 200, "{result}");
+            assert!(host_store.sync()["revision"].as_u64().unwrap() > before);
         }
+        let current_ids: Vec<_> = original_ids
+            .iter()
+            .filter(|id| expected == 9 || **id != link["agentId"])
+            .cloned()
+            .collect();
+        let verify_history = |view: &Value| {
+            let old = view["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|message| message["id"] == prior_message["id"])
+                .unwrap();
+            assert_eq!(old["agentId"], prior_message["agentId"]);
+            assert_eq!(old["content"], prior_message["content"]);
+            assert_eq!(
+                old["metadata"]["author"],
+                prior_message["metadata"]["author"]
+            );
+        };
+        let (status, shared) = f
+            .request(
+                "GET",
+                &format!("{room}/shared"),
+                None,
+                true,
+                Some(&f.member),
+            )
+            .await;
+        assert_eq!(status, 200, "{shared}");
+        assert_eq!(shared["conversation"]["agentIds"], json!(current_ids));
+        let shared_ids: Vec<_> = shared["agents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| &a["id"])
+            .collect();
+        assert_eq!(json!(shared_ids), json!(current_ids));
+        verify_history(&shared);
         for (endpoint, key, guest) in [
             (f.path("/bootstrap"), "conversations", false),
             (f.path("/conversations"), "conversations", false),
@@ -183,8 +243,21 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
                 .find(|c| c["id"] == group["id"] || c["conversationId"] == group["id"])
                 .unwrap();
             assert_eq!(cover["avatarMemberCount"], expected, "{cover}");
+            if endpoint.ends_with("/bootstrap") {
+                assert_eq!(cover["agentIds"], json!(current_ids));
+                verify_history(&view);
+            }
         }
     }
+    let stored = host_store
+        .get(
+            openbot_backend::workspace::Table::Conversations,
+            group["id"].as_str().unwrap(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored["agentIds"], json!(original_ids));
     let (status, _) = f
         .request(
             "DELETE",

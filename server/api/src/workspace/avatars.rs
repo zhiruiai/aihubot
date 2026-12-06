@@ -12,6 +12,7 @@ use axum::{
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{Row, SqliteConnection};
+use std::collections::{HashMap, HashSet};
 
 pub async fn initialize(conn: &mut SqliteConnection) -> Result<()> {
     sqlx::query("CREATE TABLE IF NOT EXISTS avatar_assets(id TEXT PRIMARY KEY,data TEXT NOT NULL,bytes BLOB NOT NULL,published INTEGER NOT NULL DEFAULT 0 CHECK(published IN(0,1)))").execute(&mut *conn).await?;
@@ -223,16 +224,23 @@ pub(super) async fn shared_image_id(
     }
 }
 
-pub(super) async fn bootstrap_member_images(
+// The same authorized source profile supplies both the picture and the active
+// member identity. Historical profiles remain available to render old messages.
+pub(super) async fn project_member_profiles(
     state: &State,
     store: &WorkspaceStore,
     headers: &HeaderMap,
+    readable_rooms: &HashSet<&str>,
     data: &mut Value,
-) -> Result<()> {
+) -> Result<HashMap<String, HashSet<String>>> {
+    let mut active: HashMap<String, HashSet<String>> = HashMap::new();
     for agent in data["agents"].as_array_mut().into_iter().flatten() {
         let (Some(cid), Some(id)) = (agent["groupMemberBot"].as_str(), agent["id"].as_str()) else {
             continue;
         };
+        if !readable_rooms.contains(cid) {
+            continue;
+        }
         let grant =
             match access::require_conversation(state, headers, &store.workspace_id, cid, false)
                 .await
@@ -252,6 +260,7 @@ pub(super) async fn bootstrap_member_images(
         if let Some(asset) = published_id(&source, &bot).await? {
             project_room_image(agent, &cid, &id, &asset);
         }
+        active.entry(cid).or_default().insert(id);
     }
-    Ok(())
+    Ok(active)
 }

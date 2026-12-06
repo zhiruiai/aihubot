@@ -77,3 +77,22 @@ test('an answered card requires selected options and a valid answer message bind
     undefined,
   );
 });
+
+test('an answered card can contain one bounded free-text response instead of option IDs', () => {
+  const answer = {
+    optionIds: [],
+    text: '一份简报',
+    messageId: 'answer-message',
+    submittedAt: '2026-11-08T05:20:00.000Z',
+  };
+  const card = { ...pending, status: 'answered', answer };
+  assert.deepEqual(parseChatQuestion(card)?.answer, answer);
+  for (const invalid of [
+    { ...answer, optionIds: ['notes'] },
+    { ...answer, text: ' ' },
+    { ...answer, text: '首段\n次段' },
+    { ...answer, text: '😀'.repeat(251) },
+  ]) {
+    assert.equal(parseChatQuestion({ ...card, answer: invalid }), undefined);
+  }
+});

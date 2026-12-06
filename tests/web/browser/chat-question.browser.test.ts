@@ -35,17 +35,20 @@ const card: Message = {
   createdAt: now,
   metadata: { question },
 };
-const answered = (optionIds: string[], pending: Message) => {
+const answered = (optionIds: string[], pending: Message, text?: string) => {
   const q = pending.metadata!.question as ChatQuestion;
+  const answer = { optionIds, ...(text ? { text } : {}) };
   const message: Message = {
     id: 'answer-message',
     role: 'user',
     kind: 'text',
     createdAt: now,
-    content: `Question answer: ${q.question}\nSelected: ${q.options
-      .filter((option) => optionIds.includes(option.id))
-      .map((option) => option.label)
-      .join('; ')}`,
+    content:
+      text ??
+      `Question answer: ${q.question}\nSelected: ${q.options
+        .filter((option) => optionIds.includes(option.id))
+        .map((option) => option.label)
+        .join('; ')}`,
     userId: requester,
     conversationId: pending.conversationId,
     threadRootId: pending.threadRootId,
@@ -61,7 +64,7 @@ const answered = (optionIds: string[], pending: Message) => {
       agentId: pending.agentId,
       content: pending.content,
     },
-    metadata: { questionAnswer: { questionId: pending.id, optionIds } },
+    metadata: { questionAnswer: { questionId: pending.id, ...answer } },
   };
   return {
     question: {
@@ -70,7 +73,7 @@ const answered = (optionIds: string[], pending: Message) => {
         question: {
           ...q,
           status: 'answered',
-          answer: { optionIds, messageId: message.id, submittedAt: now },
+          answer: { ...answer, messageId: message.id, submittedAt: now },
         },
       },
     },
@@ -159,7 +162,9 @@ test(
       if (url.pathname === path) {
         const q = current.metadata?.question as ChatQuestion;
         const answer =
-          q.status === 'answered' ? answered(q.answer.optionIds, current).message : null;
+          q.status === 'answered'
+            ? answered(q.answer.optionIds, current, q.answer.text).message
+            : null;
         return route.fulfill({
           contentType: 'text/html',
           body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><div id="root"></div><script>window.fixtureCard=${JSON.stringify(current)};window.fixtureAnswer=${JSON.stringify(answer)}</script><script src="/fixture.js"></script>`,
@@ -178,7 +183,7 @@ test(
         assert.equal(req.headers()['x-openbot-expected-user'], requester);
         const body = req.postDataJSON();
         writes.push(body);
-        const receipt = answered(body.optionIds, current);
+        const receipt = answered(body.optionIds ?? [], current, body.text);
         if (outcome === 'badReceipt')
           return route.fulfill({
             status: 202,
@@ -237,7 +242,7 @@ test(
     await keepDraft();
     await goto('?zh');
     await form.getByText('已提交答案').waitFor();
-    assert.equal(await select('Slides').isChecked(), true);
+    assert.match(await form.locator('.chat-question-answer strong').innerText(), /Slides.*PDF/);
     assert.ok(await form.evaluate((node) => node.scrollWidth <= node.clientWidth));
     const answerMessage = page.getByRole('article', { name: 'Answer message' });
     await answerMessage.getByText('已选 Slides和PDF', { exact: true }).waitFor();
@@ -273,7 +278,7 @@ test(
     await submit.click();
     await check.click();
     await form.getByText('Answer submitted').waitFor();
-    assert.equal(await slides.isChecked(), true);
+    assert.equal(await form.locator('.chat-question-answer strong').innerText(), 'Slides');
     assert.deepEqual(writes.at(-1), { optionIds: ['pdf'] });
     assert.equal(writes.length, 4);
     await keepDraft();
@@ -286,6 +291,25 @@ test(
     await form.getByText('This question is no longer available to answer.').waitFor();
     assert.equal(await check.count(), 0);
     assert.equal(checks, 3);
+
+    current = card;
+    outcome = 'drop';
+    await goto('?zh');
+    await form.getByRole('button', { name: '自定义回答' }).click();
+    const freeText = form.getByRole('textbox', { name: '自定义回答' });
+    assert.equal(await freeText.evaluate((node) => node === document.activeElement), true);
+    await freeText.fill('  请整理成一页工作简报  ');
+    await form.getByRole('button', { name: '提交答案', exact: true }).click();
+    const confirmStatus = form.getByRole('button', { name: '查看答案状态' });
+    await confirmStatus.click();
+    assert.equal(
+      await form.locator('.chat-question-answer strong').innerText(),
+      '请整理成一页工作简报',
+    );
+    assert.deepEqual(writes.at(-1), { text: '请整理成一页工作简报' });
+    await keepDraft();
+    await goto('?zh');
+    await answerMessage.getByText('请整理成一页工作简报', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
   },
 );

@@ -105,6 +105,8 @@ export default {
   workspace: {
     questionChooseOne: 'Choose one answer.',
     questionChooseSeveral: 'Choose one or more answers.',
+    questionCustom: 'Answer in your own words',
+    questionCustomPlaceholder: 'Type your answer',
     questionAnswered: 'Answer submitted',
     questionAnswerSelection: 'Selected {{options}}',
     questionReadOnly: 'The person who started the task can answer.',

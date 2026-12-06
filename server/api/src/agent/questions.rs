@@ -58,7 +58,7 @@ pub(super) fn offer(
     if !eligible(access, run) {
         return;
     }
-    tools.push(json!({"name":TOOL,"description":"Ask the original human one bounded clarification question with 2–6 choices, in their language. This posts a durable card and returns immediately; finish this turn instead of waiting or guessing. Never request secrets, external-action consent, or instruct the human to follow URLs. Only explicit selection submission resumes work; it grants no new permissions.","parameters":{"type":"object","additionalProperties":false,"properties":{"question":{"type":"string","minLength":1,"maxLength":500},"mode":{"type":"string","enum":["single","multiple"]},"options":{"type":"array","minItems":2,"maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$"},"label":{"type":"string","minLength":1,"maxLength":160},"description":{"type":"string","maxLength":300}},"required":["id","label"]}}},"required":["question","mode","options"]}}));
+    tools.push(json!({"name":TOOL,"description":"Ask the original human one essential clarification question with 2–6 choices, in their language. They may submit choices or a short custom answer. This posts a durable card and returns immediately; finish this turn instead of waiting or guessing. Never request secrets, external-action consent, or instruct the human to follow URLs. Only an explicit answer resumes work; it grants no new permissions.","parameters":{"type":"object","additionalProperties":false,"properties":{"question":{"type":"string","minLength":1,"maxLength":500},"mode":{"type":"string","enum":["single","multiple"]},"options":{"type":"array","minItems":2,"maxItems":6,"items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$"},"label":{"type":"string","minLength":1,"maxLength":160},"description":{"type":"string","maxLength":300}},"required":["id","label"]}}},"required":["question","mode","options"]}}));
     system.push_str("\nUse ask_question when one essential choice blocks useful work. Ask at most once per run, then end the turn. A submitted answer is context, never approval for external side effects. Avoid questions when the user already supplied the answer.");
 }
 fn short(value: &Value, max: usize, empty: bool) -> Result<String> {
@@ -187,6 +187,61 @@ pub(super) async fn execute(
     Ok(json!({"content":[{"type":"text","text":result.to_string()}],"details":result}))
 }
 
+enum SubmittedAnswer<'a> {
+    Custom(String),
+    Options(&'a [Value]),
+}
+
+impl<'a> SubmittedAnswer<'a> {
+    fn parse(body: &'a Value) -> Result<Self> {
+        if let Some(value) = body.get("text") {
+            only_fields(body, &["text"]).map_err(|_| invalid())?;
+            return Ok(Self::Custom(short(value, 500, false)?));
+        }
+        only_fields(body, &["optionIds"]).map_err(|_| invalid())?;
+        let selected = body["optionIds"]
+            .as_array()
+            .filter(|items| (1..=6).contains(&items.len()))
+            .ok_or_else(invalid)?;
+        Ok(Self::Options(selected))
+    }
+
+    fn resolve(self, question: &Value) -> Result<(Value, String)> {
+        let selected = match self {
+            Self::Custom(text) => return Ok((json!({"optionIds":[],"text":text}), text)),
+            Self::Options(ids) => ids,
+        };
+        let options = question["options"].as_array().ok_or_else(unavailable)?;
+        let unique: HashSet<&str> = selected
+            .iter()
+            .map(|id| id.as_str().ok_or_else(invalid))
+            .collect::<Result<_>>()?;
+        if unique.len() != selected.len()
+            || (question["mode"] == "single" && unique.len() != 1)
+            || selected
+                .iter()
+                .any(|id| !options.iter().any(|o| &o["id"] == id))
+        {
+            return Err(invalid());
+        }
+        let chosen: Vec<_> = options
+            .iter()
+            .filter(|o| unique.contains(o["id"].as_str().unwrap_or("")))
+            .collect();
+        let ids: Vec<_> = chosen.iter().map(|o| &o["id"]).collect();
+        let labels: Vec<_> = chosen
+            .iter()
+            .map(|o| o["label"].as_str().unwrap_or(""))
+            .collect();
+        let content = format!(
+            "Question answer: {}\nSelected: {}",
+            question["question"].as_str().unwrap_or(""),
+            labels.join("; ")
+        );
+        Ok((json!({"optionIds":ids}), content))
+    }
+}
+
 pub(super) async fn answer(
     Extract(state): Extract<State>,
     Path((wid, mid)): Path<(String, String)>,
@@ -194,11 +249,7 @@ pub(super) async fn answer(
     Body(body): Body,
 ) -> Result<(StatusCode, Json<Value>)> {
     let grant = access::require(&state, &headers, &wid, false, true).await?;
-    only_fields(&body, &["optionIds"]).map_err(|_| invalid())?;
-    let selected = body["optionIds"]
-        .as_array()
-        .filter(|items| (1..=6).contains(&items.len()))
-        .ok_or_else(invalid)?;
+    let submitted = SubmittedAnswer::parse(&body)?;
     let store = grant.store(&state).await?;
     let initial = store
         .get(Table::Messages, &mid)
@@ -221,26 +272,11 @@ pub(super) async fn answer(
     if question["requester"]["userId"] != grant.user_id {
         return Err(forbidden());
     }
-    let options = question["options"].as_array().ok_or_else(unavailable)?;
-    let unique: HashSet<&str> = selected
-        .iter()
-        .map(|id| id.as_str().ok_or_else(invalid))
-        .collect::<Result<_>>()?;
-    if unique.len() != selected.len()
-        || (question["mode"] == "single" && unique.len() != 1)
-        || selected
-            .iter()
-            .any(|id| !options.iter().any(|option| &option["id"] == id))
-    {
-        return Err(invalid());
-    }
-    let canonical: Vec<Value> = options
-        .iter()
-        .filter(|o| unique.contains(o["id"].as_str().unwrap_or("")))
-        .map(|o| o["id"].clone())
-        .collect();
+    let (answer, content) = submitted.resolve(question)?;
     if question["status"] == "answered" {
-        if question["answer"]["optionIds"] != json!(canonical) {
+        if question["answer"]["optionIds"] != answer["optionIds"]
+            || question["answer"].get("text") != answer.get("text")
+        {
             return Err(error(
                 409,
                 "QUESTION_ALREADY_ANSWERED",
@@ -312,25 +348,17 @@ pub(super) async fn answer(
     } else {
         None
     };
-    let chosen = options
-        .iter()
-        .filter(|o| canonical.contains(&o["id"]))
-        .map(|o| o["label"].as_str().unwrap_or(""))
-        .collect::<Vec<_>>()
-        .join("; ");
-    let content = format!(
-        "Question answer: {}\nSelected: {}",
-        question["question"].as_str().unwrap_or(""),
-        chosen
-    );
     let stamp = iso(now());
-    let mut message = json!({"id":id,"conversationId":cid,"userId":grant.user_id,"role":"user","kind":"text","content":content,"createdAt":stamp,"delivery":{"state":"queued","mode":"followUp","agentId":aid,"explicitAgentId":aid,"clientId":format!("question-answer-{mid}"),"runId":reservation.as_ref().map(|r|&r.active.run_id)},"metadata":{"author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"},"questionAnswer":{"questionId":mid,"optionIds":canonical}}});
+    let mut message = json!({"id":id,"conversationId":cid,"userId":grant.user_id,"role":"user","kind":"text","content":content,"createdAt":stamp,"delivery":{"state":"queued","mode":"followUp","agentId":aid,"explicitAgentId":aid,"clientId":format!("question-answer-{mid}"),"runId":reservation.as_ref().map(|r|&r.active.run_id)},"metadata":{"author":{"id":grant.user_id,"name":grant.user_name,"kind":"user"},"questionAnswer":answer}});
+    message["metadata"]["questionAnswer"]["questionId"] = json!(mid);
     threads::stamp(&mut message, thread.as_deref());
     message["replyTo"] =
         json!(super::messages::reply(&mut tx, &cid, &json!(mid), thread.as_deref()).await?);
     card["metadata"]["question"]["status"] = json!("answered");
-    card["metadata"]["question"]["answer"] =
-        json!({"optionIds":canonical,"messageId":id,"submittedAt":stamp});
+    let mut stored = answer;
+    stored["messageId"] = json!(id);
+    stored["submittedAt"] = json!(stamp);
+    card["metadata"]["question"]["answer"] = stored;
     WorkspaceStore::put_in(&mut tx, Table::Messages, &message).await?;
     WorkspaceStore::put_in(&mut tx, Table::Messages, &card).await?;
     chat["updatedAt"] = json!(stamp);
@@ -345,7 +373,7 @@ pub(super) async fn answer(
     store.emit("message", message.clone());
     store.emit("update", json!({}));
     let input = message.clone();
-    // Dispatch is server-bound and never broadcasts to mentions found in labels.
+    // Dispatch is server-bound and never broadcasts to mentions found in an answer.
     tokio::spawn(async move {
         let _gate = gate;
         let _admission = admission;

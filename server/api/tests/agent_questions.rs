@@ -1,4 +1,6 @@
 mod agent_delegation_support;
+#[path = "agent_questions/custom_answer.rs"]
+mod custom_answer;
 mod workspace_support;
 use agent_delegation_support::{Group, Model, call, finish, role, wait_gate};
 use openbot_backend::{db::State, workspace::Table};

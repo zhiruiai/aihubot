@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   normalizeChatQuestionSelection,
+  normalizeCustomQuestionAnswer,
   parseChatQuestion,
   type ChatQuestion,
 } from '../../../../shared/chat-questions';
@@ -44,12 +45,16 @@ function matchingQuestion(value: unknown, { message, question }: ChatQuestionPro
     : undefined;
 }
 
-function acceptedQuestion(value: unknown, props: ChatQuestionProps, optionIds: string[]) {
+type Response = { optionIds: string[] } | { text: string };
+
+function acceptedQuestion(value: unknown, props: ChatQuestionProps, submitted: Response) {
   const receipt = object(value);
   const answer = matchingQuestion(receipt?.question, props);
   const message = object(receipt?.message);
   const delivery = object(message?.delivery);
   const marker = object(object(message?.metadata)?.questionAnswer);
+  const optionIds = 'optionIds' in submitted ? submitted.optionIds : [];
+  const text = 'text' in submitted ? submitted.text : undefined;
   const sameOptions = (selected: unknown) =>
     Array.isArray(selected) &&
     selected.length === optionIds.length &&
@@ -57,6 +62,7 @@ function acceptedQuestion(value: unknown, props: ChatQuestionProps, optionIds: s
   if (
     answer?.status !== 'answered' ||
     !sameOptions(answer.answer.optionIds) ||
+    answer.answer.text !== text ||
     message?.id !== answer.answer.messageId ||
     message.role !== 'user' ||
     message.userId !== props.question.requester.userId ||
@@ -66,7 +72,9 @@ function acceptedQuestion(value: unknown, props: ChatQuestionProps, optionIds: s
     delivery?.agentId !== props.message.agentId ||
     delivery?.mode !== 'followUp' ||
     marker?.questionId !== props.message.id ||
-    !sameOptions(marker.optionIds)
+    !sameOptions(marker.optionIds) ||
+    marker.text !== text ||
+    (text !== undefined && message.content !== text)
   )
     return;
   return answer;
@@ -78,12 +86,18 @@ export function useChatQuestion(props: ChatQuestionProps) {
   const mounted = useRef(true);
   const inFlight = useRef(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [custom, setCustom] = useState(false);
+  const [customText, setCustomText] = useState('');
   const [phase, setPhase] = useState<Phase>('ready');
   const [failed, setFailed] = useState(false);
   const [confirmed, setConfirmed] = useState<ChatQuestion>();
   const question =
     props.question.status === 'answered' ? props.question : (confirmed ?? props.question);
-  const selected = question.status === 'answered' ? question.answer.optionIds : picked;
+  const selected =
+    question.status === 'answered' ? question.answer.optionIds : custom ? [] : picked;
+  const text = custom ? normalizeCustomQuestionAnswer(customText) : undefined;
+  const optionIds = custom ? undefined : normalizeChatQuestionSelection(question, selected);
+  const submitted = text ? { text } : optionIds ? { optionIds } : undefined;
   const requester = props.userId === question.requester.userId;
   const allowed = requester && props.localTargetAvailable && question.status === 'pending';
   const busy = phase === 'sending' || phase === 'checking';
@@ -98,8 +112,9 @@ export function useChatQuestion(props: ChatQuestionProps) {
   function select(id: string) {
     if (!selectEnabled || inFlight.current || !latest.current.current()) return;
     setFailed(false);
+    setCustom(false);
     setPicked((old) =>
-      question.mode === 'single'
+      custom || question.mode === 'single'
         ? [id]
         : old.includes(id)
           ? old.filter((item) => item !== id)
@@ -107,10 +122,21 @@ export function useChatQuestion(props: ChatQuestionProps) {
     );
   }
 
+  function chooseCustom() {
+    if (!selectEnabled || inFlight.current || !latest.current.current()) return;
+    setFailed(false);
+    setCustom(true);
+  }
+
+  function editCustom(value: string) {
+    if (!selectEnabled || inFlight.current || !latest.current.current()) return;
+    setFailed(false);
+    setCustomText(value);
+  }
+
   async function respond(check = false) {
     const original = latest.current;
-    const optionIds = normalizeChatQuestionSelection(question, selected);
-    if (!allowed || !original.current() || inFlight.current || !optionIds) return;
+    if (!allowed || !original.current() || inFlight.current || !submitted) return;
     if (check ? phase !== 'unknown' : phase !== 'ready' && phase !== 'retry') return;
     inFlight.current = true;
     setFailed(false);
@@ -138,10 +164,10 @@ export function useChatQuestion(props: ChatQuestionProps) {
         const result = await original.request<unknown>(
           `/messages/${encodeURIComponent(original.message.id)}/answer`,
           'POST',
-          { optionIds },
+          submitted,
         );
         if (!mounted.current) return;
-        const receipt = acceptedQuestion(result, original, optionIds);
+        const receipt = acceptedQuestion(result, original, submitted);
         if (!receipt) {
           setPhase('unknown');
           return;
@@ -187,6 +213,11 @@ export function useChatQuestion(props: ChatQuestionProps) {
     failed,
     selectEnabled,
     select,
+    custom,
+    customText,
+    chooseCustom,
+    editCustom,
+    canRespond: !!submitted,
     respond,
   };
 }

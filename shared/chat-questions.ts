@@ -6,6 +6,7 @@ export interface ChatQuestionOption {
 
 export interface ChatQuestionAnswer {
   optionIds: string[];
+  text?: string;
   messageId: string;
   submittedAt: string;
 }
@@ -33,6 +34,11 @@ const text = (value: unknown, limit: number, allowEmpty = false): value is strin
   (allowEmpty || !!value.trim()) &&
   value.length <= limit &&
   !/\p{Cc}/u.test(value);
+
+export function normalizeCustomQuestionAnswer(value: unknown) {
+  const trimmed = typeof value === 'string' ? value.trim() : undefined;
+  return text(trimmed, 500) ? trimmed : undefined;
+}
 
 function parseOption(value: unknown): ChatQuestionOption | undefined {
   if (
@@ -112,18 +118,29 @@ export function parseChatQuestion(value: unknown): ChatQuestion | undefined {
   if (
     value.status !== 'answered' ||
     !record(answer) ||
-    !only(answer, ['optionIds', 'messageId', 'submittedAt']) ||
+    !only(answer, ['optionIds', 'text', 'messageId', 'submittedAt']) ||
     !id(answer.messageId) ||
     typeof answer.submittedAt !== 'string' ||
     answer.submittedAt.length > 40 ||
     !Number.isFinite(Date.parse(answer.submittedAt))
   )
     return;
-  const optionIds = normalizeChatQuestionSelection(question, answer.optionIds);
+  const custom = normalizeCustomQuestionAnswer(answer.text);
+  const optionIds =
+    answer.text === undefined
+      ? normalizeChatQuestionSelection(question, answer.optionIds)
+      : custom && Array.isArray(answer.optionIds) && answer.optionIds.length === 0
+        ? []
+        : undefined;
   if (!optionIds) return;
   return {
     ...question,
     status: 'answered',
-    answer: { optionIds, messageId: answer.messageId, submittedAt: answer.submittedAt },
+    answer: {
+      optionIds,
+      ...(custom ? { text: custom } : {}),
+      messageId: answer.messageId,
+      submittedAt: answer.submittedAt,
+    },
   };
 }

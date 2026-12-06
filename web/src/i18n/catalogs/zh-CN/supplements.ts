@@ -99,6 +99,8 @@ export default {
   workspace: {
     questionChooseOne: '请选择一项。',
     questionChooseSeveral: '请选择一项或多项。',
+    questionCustom: '自定义回答',
+    questionCustomPlaceholder: '输入你的回答',
     questionAnswered: '已提交答案',
     questionAnswerSelection: '已选 {{options}}',
     questionReadOnly: '只有任务发起者可以回答。',

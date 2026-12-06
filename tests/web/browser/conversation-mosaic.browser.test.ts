@@ -276,11 +276,14 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   const newcomer = { id: 'person-c', name: 'Lian Chen', avatarVersion: 'photo-3' };
   room.avatarMembers = [...conversation.avatarMembers, newcomer];
   room.avatarMemberCount = 5;
-  snapshot.sync.revision++;
+  const publishRoster = async () => {
+    snapshot.sync.revision++;
+    await page.evaluate((revision) => {
+      window.dispatchEvent(new CustomEvent('fixture-workspace-update', { detail: revision }));
+    }, snapshot.sync.revision);
+  };
   await page.route('**/bootstrap', (route) => route.fulfill({ json: snapshot }));
-  await page.evaluate((revision) => {
-    window.dispatchEvent(new CustomEvent('fixture-workspace-update', { detail: revision }));
-  }, snapshot.sync.revision);
+  await publishRoster();
   for (const container of areas) {
     const cover = container.locator('.compact-group-portrait');
     await cover.locator('.compact-group-remainder').waitFor();
@@ -299,10 +302,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   }
   room.avatarMembers = [conversation.avatarMembers[0], newcomer];
   room.avatarMemberCount = 4;
-  snapshot.sync.revision++;
-  await page.evaluate((revision) => {
-    window.dispatchEvent(new CustomEvent('fixture-workspace-update', { detail: revision }));
-  }, snapshot.sync.revision);
+  await publishRoster();
   for (const container of areas) {
     const cover = container.locator('.compact-group-portrait');
     await cover.locator('.compact-group-remainder').waitFor({ state: 'detached' });
@@ -316,6 +316,19 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
       await slots.nth(3).locator('[data-avatar-eye-color]').getAttribute('data-avatar-eye-color'),
       second.avatarEyeColor,
     );
+  }
+  // Sending an invitation records the owner as a real member before a colleague joins.
+  room.hasOtherPeople = false;
+  room.agentIds = [first.id];
+  room.avatarMembers = [{ id: 'owner', name: 'Test Owner', avatarVersion: 'owner-photo' }];
+  room.avatarPeople = ['Test Owner'];
+  room.avatarMemberCount = 2;
+  await publishRoster();
+  for (const area of areas) {
+    const cover = area.locator('.compact-group-portrait[data-count="2"]');
+    await cover.locator('img[src="/api/account/avatars/owner/owner-photo"]').waitFor();
+    await cover.locator('img.avatar-image').waitFor();
+    assert.equal(await cover.locator('.compact-group-remainder').count(), 0);
   }
 });
 

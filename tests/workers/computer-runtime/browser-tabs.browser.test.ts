@@ -175,11 +175,21 @@ test(
         const lines = createInterface({ input: child.stdout });
         child.stdin.on('error', () => {});
         stop = async () => {
+          stop = undefined;
           child.stdin.end('close\n');
-          const force = setTimeout(() => child.kill('SIGKILL'), 8_000);
+          let forced = false;
+          const force = setTimeout(() => {
+            forced = child.kill('SIGKILL');
+          }, 8_000);
           try {
-            const [code] = await exited;
-            assert.equal(code, 0);
+            const [code, signal] = await exited;
+            assert.equal(
+              code,
+              0,
+              forced
+                ? 'Executor exceeded the 8s shutdown deadline'
+                : `Executor exited with ${signal ?? code}`,
+            );
           } finally {
             clearTimeout(force);
             lines.close();
@@ -245,7 +255,6 @@ test(
       assert.equal(await readFile(join(workspace, 'report.txt'), 'utf8'), 'Fixture report');
 
       await stop?.();
-      stop = undefined;
       const restarted = await start();
       assert.deepEqual(await restarted({ type: 'browser_tabs' }), { tabs: [], truncated: false });
       const restored = await restarted({ type: 'browser_navigate', url: `${origin}/session` });

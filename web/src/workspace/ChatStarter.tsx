@@ -11,11 +11,13 @@ export function ChatStarter({
   members,
   choose,
   study,
+  includeParentPrompt,
 }: {
   lead?: BotAgent;
   group?: Conversation;
   members?: BotAgent[];
   study?: boolean;
+  includeParentPrompt?: boolean;
   choose: (prompt: string) => void;
 }) {
   const systemPrompt = systemBotPrompt(lead?.systemBot);
@@ -25,7 +27,7 @@ export function ChatStarter({
           label: uiText('workspace:studyBringProblem'),
           draft: uiText('workspace:studyProblemDraft'),
         },
-        ...(group
+        ...(includeParentPrompt
           ? [
               {
                 label: uiText('workspace:studyParent'),

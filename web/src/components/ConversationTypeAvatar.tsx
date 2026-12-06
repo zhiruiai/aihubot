@@ -55,7 +55,9 @@ export function ConversationTypeAvatar({
   const group = kind === 'bot-group' || kind === 'human-group';
   if (kind === 'bot' && avatarBots.length)
     return <Avatar agent={avatarBots[0]} size={size ?? 40} still />;
-  if (kind === 'bot-group' && avatarBots.length) {
+  const includesPerson =
+    people.length > 0 && avatarMemberCount !== undefined && avatarMemberCount > avatarBots.length;
+  if (kind === 'bot-group' && avatarBots.length && !includesPerson) {
     return (
       <GroupAvatar
         agents={avatarBots}
@@ -147,7 +149,12 @@ export function ConversationGroupAvatar({
   const projected =
     conversation?.avatarBots ?? (conversation?.avatarBot ? [conversation.avatarBot] : []);
   const profiles = agents.length ? agents : projected;
-  if (conversation && (shared || !profiles.length))
+  const visiblePeople = conversation?.avatarMembers ?? conversation?.avatarPeople;
+  const includesOwner =
+    !!visiblePeople?.length &&
+    conversation?.avatarMemberCount !== undefined &&
+    conversation.avatarMemberCount > profiles.length;
+  if (conversation && (shared || includesOwner || !profiles.length))
     return (
       <ConversationTypeAvatar
         kind={shared ? 'human-group' : 'bot-group'}
@@ -155,8 +162,8 @@ export function ConversationGroupAvatar({
         visualId={conversation.id}
         size={size}
         avatarMemberCount={conversation.avatarMemberCount}
-        avatarPeople={shared ? conversation.avatarPeople : undefined}
-        avatarMembers={shared ? conversation.avatarMembers : undefined}
+        avatarPeople={conversation.avatarPeople}
+        avatarMembers={conversation.avatarMembers}
         avatarBots={profiles}
       />
     );

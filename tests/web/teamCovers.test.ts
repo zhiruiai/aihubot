@@ -28,6 +28,25 @@ test('a team mosaic follows the actual role colors through edits and roster chan
   verify([...teachers, ...teachers]);
 });
 
+test('summary portraits distinguish a real owner seat from implicit personal-space ownership', async () => {
+  const { ConversationTypeAvatar } = await compile('web/src/components/ConversationTypeAvatar.tsx');
+  const cover = {
+    kind: 'bot-group',
+    title: 'Desk',
+    avatarMembers: [{ id: 'owner', name: 'Test Owner', avatarVersion: 'photo' }],
+    avatarBots: [{ avatar: 'orb', color: '#226688' }],
+  };
+  const shared = render(ConversationTypeAvatar, { ...cover, avatarMemberCount: 2 });
+  assert.ok(shared.includes('/api/account/avatars/owner/photo'));
+  assert.ok(shared.includes('#226688'));
+  assert.ok(!shared.includes('compact-group-remainder'));
+  const personal = render(ConversationTypeAvatar, { ...cover, avatarMemberCount: 1 });
+  assert.ok(personal.includes('data-count="1"'));
+  assert.ok(personal.includes('#226688'));
+  assert.ok(!personal.includes('group-person-initial'));
+  assert.ok(!personal.includes('compact-group-remainder'));
+});
+
 test('every starter uses the global look and has distinct role colors in both languages', () => {
   for (const team of catalog.en) {
     const local = catalog['zh-CN'].find(({ id }) => id === team.id)!;

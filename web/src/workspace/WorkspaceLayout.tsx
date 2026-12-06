@@ -251,6 +251,7 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
               group={chatGroup}
               members={model.members}
               study={study}
+              includeParentPrompt={!!schoolGroup}
               choose={(prompt) => {
                 if (study) writeReflection(prompt);
                 else {

@@ -97,8 +97,11 @@ Instructions and files remain available in the package preview. A repeated insta
 of the same package reuses the existing version. An update explicitly replaces the
 reviewed active version and retains the old version in history.
 Disabling a skill removes it from future task context;
-restoring it uses the existing review and version checks. In chat, type `/` to
-explicitly select an enabled skill for a task.
+restoring it uses the existing review and version checks. In a personal Bot chat or
+a group of your Bots, type `/` for available skills or `@` for Bots and skills.
+Selecting a skill attaches it to the draft for its owning Bot. Use **+** beside
+the message to include a connected app. In a shared group, `@` addresses the
+people and Bots in that group.
 
 Enabled skills are filtered by Bot identity before reaching the model. A proposed,
 disabled or foreign Bot's skill cannot be selected for execution. Skills describe

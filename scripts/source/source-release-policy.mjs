@@ -112,6 +112,8 @@ const reviewedDocumentationMedia = new Set([
   'docs/demo/bot-appearance-studio.webp',
   'docs/demo/grade-seven-equation.png',
   'docs/demo/school-family-coaching.webp',
+  'docs/demo/sidebar-collapsed.png',
+  'docs/demo/sidebar-expanded.png',
   'docs/demo/skill-creation.gif',
   'docs/demo/skill-library.gif',
   'docs/demo/team-templates.gif',

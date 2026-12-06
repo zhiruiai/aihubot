@@ -22,6 +22,8 @@ Ai-HuBot 是一个让同事和各自的 Bot 在同一个群里共同写稿、评
 
 点侧栏顶部带皇冠的头像，直接进入主 Bot 对话。点消息上方的头像和名字，可以查看它的资料、技能和记忆。进入 Bot 群后，同一位置显示成员组合头像和群名，点开就能查看群详情。
 
+会话列表把名称和时间放在第一行，最新消息放在下一行。五人群显示三位成员的头像和「+2」。收起侧栏后，仍可通过同一组头像找到原来的群。[展开侧栏](docs/demo/sidebar-expanded.png) · [收起侧栏](docs/demo/sidebar-collapsed.png)
+
 ![侧栏中的主 Bot 头像入口和打开的聊天界面](docs/demo/workspace-primary-bot.png)
 
 在 Bot 对话里输入 `/`，可以搜索当前可用的技能。输入 `@`，可以按名称选择 Bot 或技能。在共享群里，`@` 可以点名同事或 Bot。要在个人 Bot 对话中使用外部工具，先到「连接应用」完成连接，再点输入框旁的 **+** 选择。[技能与模型](docs/bot-models-and-skills.md) · [连接应用](docs/app-connections.md)

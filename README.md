@@ -22,6 +22,8 @@ This is human-in-the-loop (HITL) collaboration. The group can have several human
 
 The portrait with the crown at the top of the sidebar opens your primary Bot. Click its name above the messages to open its files, skills, and memory. In a Bot group, the same control shows the group’s member portraits and opens its details.
 
+In the conversation list, the latest message appears below the name and time. A five-member group shows three member portraits and `+2`. Collapse the sidebar to keep those same portraits in a single column. [Expanded sidebar](docs/demo/sidebar-expanded.png) · [Collapsed sidebar](docs/demo/sidebar-collapsed.png)
+
 ![Primary Bot in the sidebar with its conversation open](docs/demo/workspace-primary-bot.png)
 
 Type `/` to search the skills available in the current Bot conversation. Type `@` to choose a Bot or a skill by name. In shared groups, use `@` to address colleagues and Bots. To use an external tool in a personal Bot chat, connect it under **Connect apps**, then select it from **+** beside the message. [Skills and models](docs/bot-models-and-skills.md) · [App connections](docs/app-connections.md)

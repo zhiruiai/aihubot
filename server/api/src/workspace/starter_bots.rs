@@ -23,10 +23,14 @@ static CATALOG: LazyLock<Value> = LazyLock::new(|| {
 pub(super) fn profile(id: &str, language: &str) -> Option<Value> {
     let template = CATALOG.get(id)?;
     let text = template["locales"].get(language)?;
-    Some(json!({
+    let mut profile = json!({
         "name":text["name"],"role":text["role"],"description":text["description"],
         "instructions":text["instructions"],"avatar":template["avatar"],"color":template["color"],
-    }))
+    });
+    if let Some(material) = template.get("avatarMaterial") {
+        profile["avatarMaterial"] = material.clone();
+    }
+    Some(profile)
 }
 
 fn invalid() -> ApiError {

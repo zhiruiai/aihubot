@@ -63,6 +63,8 @@ Future<List<OriginalBotTemplate>> loadOriginalBotTemplates(
           field: localized[field] as String,
         'avatar': template['avatar'] as String,
         'color': template['color'] as String,
+        if (template['avatarMaterial'] case final String material)
+          'avatarMaterial': material,
         'avatarImageId': null,
       },
       language: locale,

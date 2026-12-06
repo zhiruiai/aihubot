@@ -1,4 +1,5 @@
 import catalog from '../../shared/bot-starter-templates.json';
+import type { AvatarMaterial } from '../../shared/types';
 import type { BotProfileDraft } from './botProfiles';
 import { currentLanguage } from './i18n';
 export type StarterTemplateId = keyof typeof catalog;
@@ -11,7 +12,8 @@ export type StarterTemplate = {
 export function starterTemplates(): StarterTemplate[] {
   const language = currentLanguage();
   return starterIds.map((id) => {
-    const { avatar, color, locales } = catalog[id];
+    const template: (typeof catalog)[StarterTemplateId] & { avatarMaterial?: string } = catalog[id];
+    const { avatar, color, avatarMaterial, locales } = template;
     const { name, role, description, instructions, category } = locales[language];
     return {
       id,
@@ -24,6 +26,7 @@ export function starterTemplates(): StarterTemplate[] {
         avatar: avatar as BotProfileDraft['avatar'],
         color,
         avatarImageId: null,
+        ...(avatarMaterial ? { avatarMaterial: avatarMaterial as AvatarMaterial } : {}),
       },
     };
   });

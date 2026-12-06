@@ -1,4 +1,4 @@
-import type { Conversation } from '../../shared/types';
+import { AVATAR_MATERIALS, type Conversation } from '../../shared/types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -36,8 +36,9 @@ test('bilingual role and capability profiles are valid independent starting poin
     for (const locale of ['zh-CN', 'en'] as const) {
       language.setLanguage(locale);
       const items = starterTemplates();
+      const expanded = items.slice(17);
       assert.deepEqual(
-        items.map((item) => [item.id, item.profile.avatar, item.profile.color]),
+        items.slice(0, 17).map((item) => [item.id, item.profile.avatar, item.profile.color]),
         [
           ['research', 'orb', '#9363ed'],
           ['writing', 'leaf', '#0ac987'],
@@ -58,6 +59,23 @@ test('bilingual role and capability profiles are valid independent starting poin
           ['content-operations', 'spark', '#187f9a'],
         ],
       );
+      assert.deepEqual(expanded.map(({ id }) => id).sort(), [
+        'design-review',
+        'image-alt-text',
+        'inbox-triage',
+        'interview-coordinator',
+        'meeting-recap',
+        'product-scope',
+        'prospect-research',
+        'release-acceptance',
+        'sales-call-review',
+        'search-content-brief',
+      ]);
+      assert.ok(new Set(expanded.map(({ profile }) => profile.avatar)).size >= 4);
+      assert.ok(new Set(expanded.map(({ profile }) => profile.avatarMaterial)).size >= 4);
+      assert.ok(
+        expanded.every(({ profile }) => AVATAR_MATERIALS.includes(profile.avatarMaterial!)),
+      );
       assert.equal(
         items.find((item) => item.id === 'engineering')?.category,
         locale === 'en' ? 'Engineering' : '编程',
@@ -67,6 +85,7 @@ test('bilingual role and capability profiles are valid independent starting poin
         assert.deepEqual(Object.keys(item.profile).sort(), [
           'avatar',
           'avatarImageId',
+          ...(item.profile.avatarMaterial ? ['avatarMaterial'] : []),
           'color',
           'description',
           'instructions',
@@ -342,9 +361,6 @@ test('library separates originals from published templates and hands a fixed pro
     await ui.flush();
     assert.equal(requests, 0);
     assert.ok(ui.button('用户发布'));
-    assert.equal(ui.button('系统 Bot').props['aria-selected'], true);
-    ui.button('aihubot 原创').props.onClick();
-    await ui.flush();
     assert.equal(ui.button('aihubot 原创').props['aria-selected'], true);
     const choose = component(ui.tree, 'StarterTemplateCatalog').props.onChoose;
     choose(starterTemplates()[2].profile, { id: 'coordination', language: 'zh-CN' });

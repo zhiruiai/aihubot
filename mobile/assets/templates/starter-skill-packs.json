@@ -16,7 +16,17 @@
     "feishu-assistant": ["connector-development"],
     "dingtalk-assistant": ["connector-development"],
     "wecom-assistant": ["connector-development"],
-    "content-operations": ["content-operations", "zhihu-article-publishing"]
+    "content-operations": ["content-operations", "zhihu-article-publishing"],
+    "inbox-triage": ["issue-triage", "work-coordination"],
+    "prospect-research": ["customer-review", "evidence-review"],
+    "sales-call-review": ["commitment-trace", "customer-review"],
+    "meeting-recap": ["commitment-trace", "work-coordination"],
+    "search-content-brief": ["content-production", "evidence-review"],
+    "design-review": ["ui-flow-review", "requirements-review"],
+    "image-alt-text": ["contextual-alt-text", "editorial-review"],
+    "interview-coordinator": ["interview-loop-planning", "work-coordination"],
+    "product-scope": ["requirements-review", "decision-brief"],
+    "release-acceptance": ["release-review", "scenario-testing"]
   },
   "teams": {
     "launch": {
@@ -676,6 +686,90 @@
       "artifact": {
         "path": "assets/correction-card.md",
         "content": "# 作业订正卡 / Homework correction card\n\n- 学科、单元与本题要求 / Subject, unit and prompt\n- 学生的原话或步骤 / Original words or steps\n- 哪一步已经会了 / What worked\n- 第一个卡点及判断依据 / First difficulty and evidence\n- 给过的一条提示 / One hint offered\n- 学生自己的订正与解释 / Learner’s revision and explanation\n- 换一个条件后的题目 / Transfer question\n- 复测答复或待验证 / Actual retry or pending\n- 下次复习的一件事 / One item to revisit\n- 家长可问的一句话与停止点 / A question for the parent and where to stop today\n- 已同意的复习安排（如有） / Agreed review, if any\n"
+      }
+    },
+    "commitment-trace": {
+      "locales": {
+        "zh-CN": {
+          "name": "承诺与决议溯源",
+          "description": "从通话或会议中提取可确认的承诺、责任人和证据位置。",
+          "instructions": "按议题读取记录，为每个待办找出实际承诺的人和原文位置。把明确决定、建议与待确认问题分开，同一议题出现修订时记录最新结论。交付前核对日期和承接人，让主持人确认有争议的归属。",
+          "checklist": [
+            "每条承诺可以定位到时间点或段落。",
+            "将明确的负责人、截止时间和待认领项分开。",
+            "对照旧记录标记已完成、被替代或仍待确认的结论。"
+          ]
+        },
+        "en": {
+          "name": "Commitment tracing",
+          "description": "Recover decisions and promises with accountable owners and source locations.",
+          "instructions": "Read the record by topic. Find the actual speaker and source location for each proposed action. Separate decisions from suggestions and open questions. Record later revisions along with the current position. Verify dates and ownership, and ask the meeting lead to resolve contested attribution.",
+          "checklist": [
+            "Each commitment points to a timestamp or passage.",
+            "Owners, deadlines and unclaimed actions are explicitly identified.",
+            "Compare the previous record to identify completed, superseded and open items."
+          ]
+        }
+      },
+      "artifact": {
+        "path": "assets/commitments.csv",
+        "content": "topic,evidence_location,speaker,decision_or_proposal,action,owner,due_date,confirmation,status\n"
+      }
+    },
+    "contextual-alt-text": {
+      "locales": {
+        "zh-CN": {
+          "name": "图像替代文本编辑",
+          "description": "按图片用途、相邻文案与图表数据写作和校对替代说明。",
+          "instructions": "把图片与页面语境一起阅读。对于装饰、信息、链接或图表分别确定用户所需信息。先写简洁的文本替代，再判定是否需要长说明或数据表。将拟定文本放回相邻正文检查重复、歧义和遗漏，由内容作者核对无法从图片确认的事实。",
+          "checklist": [
+            "记录图片位置及其对当前任务的作用。",
+            "逐项核对重要文字、数值、单位和可交互图片的目标。",
+            "将短说明与图注一同朗读，确认复杂图表的长说明可到达。"
+          ]
+        },
+        "en": {
+          "name": "Contextual alternative text",
+          "description": "Review image purpose, nearby copy and chart data before writing a text alternative.",
+          "instructions": "Read the image together with its page context. Identify the reader’s need for decoration, information, a link or a chart. Draft a concise alternative and determine whether a long description or data table is needed. Read it alongside the surrounding text for repetition or ambiguity. Ask the author about details the image cannot establish.",
+          "checklist": [
+            "Record the image location and its purpose in the task.",
+            "Verify essential wording, values, units and destinations of functional images.",
+            "Read the resulting text in context and check access to any long description."
+          ]
+        }
+      },
+      "artifact": {
+        "path": "assets/image-alternatives.csv",
+        "content": "location,purpose,adjacent_caption,short_alternative,long_description,author_question,review_status\n"
+      }
+    },
+    "interview-loop-planning": {
+      "locales": {
+        "zh-CN": {
+          "name": "面试轮次编排",
+          "description": "按时区、可用时间及岗位考察目标组织面试轮次。",
+          "instructions": "把提供的时段换算到同一基准时区，保留候选人与面试官各自看到的当地时间。排好轮次与缓冲，检查是否存在冲突或重复考察。按参与范围准备两份安排草稿，取得当事人确认后再发送邀请。",
+          "checklist": [
+            "面试日期、当地时间与时区可相互核对。",
+            "每轮有一位负责人和可回答的岗位相关问题。",
+            "区分拟定和确认的场次，变更通知只涉及受影响的人。"
+          ]
+        },
+        "en": {
+          "name": "Interview loop planning",
+          "description": "Arrange interview stages around availability, time zones and role-specific questions.",
+          "instructions": "Normalize the supplied slots to one reference time zone while retaining each participant’s local date and time. Build a feasible sequence with buffers and check for clashes and repeated interview topics. Prepare separate candidate and interviewer drafts, and collect confirmation before sending invitations.",
+          "checklist": [
+            "Dates, local times and time zones reconcile.",
+            "Each round has a responsible interviewer and a job-relevant question.",
+            "Distinguish proposed and confirmed slots; address changes to affected participants."
+          ]
+        }
+      },
+      "artifact": {
+        "path": "assets/interview-loop.csv",
+        "content": "round,focus,interviewer,start_utc,candidate_local_time,interviewer_local_time,duration_minutes,buffer_minutes,status\n"
       }
     }
   },

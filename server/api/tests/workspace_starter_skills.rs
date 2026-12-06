@@ -152,6 +152,68 @@ async fn starter_install_is_owner_only_idempotent_and_saves_real_package_resourc
 }
 
 #[tokio::test]
+async fn marketplace_templates_install_the_previewed_profile_and_skills_without_side_effects() {
+    let catalog: Value =
+        serde_json::from_str(include_str!("../../../shared/bot-starter-templates.json")).unwrap();
+    let packs: Value =
+        serde_json::from_str(include_str!("../../../shared/starter-skill-packs.json")).unwrap();
+    let f = Fixture::new().await;
+    let baseline = f.bootstrap().await;
+    for (index, id) in [
+        "inbox-triage",
+        "prospect-research",
+        "sales-call-review",
+        "meeting-recap",
+        "search-content-brief",
+        "design-review",
+        "image-alt-text",
+        "interview-coordinator",
+        "product-scope",
+        "release-acceptance",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let language = if index % 2 == 0 { "zh-CN" } else { "en" };
+        let (status, result) = post(&f, "/starter-bots", request(id, language)).await;
+        assert_eq!(status, 201, "{id}");
+        let agent = &result["agent"];
+        let template = &catalog[id];
+        for field in ["name", "description", "instructions", "role"] {
+            assert_eq!(
+                agent[field], template["locales"][language][field],
+                "{id}: {field}"
+            );
+        }
+        assert_eq!(agent["avatarMaterial"], template["avatarMaterial"]);
+        assert!(
+            agent["avatarMaterial"].is_string(),
+            "{id} must have a material"
+        );
+        assert_eq!(agent["avatar"], template["avatar"]);
+        assert_eq!(agent["color"], template["color"]);
+        assert_eq!(result["conversation"]["agentIds"], json!([agent["id"]]));
+        let installed = result["skills"].as_array().unwrap();
+        let expected = packs["bots"][id].as_array().unwrap();
+        assert!(!expected.is_empty());
+        for skill in expected {
+            assert!(
+                installed.iter().any(|entry| entry["name"] == *skill
+                    && entry["agentId"] == agent["id"]
+                    && entry["skillPackage"]["frontmatter"]["name"] == *skill
+                    && entry["status"] == "active"),
+                "{id}: missing skill {skill}",
+            );
+        }
+    }
+    let after = f.bootstrap().await;
+    for field in ["messages", "routines", "apps", "settings"] {
+        assert_eq!(after[field], baseline[field], "{field}");
+    }
+    f.close().await;
+}
+
+#[tokio::test]
 async fn failed_package_write_rolls_back_everything_and_retry_uses_same_request() {
     let f = Fixture::new().await;
     let before = f.bootstrap().await;

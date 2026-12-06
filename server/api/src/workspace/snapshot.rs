@@ -1,4 +1,4 @@
-use super::{Table, WorkspaceStore, access};
+use super::{Table, WorkspaceStore, access, collaboration::cover_counts::MemberBotCounts};
 use crate::{db::State, error::Result};
 use axum::{
     Json,
@@ -14,6 +14,7 @@ struct ConversationSummary {
     id: String,
     title: String,
     is_group: bool,
+    bot_count: i64,
     updated_at: String,
     bots: String,
 }
@@ -28,6 +29,7 @@ pub async fn conversations(
     // Match the sidebar's target: a one-Bot chat uses its Bot's roster entry.
     // Human direct chats are already returned by the collaboration memberships API.
     let cover_bots = super::profiles::COVER_BOTS;
+    let bot_count = super::profiles::COVER_BOT_COUNT;
     let rows = sqlx::query_as::<_, ConversationSummary>(&format!(
         "WITH sidebar AS (
              SELECT json_extract(entry.value,'$.target.kind') AS kind,
@@ -43,7 +45,8 @@ pub async fn conversations(
                          THEN json_extract(data,'$.agentIds[0]') END AS bot_id
              FROM conversations WHERE json_extract(data,'$.isHumanDirect') IS NOT 1
          )
-         SELECT c.id,title,is_group,updated_at,{cover_bots} AS bots
+         SELECT c.id,title,is_group,updated_at,{cover_bots} AS bots,
+                CASE WHEN is_group THEN {bot_count} ELSE 0 END AS bot_count
          FROM chats c
          WHERE CASE WHEN c.bot_id IS NULL
              THEN c.id NOT IN (SELECT target_id FROM sidebar WHERE kind='conversation' AND target_id IS NOT NULL)
@@ -57,8 +60,13 @@ pub async fn conversations(
     let mut room_previews =
         super::collaboration::navigation::workspace_people(&state, &grant).await?;
     let mut conversations = Vec::with_capacity(rows.len());
+    let mut alias_counts = MemberBotCounts::default();
     for chat in rows {
-        let preview = room_previews.remove(&chat.id).unwrap_or_default();
+        let room = room_previews.remove(&chat.id);
+        // A room without a collaboration roster has no human seats. A present roster
+        // with a hidden count belongs to somebody else and must not reveal its size.
+        let human_count = room.as_ref().map_or(Some(0), |room| room.active_count);
+        let preview = room.unwrap_or_default();
         let has_people = preview.has_other_people;
         let members = preview.members;
         let allow_images = chat.is_group && (!has_people || grant.is_owner || !members.is_empty());
@@ -70,7 +78,7 @@ pub async fn conversations(
             allow_images.then_some(grant.user_id.as_str()),
         )
         .await?;
-        conversations.push(json!({
+        let mut summary = json!({
             "id": chat.id,
             "title": chat.title,
             "isGroup": chat.is_group,
@@ -80,8 +88,16 @@ pub async fn conversations(
             "avatarMembers": members,
             "avatarBot": bots.first(),
             "avatarBots": bots,
-        }));
+        });
+        if chat.is_group {
+            if let Some(people) = human_count {
+                summary["avatarMemberCount"] = json!(people + chat.bot_count);
+                alias_counts.include(&store, conversations.len(), &chat.id);
+            }
+        }
+        conversations.push(summary);
     }
+    alias_counts.complete(&state, &mut conversations).await?;
     grant.authorize(&state).await?;
     Ok(Json(json!({ "conversations": conversations })))
 }
@@ -170,17 +186,43 @@ pub async fn bootstrap(
     tx.commit().await?;
     let mut room_previews =
         super::collaboration::navigation::workspace_people(&state, &grant).await?;
+    let agent_ids: std::collections::HashSet<String> = data["agents"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|agent| agent.get("groupMemberBot").is_none())
+        .filter_map(|agent| agent["id"].as_str().map(str::to_owned))
+        .collect();
     if let Some(conversations) = data["conversations"].as_array_mut() {
-        for chat in conversations {
-            let preview = chat["id"]
-                .as_str()
-                .and_then(|id| room_previews.remove(id))
-                .unwrap_or_default();
+        let mut alias_counts = MemberBotCounts::default();
+        for (index, chat) in conversations.iter_mut().enumerate() {
+            // Counts are viewer-specific projections. Never inherit one from a saved chat.
+            if let Some(fields) = chat.as_object_mut() {
+                fields.remove("avatarMemberCount");
+            }
+            let room = chat["id"].as_str().and_then(|id| room_previews.remove(id));
+            if chat["isGroup"] == true {
+                if let Some(people) = room.as_ref().map_or(Some(0), |room| room.active_count) {
+                    let bots: std::collections::HashSet<&str> = chat["agentIds"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str)
+                        .filter(|id| agent_ids.contains(*id))
+                        .collect();
+                    chat["avatarMemberCount"] = json!(people + bots.len() as i64);
+                    if let Some(id) = chat["id"].as_str() {
+                        alias_counts.include(&store, index, id);
+                    }
+                }
+            }
+            let preview = room.unwrap_or_default();
             chat["hasOtherPeople"] = json!(preview.has_other_people);
             let members = preview.members;
             chat["avatarPeople"] = json!(super::collaboration::navigation::cover_names(&members));
             chat["avatarMembers"] = json!(members);
         }
+        alias_counts.complete(&state, conversations).await?;
     }
     data["computer"] = state
         .computer

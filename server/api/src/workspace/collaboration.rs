@@ -16,6 +16,7 @@ use std::collections::HashSet;
 mod direct;
 pub(crate) mod followups;
 mod invitations;
+pub(in crate::workspace) mod cover_counts;
 pub(crate) mod member_bots;
 pub(super) mod navigation;
 pub(crate) use direct::{open_direct, title_for};

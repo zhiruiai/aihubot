@@ -96,6 +96,8 @@ export type ConversationBotCover = Pick<
   Partial<Pick<BotAgent, 'id'>>;
 
 export interface ConversationCover {
+  /** Total active people and member Bots for groups whose roster the viewer can read. */
+  avatarMemberCount?: number;
   /** Visible members in roster order, capped per kind for compact chat covers. */
   avatarPeople?: string[];
   avatarMembers?: { id: string; name: string; avatarVersion?: string }[];

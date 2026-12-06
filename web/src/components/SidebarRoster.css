@@ -1,13 +1,6 @@
 .roster-action-host {
   position: relative;
 }
-.roster-conversation {
-  padding-right: 43px;
-}
-.roster-recents .collaboration-conversation,
-.roster-conversation {
-  --conversation-type-size: 44px;
-}
 .roster-conversation[data-conversation-kind='human-group'] .status-dot {
   inset-inline-start: 0;
   inset-inline-end: auto;
@@ -46,64 +39,44 @@
   color: var(--text-muted);
 }
 
-@media (min-width: 761px) {
-  .conversation-sidebar:not([data-sidebar-collapsed='true'])
-    .conversation-row:is(
-      [data-conversation-kind='human-group'],
-      [data-conversation-kind='direct']
-    ) {
-    --conversation-type-size: 40px;
-    gap: 10px;
-    min-height: 58px;
-    padding: 8px;
-  }
-  .conversation-row:is([data-conversation-kind='human-group'], [data-conversation-kind='direct'])
-    .conversation-heading {
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 3px;
-    line-height: 1.35;
-  }
-  .conversation-row time {
-    font-variant-numeric: tabular-nums;
-  }
-  .conversation-row:has(> .unread-badge) .roster-conversation-detail {
-    padding-inline-end: 24px;
-  }
+/* Keep the menu out of the text columns until a pointer or keyboard needs it. */
+.roster-conversation:has(> .unread-badge) .roster-conversation-detail {
+  padding-inline-end: 28px;
 }
-
-/* The desktop overflow button occupies the timestamp slot only while it's in use. */
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .roster-conversation:is([data-conversation-kind='human-group'], [data-conversation-kind='direct'])
-    + .roster-more {
-    top: 3px;
-    right: 4px;
-    width: 30px;
-    height: 27px;
+.roster-conversation + .roster-more {
+  inset: 2px 4px auto auto;
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .roster-conversation + .roster-more {
     opacity: 0;
     pointer-events: none;
   }
-  .roster-action-host:is(:hover, :focus-within)
-    > .roster-conversation:is(
-      [data-conversation-kind='human-group'],
-      [data-conversation-kind='direct']
-    )
-    + .roster-more {
+  .roster-action-host:is(:hover, :focus-within) > .roster-conversation + .roster-more {
     opacity: 1;
     pointer-events: auto;
   }
-  .roster-action-host:is(:hover, :focus-within)
-    > .roster-conversation:is(
-      [data-conversation-kind='human-group'],
-      [data-conversation-kind='direct']
-    )
-    time {
-    opacity: 0;
+  .roster-action-host:is(:hover, :focus-within) > .roster-conversation time {
+    min-width: 24px;
+    visibility: hidden;
   }
 }
-@media (min-width: 761px) and (hover: none), (min-width: 761px) and (pointer: coarse) {
-  .conversation-sidebar:not([data-sidebar-collapsed='true']) .conversation-row.roster-conversation {
-    padding-inline-end: 44px;
+@media (hover: none), (pointer: coarse) {
+  .roster-conversation + .roster-more {
+    inset: auto 3px 0 auto;
+    width: 36px;
+    height: 26px;
+  }
+  .roster-conversation .roster-conversation-detail {
+    padding-inline-end: 30px;
+  }
+  .roster-conversation:has(> .unread-badge) .roster-conversation-detail {
+    padding-inline-end: 56px;
+  }
+  .roster-conversation > .unread-badge {
+    inset-inline-end: 39px;
   }
 }
 .roster-menu {
@@ -147,7 +120,7 @@
   width: 100%;
   padding-right: 43px;
 }
-.roster-section > .roster-action-host > .roster-more {
+.roster-section-toggle + .roster-more {
   top: 0;
 }
 .roster-section-empty {

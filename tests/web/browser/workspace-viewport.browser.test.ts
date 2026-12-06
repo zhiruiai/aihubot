@@ -17,6 +17,61 @@ async function withinViewport(page: Page, selector: string) {
   );
 }
 
+test('Bot group actions open from a compact desktop capsule or full-size touch targets', async (t) => {
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.CHROME_EXECUTABLE ||
+      (process.platform === 'darwin'
+        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+        : undefined),
+  });
+  t.after(() => browser.close());
+  for (const hasTouch of [false, true]) {
+    const context = await browser.newContext({
+      hasTouch,
+      viewport: { width: hasTouch ? 390 : 1280, height: 844 },
+    });
+    try {
+      const page = await context.newPage();
+      const url = await workspaceViewportFixture(page, undefined, {
+        conversations: [
+          {
+            id: 'chat-0',
+            title: 'Review group',
+            isGroup: true,
+            agentIds: ['reviewer'],
+            updatedAt: '2026-11-25T10:00:00Z',
+            unread: 0,
+            pinned: false,
+          },
+        ],
+      });
+      await page.goto(url);
+      const toolbar = page.locator('.chat-header[data-group][data-floating] .chat-header-actions');
+      const more = toolbar.getByRole('button', { name: 'More chat options' });
+      await more.waitFor();
+      assert.equal((await toolbar.boundingBox())?.height, hasTouch ? 48 : 32);
+      assert.equal((await more.boundingBox())?.height, hasTouch ? 44 : 28);
+      if (hasTouch) {
+        assert.equal((await more.boundingBox())?.width, 44);
+        await more.tap();
+      } else {
+        await toolbar.getByRole('button', { name: 'View computer' }).press('Tab');
+        assert.ok(
+          await more.evaluate(
+            (button) =>
+              button.matches(':focus-visible') && getComputedStyle(button).outlineWidth === '2px',
+          ),
+        );
+        await more.press('Enter');
+      }
+      await toolbar.locator('.dropdown-menu button').first().waitFor();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test(
   'attachments keep chat, input and navigation usable in narrow desktop viewports',
   { timeout: 120_000 },
@@ -68,6 +123,7 @@ test(
                 borderless: getComputedStyle(header).borderBottomWidth === '0px',
                 roundedActions:
                   parseFloat(getComputedStyle(toolbar).borderRadius) >= actions.height / 2,
+                toolbarHeight: actions.height,
                 controls: toolbar.querySelectorAll('.icon-button').length,
               };
             });
@@ -78,6 +134,7 @@ test(
               titleLayout.transparent && titleLayout.borderless && titleLayout.roundedActions,
             );
             assert.equal(titleLayout.controls, 2);
+            assert.equal(titleLayout.toolbarHeight, 32);
             if (width > 480) assert.ok(titleLayout.offset <= 2, 'Bot title is centered');
             const input = page.locator('.composer textarea');
             const draft = Array.from(

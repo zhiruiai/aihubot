@@ -63,34 +63,6 @@
   .conversation-list {
     padding: 0 10px;
   }
-  .conversation-row {
-    padding: 13px 11px;
-    gap: 12px;
-    min-height: 75px;
-    border-radius: 11px;
-  }
-  .conversation-row.selected {
-    background: light-dark(#f0eff2, var(--accent-soft));
-  }
-  .conversation-avatar > .avatar,
-  .conversation-avatar > .group-avatar {
-    width: 46px !important;
-    height: 46px !important;
-  }
-  .conversation-avatar > .avatar > svg {
-    width: 46px;
-    height: 46px;
-  }
-  .conversation-heading > span {
-    font-size: 14px;
-  }
-  .conversation-heading time {
-    font-size: 12px;
-  }
-  .conversation-preview {
-    font-size: 12px;
-    margin-top: 5px;
-  }
   .profile-button > span:last-child {
     font-size: 12px;
   }

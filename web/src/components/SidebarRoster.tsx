@@ -170,13 +170,13 @@ export function SidebarRosterList(props: ListProps) {
                   kind={kind}
                   conversation={conversation}
                   agents={agents}
-                  size={44}
+                  size={40}
                   motion={activity.motion}
                   sustain={working}
                   activeAgentId={activity.agentId}
                 />
               ) : (
-                <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
+                <Avatar agent={agents[0]} size={40} motion={activity.motion} sustain={working} />
               )}
               {working && !waiting && <span className="status-dot working" />}
             </span>

@@ -170,6 +170,7 @@ function joinedLink(group: JoinedGroup): ConversationLinkProps {
     href: groupPath(group),
     workspaceId: group.workspaceId,
     avatarMembers: group.avatarMembers,
+    avatarMemberCount: group.avatarMemberCount,
     avatarPeople: group.avatarPeople,
     avatarBot: group.avatarBot,
     avatarBots: group.avatarBots,
@@ -236,6 +237,7 @@ export function CollaborationConversations({
         visualId: conversation.id,
         workspaceId: homeWorkspaceId,
         avatarMembers: conversation.avatarMembers,
+        avatarMemberCount: conversation.avatarMemberCount,
         avatarPeople: conversation.avatarPeople,
         avatarBot: conversation.avatarBot,
         avatarBots: conversation.avatarBots,
@@ -365,6 +367,7 @@ function ConversationLink({
   workspaceId,
   viewerId,
   avatarMembers,
+  avatarMemberCount,
   visualId,
   avatarPeople,
   avatarBot,
@@ -378,10 +381,11 @@ function ConversationLink({
   onNavigate,
 }: ConversationLinkProps) {
   const label = uiText(conversationKindLabel[kind]);
+  const people = avatarMembers?.length ? avatarMembers.map((member) => member.name) : avatarPeople;
   const members =
-    !preview && kind === 'human-group' && avatarPeople?.length
+    !preview && kind === 'human-group' && people?.length
       ? new Intl.ListFormat(currentLanguage(), { style: 'narrow' }).format(
-          avatarPeople.map(personDisplayName),
+          people.map(personDisplayName),
         )
       : '';
   return (
@@ -396,6 +400,7 @@ function ConversationLink({
     >
       <span className="conversation-avatar">
         <ConversationTypeAvatar
+          avatarMemberCount={avatarMemberCount}
           kind={kind}
           title={title}
           visualId={visualId}

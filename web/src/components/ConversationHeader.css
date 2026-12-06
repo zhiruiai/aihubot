@@ -244,29 +244,50 @@
 .chat-header[data-floating] .chat-header-actions {
   grid-column: 3;
   justify-self: end;
+}
+.chat-header:is([data-floating], [data-group]) .chat-header-actions {
+  --action-width: 30px;
+  --action-height: 28px;
   gap: 2px;
-  padding: 3px;
+  padding: 1px 3px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-raised);
   box-shadow: 0 2px 5px var(--shadow-soft);
 }
-.chat-header[data-floating] .chat-header-actions .icon-button {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+.chat-header:is([data-floating], [data-group]) .chat-header-actions .menu-wrap {
+  display: flex;
+}
+.chat-header:is([data-floating], [data-group]) .chat-header-actions .icon-button {
+  width: var(--action-width);
+  min-width: var(--action-width);
+  height: var(--action-height);
+  border-radius: 999px;
   padding: 0;
 }
-.chat-header[data-floating] .group-members-button {
-  min-width: 30px;
+.chat-header:is([data-floating], [data-group]) .chat-header-actions .icon-button:focus-visible {
+  outline-offset: -2px;
 }
 .chat-header[data-floating] .chat-title .conversation-type-avatar {
   --conversation-type-size: 28px;
 }
-.chat-header[data-floating]
+.chat-header:is([data-floating], [data-group])
   :is(.chat-computer-trigger, .group-members-button, .roster-hidden-label)
   > span {
   display: none;
+}
+@media (pointer: coarse) {
+  .chat-header:is([data-floating], [data-group]) .chat-header-actions {
+    --action-width: 44px;
+    --action-height: 44px;
+  }
+  .chat-header[data-floating] {
+    height: 50px;
+  }
+  .chat-header[data-floating] + .messages-scroll {
+    padding-block-start: 54px;
+    scroll-padding-block-start: 54px;
+  }
 }
 @media (max-width: 480px) {
   .chat-header[data-floating] {

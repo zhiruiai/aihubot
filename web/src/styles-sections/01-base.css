@@ -153,19 +153,20 @@ button {
   width: 100%;
   display: flex;
   align-items: center;
-  padding: 10px 8px;
-  gap: 9px;
-  border-radius: 9px;
+  --conversation-type-size: 40px;
+  padding: 6px 8px;
+  gap: 10px;
+  border-radius: 8px;
   text-align: left;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
   position: relative;
-  min-height: 64px;
+  min-height: 52px;
 }
 .conversation-row:hover {
   background: var(--surface-hover);
 }
 .conversation-row.selected {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 76%, var(--surface-subtle));
 }
 .conversation-avatar {
   flex-shrink: 0;
@@ -306,8 +307,9 @@ button {
 }
 .conversation-heading {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: baseline;
+  line-height: 18px;
+  gap: 6px;
   margin-bottom: 2px;
 }
 .conversation-heading > span {
@@ -319,8 +321,10 @@ button {
   flex: 1;
 }
 .conversation-heading time {
+  flex: none;
   color: var(--text-muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .conversation-preview {

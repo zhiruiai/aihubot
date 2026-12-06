@@ -151,6 +151,40 @@ async fn group_members_bring_their_own_bots_without_exporting_private_definition
         400,
     )
     .await;
+    // A surviving host alias no longer represents a member if its source Bot is removed.
+    let source = f.state.workspace.get(&f.foreign, &f.foreign).await.unwrap();
+    for expected in [9, 8] {
+        if expected == 8 {
+            sqlx::query("DELETE FROM agents WHERE id=?")
+                .bind(b["id"].as_str().unwrap())
+                .execute(&source.pool)
+                .await
+                .unwrap();
+        }
+        for (endpoint, key, guest) in [
+            (f.path("/bootstrap"), "conversations", false),
+            (f.path("/conversations"), "conversations", false),
+            ("/api/group-memberships".to_owned(), "groups", true),
+        ] {
+            let (status, view) = f
+                .request(
+                    "GET",
+                    &endpoint,
+                    None,
+                    guest,
+                    Some(if guest { &f.member } else { &f.owner }),
+                )
+                .await;
+            assert_eq!(status, 200, "{view}");
+            let cover = view[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["id"] == group["id"] || c["conversationId"] == group["id"])
+                .unwrap();
+            assert_eq!(cover["avatarMemberCount"], expected, "{cover}");
+        }
+    }
     let (status, _) = f
         .request(
             "DELETE",

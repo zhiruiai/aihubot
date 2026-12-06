@@ -10,6 +10,7 @@ import { currentWorkspaceId } from '../workspace-scope';
 import './AvatarPicker.css';
 import { useAvatarAppearance } from '../avatarAppearance';
 import { isOriginalAvatarTheme } from '../avatarThemeCatalog';
+import { CompactGroupPortrait } from './CompactGroupPortrait';
 import { AvatarArtwork } from './AvatarArtwork';
 import { GeneratedAvatarArtwork } from './GeneratedAvatarArtwork';
 import './ConversationTypeAvatar.css';
@@ -245,11 +246,13 @@ export function Avatar({
 }
 export function GroupAvatar({
   agents,
-  size = 40,
+  size,
   motion,
   sustain = false,
   activeAgentId,
   group,
+  total = agents.length,
+  partial = false,
 }: {
   agents: Partial<BotAgent>[];
   size?: number;
@@ -257,41 +260,33 @@ export function GroupAvatar({
   sustain?: boolean;
   activeAgentId?: string;
   group?: GroupAccess;
+  total?: number;
+  partial?: boolean;
 }) {
-  const visible = agents.slice(0, 9);
-  const columns = visible.length > 4 ? 3 : visible.length > 1 ? 2 : 1;
-  const animatedId = activeAgentId ?? visible[0]?.id;
+  const animatedId = activeAgentId ?? agents[0]?.id;
+  const tileSize = total === 1 ? (size ?? 40) : Math.floor((size ?? 40) / 2);
   return (
-    <span
+    <CompactGroupPortrait
+      size={size}
       className="group-avatar bot-member-mosaic"
-      data-count={visible.length}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      {Array.from({ length: Math.ceil(visible.length / columns) }, (_, row) => (
-        <span key={row} className="bot-mosaic-row" style={{ height: 100 / columns + '%' }}>
-          {visible.slice(row * columns, (row + 1) * columns).map((agent, column) => {
-            const active = !!animatedId && agent.id === animatedId;
-            return (
-              <span
-                className="bot-mosaic-tile"
-                key={agent.id ?? column}
-                style={{ width: 100 / columns + '%' }}
-              >
-                <Avatar
-                  agent={agent}
-                  group={group}
-                  size={Math.max(1, Math.floor((size - 2) / columns))}
-                  className={`group-avatar-${row * columns + column}`}
-                  motion={active ? motion : undefined}
-                  sustain={active && sustain}
-                  still={!active || (!motion && !sustain)}
-                />
-              </span>
-            );
-          })}
-        </span>
-      ))}
-    </span>
+      total={total}
+      partial={partial}
+      items={agents.slice(0, 4).map((agent, index) => {
+        const active = !!animatedId && agent.id === animatedId;
+        return (
+          <span className="bot-mosaic-tile" key={agent.id ?? index}>
+            <Avatar
+              agent={agent}
+              group={group}
+              size={tileSize}
+              className={`group-avatar-${index}`}
+              motion={active ? motion : undefined}
+              sustain={active && sustain}
+              still={!active || (!motion && !sustain)}
+            />
+          </span>
+        );
+      })}
+    />
   );
 }

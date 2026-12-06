@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
+import { personAvatarIdentity } from '../../../web/src/personAvatarIdentity';
 import { workspaceViewportFixture } from '../fixtures/browser/workspaceViewportFixture';
 
 const launchBrowser = () =>
@@ -12,7 +13,7 @@ const launchBrowser = () =>
         : undefined),
   });
 
-test('collaboration covers fit each real member into separate tiles at full and rail sizes', async (t) => {
+test('sidebar portraits show members and remaining counts at full and rail sizes', async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 920 } });
@@ -21,6 +22,7 @@ test('collaboration covers fit each real member into separate tiles at full and 
     conversationId: 'sheet-' + total,
     workspaceId: '22222222-2222-4222-8222-222222222222',
     title: 'Cover ' + total,
+    avatarMemberCount: total === 10 ? 128 : total,
     updatedAt: '2026-11-25T12:00:00Z',
     hasOtherPeople: true,
     avatarPeople: Array.from({ length: Math.ceil(total / 2) }, (_, i) => 'Colleague ' + i),
@@ -41,7 +43,7 @@ test('collaboration covers fit each real member into separate tiles at full and 
       await page.emulateMedia({ colorScheme: mode });
       await sidebar.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
     }
-    for (const { title, avatarPeople, avatarBots } of groups.slice(1)) {
+    for (const { title, avatarMemberCount, avatarPeople, avatarBots } of groups.slice(1)) {
       const cover = sidebar
         .getByRole('link', { name: new RegExp('^' + title + ' ·') })
         .locator('.conversation-mosaic');
@@ -65,16 +67,37 @@ test('collaboration covers fit each real member into separate tiles at full and 
                 a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
             ),
         );
-        return { count: tiles.length, inBounds, apart };
+        const [a, b, c, d] = tiles;
+        const layout =
+          tiles.length === 2
+            ? a.left < b.left && Math.abs(a.top - b.top) > 1
+            : tiles.length === 3
+              ? a.left > b.left && a.left < c.left && a.top < b.top && Math.abs(b.top - c.top) < 1
+              : tiles.length === 4
+                ? Math.abs(a.top - b.top) < 1 &&
+                  Math.abs(c.top - d.top) < 1 &&
+                  Math.abs(a.left - c.left) < 1 &&
+                  Math.abs(b.left - d.left) < 1
+                : true;
+        return { count: tiles.length, inBounds, apart, layout };
       });
       assert.deepEqual(
         sizes,
         {
-          count: Math.min(9, avatarPeople.length + avatarBots.length),
+          count: Math.min(4, avatarPeople.length + avatarBots.length),
           inBounds: true,
           apart: true,
+          layout: true,
         },
         title + ' ' + mode,
+      );
+      const remaining = cover.locator('.compact-group-remainder');
+      if (avatarMemberCount > 4)
+        assert.equal(await remaining.textContent(), '+' + (avatarMemberCount - 3));
+      else assert.equal(await remaining.count(), 0);
+      assert.equal(
+        await cover.evaluate((el) => getComputedStyle(el).backgroundColor),
+        'rgba(0, 0, 0, 0)',
       );
     }
     const empty = sidebar.getByRole('link', { name: /^Cover 0 ·/ });
@@ -114,13 +137,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   const conversation = {
     id: 'chat-0',
     title: 'Local review room',
-    teamBrief: {
-      starterTemplateId: 'school-grade-07',
-      goal: 'Study together',
-      leadAgentId: first.id,
-      summary: '',
-      assignments: [],
-    },
+    avatarMemberCount: 4,
     isGroup: true,
     hasOtherPeople: true,
     agentIds: [first.id, second.id],
@@ -135,6 +152,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
   };
   const home = await workspaceViewportFixture(page, undefined, {
     agents: [second, first],
+    messages: [],
     conversations: [
       conversation,
       ...[first, second].map((agent) => ({
@@ -151,7 +169,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
     'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEABUB8JYwAA3AA/vuxAAA=',
     'base64',
   );
-  await page.route('**/api/account/avatars/person-a/photo-1', (route) =>
+  await page.route('**/api/account/avatars/*/*', (route) =>
     route.fulfill({ contentType: 'image/webp', body: photo }),
   );
   const received: string[] = [];
@@ -183,12 +201,17 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
       }),
     );
   });
-  await page.goto(home);
+  const [boot] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/bootstrap')),
+    page.goto(home),
+  ]);
+  const snapshot = await boot.json();
   const mark = '.conversation-mosaic-bot';
   const row = page.locator('.roster-conversation').filter({ hasText: conversation.title });
   const header = page.locator('.chat-header');
   const details = page.locator('.detail-identity');
-  for (const container of [row, header, details]) {
+  const areas = [row, header, details, page.locator('.empty-conversation')];
+  for (const container of areas) {
     const memberPhoto = container.locator('.conversation-mosaic .group-person-initial img');
     await memberPhoto.waitFor();
     assert.equal(await memberPhoto.getAttribute('src'), '/api/account/avatars/person-a/photo-1');
@@ -240,7 +263,7 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
     localStorage.setItem(key, JSON.stringify(next));
     window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
   });
-  for (const container of [row, header, details]) {
+  for (const container of areas) {
     const tiles = container.locator(mark);
     await tiles.first().locator('img.avatar-image').waitFor();
     const classic = tiles.nth(1).locator('svg[data-avatar-theme="classic"]');
@@ -248,24 +271,84 @@ test('a mixed room preserves the same roster and public Bot appearance on the ra
     assert.equal(await classic.getAttribute('data-avatar-source-theme'), 'grokbot-blob');
     assert.equal(await classic.locator('stop').nth(1).getAttribute('stop-color'), '#5c4e5e');
   }
+  // The workspace events stream must update all four existing surfaces in place.
+  const room = snapshot.conversations.find((chat: { id: string }) => chat.id === conversation.id);
+  const newcomer = { id: 'person-c', name: 'Lian Chen', avatarVersion: 'photo-3' };
+  room.avatarMembers = [...conversation.avatarMembers, newcomer];
+  room.avatarMemberCount = 5;
+  snapshot.sync.revision++;
+  await page.route('**/bootstrap', (route) => route.fulfill({ json: snapshot }));
+  await page.evaluate((revision) => {
+    window.dispatchEvent(new CustomEvent('fixture-workspace-update', { detail: revision }));
+  }, snapshot.sync.revision);
+  for (const container of areas) {
+    const cover = container.locator('.compact-group-portrait');
+    await cover.locator('.compact-group-remainder').waitFor();
+    const slots = cover.locator(':scope > span');
+    assert.equal(await slots.count(), 4);
+    assert.equal(
+      await slots.nth(0).locator('img').getAttribute('src'),
+      '/api/account/avatars/person-a/photo-1',
+    );
+    await slots.nth(1).locator('img.avatar-image').waitFor();
+    assert.equal(
+      await slots.nth(2).locator('[data-portrait]').getAttribute('data-portrait'),
+      personAvatarIdentity('Dana Collins').portrait,
+    );
+    assert.equal(await slots.nth(3).textContent(), '+2');
+  }
+  room.avatarMembers = [conversation.avatarMembers[0], newcomer];
+  room.avatarMemberCount = 4;
+  snapshot.sync.revision++;
+  await page.evaluate((revision) => {
+    window.dispatchEvent(new CustomEvent('fixture-workspace-update', { detail: revision }));
+  }, snapshot.sync.revision);
+  for (const container of areas) {
+    const cover = container.locator('.compact-group-portrait');
+    await cover.locator('.compact-group-remainder').waitFor({ state: 'detached' });
+    const slots = cover.locator(':scope > span');
+    assert.equal(await slots.count(), 4);
+    assert.equal(
+      await slots.nth(2).locator('img').getAttribute('src'),
+      '/api/account/avatars/person-c/photo-3',
+    );
+    assert.equal(
+      await slots.nth(3).locator('[data-avatar-eye-color]').getAttribute('data-avatar-eye-color'),
+      second.avatarEyeColor,
+    );
+  }
 });
 
 test('an adopted classroom shows its actual Bot roster across the list, header, welcome and details', async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const teachers = ['#234578', '#a85d45', '#3c8274', '#674c90', '#a28433', '#5f7c93'].map(
+    (color, i) => ({
+      id: 'teacher-' + i,
+      name: 'Teacher ' + i,
+      role: 'Tutor',
+      description: '',
+      instructions: '',
+      avatar: 'orb' as const,
+      status: 'idle' as const,
+      color,
+    }),
+  );
+  const ordered = [teachers[4], teachers[1], teachers[3], teachers[0], teachers[5], teachers[2]];
   const conversation = {
     id: 'chat-0',
     title: 'Renamed family classroom',
     isGroup: true,
     hasOtherPeople: false,
     avatarMembers: [{ id: 'owner', name: 'Test Owner' }],
-    agentIds: ['reviewer'],
+    agentIds: ordered.map((teacher) => teacher.id),
+    avatarMemberCount: ordered.length,
     teamBrief: {
       starterTemplateId: 'school-grade-08',
       goal: 'Study together',
       summary: 'One step at a time',
-      leadAgentId: 'reviewer',
+      leadAgentId: ordered[0].id,
       assignments: [],
     },
     updatedAt: '2026-11-25T10:00:00Z',
@@ -273,6 +356,7 @@ test('an adopted classroom shows its actual Bot roster across the list, header, 
     pinned: false,
   };
   const home = await workspaceViewportFixture(page, undefined, {
+    agents: teachers,
     conversations: [conversation],
     messages: [],
   });
@@ -285,8 +369,18 @@ test('an adopted classroom shows its actual Bot roster across the list, header, 
   ]) {
     const cover = page.locator(`${area} .bot-member-mosaic`);
     await cover.waitFor();
-    assert.equal(await cover.getAttribute('data-count'), '1', area);
-    assert.equal(await cover.locator('.bot-mosaic-tile .avatar > svg').count(), 1, area);
+    assert.equal(await cover.getAttribute('data-count'), '4', area);
+    const tiles = await cover
+      .locator('.bot-mosaic-tile')
+      .evaluateAll((tiles) => tiles.map((tile) => tile.innerHTML));
+    assert.equal(tiles.length, 3, area);
+    for (const [i, tile] of tiles.entries()) {
+      assert.ok(
+        tile.includes(ordered[i].color),
+        area + ' should preserve the role color of ' + ordered[i].name,
+      );
+    }
+    assert.equal(await cover.locator('.compact-group-remainder').textContent(), '+3', area);
     assert.equal(await cover.locator('.group-person-initial').count(), 0, area);
   }
 });

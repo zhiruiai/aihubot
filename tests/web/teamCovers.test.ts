@@ -8,14 +8,17 @@ test('a team mosaic follows the actual role colors through edits and roster chan
   const { GroupAvatar } = await compile('web/src/components/Avatar.tsx');
   const teachers = catalog.en.find((team) => team.id === 'school-grade-07')!.draft.members;
   const verify = (agents: typeof teachers) => {
-    const tiles = render(GroupAvatar, { agents }).split('class="bot-mosaic-tile"').slice(1);
-    assert.equal(tiles.length, Math.min(9, agents.length));
+    const markup = render(GroupAvatar, { agents });
+    const tiles = markup.split('class="bot-mosaic-tile"').slice(1);
+    assert.equal(tiles.length, agents.length > 4 ? 3 : agents.length);
+    const remainder = agents.length > 4 ? '+' + (agents.length - 3) : undefined;
+    assert.equal(markup.match(/<text[^>]*>([^<]*)<\/text>/)?.[1], remainder);
     for (const [index, tile] of tiles.entries()) {
       assert.ok(tile.includes('data-avatar-shape="orb"'));
       assert.ok(tile.includes(agents[index].color), agents[index].name);
     }
   };
-  verify(teachers);
+  for (const size of [1, 2, 3, 4, 5, teachers.length]) verify(teachers.slice(0, size));
   verify(
     teachers
       .slice(1)

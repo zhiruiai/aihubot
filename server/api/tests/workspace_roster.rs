@@ -206,7 +206,7 @@ async fn conversation_summaries_match_each_actors_visible_roster_without_returni
     let bot = &boot["agents"][0];
     let cover = json!({"avatar":bot["avatar"],"color":bot["color"]});
     let expected = json!({"id":room["id"],"title":room["title"],"updatedAt":latest,"isGroup":true,
-        "hasOtherPeople":false,"avatarPeople":[],"avatarMembers":[],"avatarBot":covers[0],"avatarBots":covers});
+        "hasOtherPeople":false,"avatarMemberCount":10,"avatarPeople":[],"avatarMembers":[],"avatarBot":covers[0],"avatarBots":covers});
     let (status, summaries) = f.request("GET", &path, None, true, Some(&f.member)).await;
     assert_eq!(status, 200, "{summaries}");
     assert_eq!(summaries, json!({"conversations":[expected]}));

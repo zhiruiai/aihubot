@@ -137,12 +137,13 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
     closeThread,
   } = model;
   const lessons = threadRoot ? [] : lessonsForConversation(model.conversation, model.skills);
-  const schoolGroup =
-    !threadRoot &&
-    model.conversation?.isGroup &&
-    model.conversation.teamBrief?.starterTemplateId?.startsWith('school-grade-')
+  const chatGroup =
+    !threadRoot && model.conversation?.isGroup && !model.conversation.isHumanDirect
       ? model.conversation
       : undefined;
+  const schoolGroup = chatGroup?.teamBrief?.starterTemplateId?.startsWith('school-grade-')
+    ? chatGroup
+    : undefined;
   const study = !!schoolGroup || lessons.length > 0;
   const canScheduleReview = !!schoolGroup && model.canManage && !sharedRoom;
   const ticket = model.sendScope.ticket();
@@ -247,7 +248,7 @@ function WorkspaceContent(model: WorkspaceModel & { onPreview: (visible: boolean
           starter={
             <ChatStarter
               lead={model.lead}
-              group={schoolGroup}
+              group={chatGroup}
               members={model.members}
               study={study}
               choose={(prompt) => {

@@ -54,6 +54,11 @@ pub(super) fn refresh_room_appearance(source: &Value, target: &mut Value) {
 
 // Both sidebar endpoints bind this projection to the conversation row named c.
 // Keep member order stable, and expose only the Bot appearance used on group covers.
+// Count membership separately from artwork: retired IDs and duplicates do not add seats.
+pub(super) const COVER_BOT_COUNT: &str = "(SELECT COUNT(DISTINCT a.id)
+    FROM json_each(c.data,'$.agentIds') member JOIN agents a ON a.id=member.value
+    WHERE json_type(a.data,'$.groupMemberBot') IS NULL)";
+
 pub(super) const COVER_BOTS: &str = "(SELECT json_group_array(json(face)) FROM (
     SELECT json_patch(
         json_object('avatar', json_extract(a.data,'$.avatar'), 'color', json_extract(a.data,'$.color')),

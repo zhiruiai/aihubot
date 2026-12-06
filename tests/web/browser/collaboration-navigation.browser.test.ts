@@ -151,6 +151,8 @@ test(
     await page.waitForURL(origin + groupPath(contract));
     await heading(contract.title).waitFor();
     const roomCover = page.locator('.shared-group-chat .chat-header .conversation-mosaic');
+    const toolbar = page.locator('.shared-group-chat .chat-header-actions');
+    assert.equal((await toolbar.boundingBox())?.height, 32, 'mixed room action capsule');
     const memberTile = roomCover.locator('.conversation-mosaic-bot .avatar > svg > path');
     await memberTile.waitFor();
     assert.notEqual(await memberTile.evaluate((path) => getComputedStyle(path).fill), 'none');
@@ -207,6 +209,7 @@ test(
       releaseBudget();
     }
     await heading(budget.title).waitFor();
+    assert.equal((await toolbar.boundingBox())?.height, 32, 'people-only room action capsule');
     assert.equal(await roomCover.locator('.group-person-initial').count(), 2);
     assert.equal(await roomComposer.inputValue(), '', 'drafts do not leak into another room');
     assert.equal(await details.count(), 0, 'details stay closed when switching conversations');

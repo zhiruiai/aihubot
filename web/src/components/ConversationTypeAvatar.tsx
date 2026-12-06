@@ -4,6 +4,7 @@ import type { BotAgent, Conversation, ConversationCover } from '../../../shared/
 import { Avatar, GroupAvatar } from './Avatar';
 import { useAccount } from '../AccountContext';
 import type { ConversationKind } from '../groupCollaboration';
+import { CompactGroupPortrait } from './CompactGroupPortrait';
 import { PersonInitial } from './PersonInitial';
 import './ConversationTypeAvatar.css';
 
@@ -31,6 +32,7 @@ export function ConversationTypeAvatar({
   size,
   avatarPeople = [],
   avatarMembers,
+  avatarMemberCount,
   workspaceId,
   viewerId,
   avatarBot,
@@ -51,15 +53,26 @@ export function ConversationTypeAvatar({
     avatarMembers ?? avatarPeople.map((name) => ({ id: '', name, avatarVersion: undefined }));
   const direct = kind === 'direct' ? avatarMembers?.find((p) => p.id !== actor) : undefined;
   const group = kind === 'bot-group' || kind === 'human-group';
+  if (kind === 'bot' && avatarBots.length)
+    return <Avatar agent={avatarBots[0]} size={size ?? 40} still />;
   if (kind === 'bot-group' && avatarBots.length) {
-    return <GroupAvatar agents={avatarBots} size={size} group={room} />;
+    return (
+      <GroupAvatar
+        agents={avatarBots}
+        size={size}
+        group={room}
+        total={avatarMemberCount}
+        partial={avatarMemberCount === undefined && avatarBots.length >= 9}
+      />
+    );
   }
   if (group) {
     // Interleave both rosters so a large team can see people and Bots at a glance.
     const tiles = [];
+    const limit = 4;
     for (
       let index = 0;
-      tiles.length < 9 && index < Math.max(people.length, avatarBots.length);
+      tiles.length < limit && index < Math.max(people.length, avatarBots.length);
       index++
     ) {
       const person = people[index];
@@ -74,7 +87,7 @@ export function ConversationTypeAvatar({
           </span>,
         );
       const bot = avatarBots[index];
-      if (bot && tiles.length < 9) {
+      if (bot && tiles.length < limit) {
         tiles.push(
           <span className="conversation-mosaic-bot" key={`bot-${bot.id || index}`}>
             <Avatar agent={bot} group={room} userId={actor} still />
@@ -82,18 +95,19 @@ export function ConversationTypeAvatar({
         );
       }
     }
-    if (tiles.length)
+    if (tiles.length) {
       return (
-        <span
+        <CompactGroupPortrait
+          size={size}
           className="conversation-type-avatar conversation-mosaic"
-          style={size ? { width: size, height: size } : undefined}
-          data-count={tiles.length}
-          data-kind={kind}
-          aria-hidden="true"
-        >
-          {tiles}
-        </span>
+          items={tiles}
+          total={avatarMemberCount ?? people.length + avatarBots.length}
+          partial={
+            avatarMemberCount === undefined && (people.length >= 9 || avatarBots.length >= 9)
+          }
+        />
       );
+    }
   }
   const monogram = kind === 'bot-group' ? groupMonogram(title) : '';
   const Icon = kind === 'direct' ? undefined : icons[kind];
@@ -140,6 +154,7 @@ export function ConversationGroupAvatar({
         title={conversation.title}
         visualId={conversation.id}
         size={size}
+        avatarMemberCount={conversation.avatarMemberCount}
         avatarPeople={shared ? conversation.avatarPeople : undefined}
         avatarMembers={shared ? conversation.avatarMembers : undefined}
         avatarBots={profiles}
@@ -149,5 +164,15 @@ export function ConversationGroupAvatar({
     !agents.length && conversation && account?.workspace.id
       ? { workspaceId: account.workspace.id, conversationId: conversation.id }
       : undefined;
-  return <GroupAvatar {...props} agents={profiles} group={room} />;
+  return (
+    <GroupAvatar
+      {...props}
+      agents={profiles}
+      group={room}
+      total={
+        conversation?.avatarMemberCount ??
+        Math.max(conversation?.agentIds.length ?? 0, profiles.length)
+      }
+    />
+  );
 }

@@ -179,6 +179,7 @@ export function SharedGroupRoom({
           name,
           avatarVersion,
         }))}
+        avatarMemberCount={snapshot.members.length + snapshot.agents.length}
         avatarBots={snapshot.agents}
       />
     </span>

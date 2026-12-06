@@ -34,6 +34,12 @@ export default {
   composerAppsHint: 'Browse providers and review your workspace connections.',
   composerAppsKeywords:
     'apps connect MCP authorization Notion Linear GitHub GitLab Sentry Jira Confluence Atlassian Slack Microsoft Learn Cloudflare Docs DeepWiki Context7 AWS Knowledge',
+  providerRecommended: 'Recommended',
+  providerMatches: 'Search results',
+  providerViewAll: 'View all',
+  providerCategory_communication: 'Communication',
+  providerCategory_design: 'Design',
+  providerConnectedCount: 'Connected {{count}}',
   providerCatalog: 'App directory',
   providerConnectionPermissions: 'How connections are authorized',
   providerWorkspaceTools: 'Manage apps and skills',

@@ -31,6 +31,12 @@ export default {
   composerAppsHint: '选择服务商，核对当前空间的应用与授权。',
   composerAppsKeywords:
     'apps connect 应用 连接 MCP 授权 Notion Linear GitHub GitLab Sentry Jira Confluence Atlassian Slack Microsoft Learn Cloudflare Docs DeepWiki Context7 AWS Knowledge',
+  providerRecommended: '推荐应用',
+  providerMatches: '搜索结果',
+  providerViewAll: '查看全部',
+  providerCategory_communication: '沟通',
+  providerCategory_design: '设计',
+  providerConnectedCount: '已连接 {{count}}',
   providerCatalog: '应用目录',
   providerConnectionPermissions: '应用连接如何授权',
   providerWorkspaceTools: '应用与技能管理',

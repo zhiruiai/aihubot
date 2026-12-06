@@ -22,7 +22,12 @@ export function AppProviderMark({
   const match = provider ?? (endpoint ? providerForEndpoint(endpoint) : undefined);
   const icon = match && bundledMarks.get(match.id);
   return (
-    <span className="provider-mark" data-branded={icon ? '' : undefined} aria-hidden="true">
+    <span
+      className="provider-mark"
+      data-provider={match?.id}
+      data-branded={icon ? '' : undefined}
+      aria-hidden="true"
+    >
       {icon ? (
         <img src={icon} alt="" width={23} height={23} />
       ) : (

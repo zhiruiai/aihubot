@@ -1,8 +1,9 @@
 import { uiText } from '../../i18n';
-import { ArrowLeft, Info, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Info, Link2, Loader2, ShieldCheck } from 'lucide-react';
 import '../AppsDialog.css';
 import './AppsDialogLayout.css';
 import { Dialog } from '../UI';
+import { AppProviderMark } from './AppProviderMark';
 import { AddAppConnectionView } from './AddAppConnectionView';
 import { AppConnectionDetailsView } from './AppConnectionDetailsView';
 import { AppConnectionsListView } from './AppConnectionsListView';
@@ -27,6 +28,7 @@ export function AppsDialogContentView(model: AppsDialogContentModel) {
     loading,
     refresh,
   } = model;
+  const connected = model.apps.filter((app) => app.status === 'connected');
   const sharing = [
     uiText('apps:text_5d66e5c7df87'),
     props.team ? uiText('apps:text_9c355cebc5ef') : '',
@@ -88,6 +90,28 @@ export function AppsDialogContentView(model: AppsDialogContentModel) {
                     : view === 'packaged-skills'
                       ? uiText('workspace:packagedSkillsTitle')
                       : uiText('apps:text_b1bea2878095')
+      }
+      headerActions={
+        view === 'list' && (
+          <button
+            type="button"
+            className="apps-connected-button"
+            aria-pressed={model.category === 'connected'}
+            onClick={() => model.setCategory(model.category === 'connected' ? 'all' : 'connected')}
+          >
+            {connected.length ? (
+              <span className="apps-connected-marks">
+                {connected.slice(0, 3).map((app) => (
+                  <AppProviderMark key={app.id} endpoint={app.url} />
+                ))}
+              </span>
+            ) : (
+              <Link2 size={15} aria-hidden="true" />
+            )}
+            <span>{uiText('workspace:providerConnectedCount', { count: connected.length })}</span>
+            <ChevronRight size={13} aria-hidden="true" />
+          </button>
+        )
       }
       subtitle={
         props.team

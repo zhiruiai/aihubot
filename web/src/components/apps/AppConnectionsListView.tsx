@@ -48,6 +48,9 @@ export function AppConnectionsListView({
     apps,
     visible,
   } = model;
+  const connectedOnly = category === 'connected';
+  const showConnections = connectedOnly || category === 'all';
+  const listedApps = connectedOnly ? visible.filter((app) => app.status === 'connected') : visible;
   const publisher = props.userId && (!!props.sharedAgents?.length || props.initialSharedBotId) && (
     <section className="apps-publisher-section">
       <h3>{uiText('apps:text_ba5cca0e959c')}</h3>
@@ -74,9 +77,9 @@ export function AppConnectionsListView({
           <Loader2 size={16} className="spin" aria-hidden="true" />
           {uiText('apps:text_d5bf3e74fdb1')}
         </p>
-      ) : visible.length ? (
+      ) : listedApps.length ? (
         <div className="integration-list apps-connection-items">
-          {visible.map((app) => (
+          {listedApps.map((app) => (
             <button
               type="button"
               className="integration"
@@ -118,6 +121,12 @@ export function AppConnectionsListView({
             aria-label={uiText('apps:text_a815ff000266')}
           />
         </label>
+        {props.onTemplates && (
+          <button type="button" className="apps-templates-button" onClick={props.onTemplates}>
+            <BookOpen size={15} aria-hidden="true" />
+            <span>{uiText('apps:text_9f42185e17cb')}</span>
+          </button>
+        )}
         <button
           type="button"
           className="icon-button apps-list-refresh"
@@ -143,6 +152,22 @@ export function AppConnectionsListView({
       </div>
       <div className="apps-scroll" ref={listScroll}>
         {feedback}
+        {props.initialSharedBotId && publisher}
+        {showConnections && (listedApps.length > 0 || connectedOnly) && connections}
+        {!connectedOnly && (
+          <AppProviderCatalog
+            apps={apps}
+            category={category}
+            search={search}
+            canManage={props.canManage}
+            busy={busy || uncertain}
+            onCategory={setCategory}
+            onSelect={model.selectProvider}
+            onOpen={(id) => navigate('detail', id)}
+          />
+        )}
+        {showConnections && !connectedOnly && listedApps.length === 0 && connections}
+        {!props.initialSharedBotId && publisher}
         <details className="apps-private-menu">
           <summary>
             <SlidersHorizontal size={16} aria-hidden="true" />
@@ -218,31 +243,10 @@ export function AppConnectionsListView({
             <p>{sharing}</p>
           </details>
         </details>
-        {props.initialSharedBotId && publisher}
-        {visible.length > 0 && connections}
-        <AppProviderCatalog
-          apps={apps}
-          category={category}
-          search={search}
-          canManage={props.canManage}
-          busy={busy || uncertain}
-          onSelect={model.selectProvider}
-          onOpen={(id) => navigate('detail', id)}
-        />
-        {visible.length === 0 && connections}
-        {!props.initialSharedBotId && publisher}
       </div>
       <footer className="apps-environment" aria-label={uiText('apps:text_7958d84e9a3f')}>
         <h3>{uiText('apps:text_7958d84e9a3f')}</h3>
         <div className="apps-environment-grid">
-          {props.onTemplates && (
-            <EnvironmentLink
-              icon={<BookOpen size={20} />}
-              title={uiText('apps:text_9f42185e17cb')}
-              text={uiText('apps:text_7e54691e948c')}
-              onClick={props.onTemplates}
-            />
-          )}
           <EnvironmentLink
             icon={<FolderOpen size={18} />}
             title={uiText('apps:text_1253f60c45f5')}

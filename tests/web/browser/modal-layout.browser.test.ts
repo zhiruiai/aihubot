@@ -126,11 +126,17 @@ test(
         providerRows.nth(1).boundingBox(),
       ]);
       assert.ok(firstRow && secondRow);
-      assert.equal(firstRow.x, secondRow.x);
-      assert.ok(secondRow.y >= firstRow.y + firstRow.height - 1);
+      assert.equal(firstRow.y, secondRow.y);
+      assert.ok(secondRow.x >= firstRow.x + firstRow.width);
       const providerHelp = providerRows.first().getByRole('link');
       assert.equal(await providerHelp.getAttribute('href'), appProviders[0].documentation);
       assert.equal(await providerHelp.getAttribute('target'), '_blank');
+      assert.equal(await apps.getByRole('heading', { name: '推荐应用' }).count(), 1);
+      await apps.getByRole('button', { name: '已连接 0' }).click();
+      assert.equal(await providerRows.count(), 0);
+      await apps.getByRole('button', { name: '全部', exact: true }).click();
+      await apps.getByRole('button', { name: 'Bot 模板库' }).click();
+      assert.equal(await page.locator('body').getAttribute('data-action'), 'templates');
       const brandImages = apps.locator('.provider-mark img');
       assert.equal(await brandImages.count(), 7);
       await brandImages.evaluateAll((images) =>
@@ -213,7 +219,7 @@ test(
       }
 
       appCount = 24;
-      await page.setViewportSize({ width: 360, height: 550 });
+      await page.setViewportSize({ width: 320, height: 550 });
       await page.reload();
       await apps.locator('.integration').last().waitFor({ state: 'attached' });
       assert.equal(await apps.locator('.integration .provider-mark img').count(), 0);
@@ -221,6 +227,16 @@ test(
         await apps.locator('.integration .provider-status[data-status="connected"]').count(),
         appCount,
       );
+      const connectedButton = apps.getByRole('button', { name: '已连接 24' });
+      const [counter, close] = await Promise.all([
+        connectedButton.boundingBox(),
+        apps.locator('.modal-header-actions > .icon-button').boundingBox(),
+      ]);
+      assert.ok(counter && close && counter.x >= 0 && counter.x + counter.width <= close.x + 1);
+      await connectedButton.click();
+      assert.equal(await providerRows.count(), 0);
+      assert.equal(await apps.locator('.integration').count(), appCount);
+      await apps.getByRole('button', { name: '全部', exact: true }).click();
       const mobileScroll = await body.evaluate((el) => ({
         height: el.clientHeight,
         scrollHeight: el.scrollHeight,
@@ -256,7 +272,7 @@ test(
         'GitHub',
         'DeepWiki',
       ]);
-      await footer.locator('.apps-environment-link').nth(1).click();
+      await footer.getByRole('button', { name: /工作空间文件/ }).click();
       assert.equal(await page.locator('body').getAttribute('data-action'), 'files');
 
       await search.fill('Microsoft Learn');

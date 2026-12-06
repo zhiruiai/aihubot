@@ -383,7 +383,11 @@ export function ChatComposerView(
           {voiceMemoRequested && (
             <VoiceMemoSelection eligible={voiceMemoEligible} queued={working} />
           )}
-          <form key={composerKey} className="composer composer-with-voice" onSubmit={sendCurrent}>
+          <form
+            key={`composer:${composerKey}`}
+            className="composer composer-with-voice"
+            onSubmit={sendCurrent}
+          >
             <ComposerInput
               {...props}
               send={sendCurrent}

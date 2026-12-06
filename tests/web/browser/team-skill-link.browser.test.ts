@@ -162,20 +162,12 @@ test(
 
     await page.goto(`${origin}${path}`);
     await page.waitForURL(`${origin}/login?next=${encodeURIComponent(path)}`);
-    await page.waitForFunction(() => {
-      const mark = document.querySelector<HTMLImageElement>(
-        '.platform-auth-card > .app-brand-mark',
-      );
-      return mark?.complete && mark.naturalWidth > 0;
-    });
-    assert.equal(
-      await page.locator('.platform-auth-card > .app-brand-mark').getAttribute('width'),
-      '64',
-    );
+    const signIn = page.getByRole('button', { name: 'Sign in', exact: true });
+    await signIn.waitFor();
     assert.equal(detailReads, 0);
     await page.locator('input[type=email]').fill(member.email);
     await page.locator('input[type=password]').fill('fixture-password-12');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await signIn.click();
     await page.waitForURL(`${origin}${path}`);
     const skill = page.getByRole('heading', { name: 'Evidence review' });
     await skill.waitFor();

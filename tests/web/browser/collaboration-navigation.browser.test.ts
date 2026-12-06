@@ -129,7 +129,6 @@ test(
     const scroll = () => list.evaluate((element) => element.scrollTop);
     const details = page.getByRole('complementary', { name: 'Conversation details', exact: true });
     const hideDetails = page.getByRole('button', { name: 'Hide details', exact: true });
-    const showDetails = page.getByRole('button', { name: 'Show details', exact: true });
     await page.goto(home);
     const firstDocument = await witness();
     assert.ok(firstDocument);
@@ -252,9 +251,11 @@ test(
     assert.equal(await sidebarWitness(), 'same');
     assert.equal(await search.inputValue(), 'International research');
     assert.equal(await botComposer.inputValue(), 'Draft for the Bot chat');
-    await hideDetails.click();
+    const botIdentity = heading(botTitle).getByRole('button');
+    await botIdentity.click();
     await details.waitFor({ state: 'detached' });
-    await showDetails.click();
+    assert.equal(await botIdentity.getAttribute('aria-expanded'), 'false');
+    await botIdentity.click();
     await details.waitFor();
     assert.equal(
       await witness(),

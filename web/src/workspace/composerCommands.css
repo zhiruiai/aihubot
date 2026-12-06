@@ -1,36 +1,53 @@
-.composer-command-menu {
-  max-width: 420px;
+.mention-menu.composer-command-menu {
+  max-width: 460px;
+  padding: 5px;
 }
 .composer-command-menu .mention-options {
-  max-height: min(320px, 45vh);
+  max-height: min(300px, 39dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.composer-command-menu button > svg {
-  flex-shrink: 0;
+.composer-command-menu .mention-options button {
+  display: grid;
+  grid-template-columns: 23px minmax(0, 1fr) auto;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+}
+.composer-choice-icon {
+  display: grid;
+  place-items: center;
   color: var(--text-secondary);
 }
-.composer-command-menu button > span {
+.composer-choice-icon .person-initial {
+  width: 21px;
+  height: 21px;
+  font-size: 12px;
+}
+.composer-choice-content {
   display: flex;
+  align-items: baseline;
+  gap: 7px;
   min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 3px;
 }
-.composer-command-menu button strong {
-  font-size: 12px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.composer-command-menu button small {
-  display: -webkit-box;
+.composer-choice-content strong,
+.composer-choice-content small {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.composer-choice-content strong {
+  flex-shrink: 0;
+  max-width: 100%;
+  font-weight: 550;
+}
+.composer-command-menu .composer-choice-content small {
   margin-left: 0;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+}
+.composer-choice-kind {
+  white-space: nowrap;
 }
 .composer-command-menu p {
   padding: 9px;
@@ -64,4 +81,12 @@
 }
 .message-app-context svg {
   flex-shrink: 0;
+}
+
+.composer-attachment-control {
+  grid-area: attach;
+  display: flex;
+}
+.composer-attachment-options.mention-menu {
+  width: min(270px, 100%);
 }

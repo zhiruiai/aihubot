@@ -183,6 +183,35 @@ test(
           assert.equal(writes[0].mode, mode);
           assert.equal(writes[0].expectedRevision, 'initial');
           assert.equal(snapshot.primaryBot?.conversationId, 'dm-confirmed');
+          if (mode === 'select') {
+            const tile = page.locator('.primary-bot-tile');
+            await tile.waitFor();
+            assert.equal(await tile.getAttribute('aria-current'), 'true');
+            const decoration = await tile.evaluate((node) => {
+              const { borderWidth, boxShadow } = getComputedStyle(node);
+              return { borderWidth, boxShadow };
+            });
+            assert.deepEqual(decoration, { borderWidth: '0px', boxShadow: 'none' });
+            const portrait = await tile.locator('.primary-bot-portrait').boundingBox();
+            const name = await tile.locator('.primary-bot-name').boundingBox();
+            assert.ok(portrait && name && name.y >= portrait.y + portrait.height - 1);
+            assert.ok((await tile.boundingBox())!.width < 100);
+            const sidebar = page.locator('.conversation-sidebar');
+            await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click();
+            assert.ok(!(await tile.locator('.primary-bot-name').isVisible()));
+            await tile.focus();
+            await tile.press('Shift+F10');
+            const menu = sidebar.getByRole('menu');
+            await menu.waitFor();
+            await page.keyboard.press('Escape');
+            await menu.waitFor({ state: 'detached' });
+            assert.ok(await tile.evaluate((node) => node === document.activeElement));
+            assert.ok(
+              await tile.evaluate((node) => getComputedStyle(node).outlineStyle !== 'none'),
+            );
+            await tile.press('Enter');
+            await page.getByRole('heading', { name: botName, exact: true, level: 1 }).waitFor();
+          }
           if (mode === 'create') {
             const heading = (name: string) =>
               page.getByRole('heading', { name, level: 1, exact: true });

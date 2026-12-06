@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { BotAgent } from '../../../shared/types';
-import type { ConnectedApp } from '../../../shared/app-connections';
-import { isSharedBot } from '../../../shared/shared-bots';
 import type { GroupPerson } from '../groupCollaboration';
 import { MAX_GROUP_MENTIONS } from '../../../shared/chat-mentions';
 import {
@@ -30,7 +28,6 @@ export type CommandProps = Pick<
   | 'draft'
   | 'members'
   | 'skills'
-  | 'data'
   | 'canManage'
   | 'currentComposer'
   | 'composerRef'
@@ -39,11 +36,6 @@ export type CommandProps = Pick<
   | 'navigationScope'
   | 'sendScope'
   | 'modal'
-  | 'openSettings'
-  | 'openApps'
-  | 'openComputer'
-  | 'setRoutineToEdit'
-  | 'setModal'
   | 'sharedUnavailable'
 > & {
   composerKey?: string;
@@ -56,11 +48,10 @@ export type CommandProps = Pick<
 
 type Mention = { id: string; kind: 'mention'; agent: BotAgent };
 type PersonMention = { id: string; kind: 'personMention'; person: GroupPerson };
-type AppMention = { id: string; kind: 'appMention'; app: ConnectedApp };
 type EveryoneMention = { id: 'group-everyone'; kind: 'everyoneMention' };
 type RecruiterMention = { id: 'recruiter-navigation'; kind: 'recruiterNavigation' };
-type MentionChoice = Mention | PersonMention | AppMention | EveryoneMention | RecruiterMention;
-type Choice = ComposerCommand | MentionChoice;
+type MentionChoice = Mention | PersonMention | EveryoneMention | RecruiterMention;
+export type ComposerChoice = ComposerCommand | MentionChoice;
 
 export function useComposerCommands(props: CommandProps) {
   const [focused, setFocused] = useState(false);
@@ -83,19 +74,22 @@ export function useComposerCommands(props: CommandProps) {
   const everyone = audience && 'everyone' in audience;
   const selectedIds = audience && 'agentIds' in audience ? audience.agentIds : [];
   const key = `${scope}:${token?.start}:${token?.end}:${token?.value}:${props.draft}`;
-  const commands = command
-    ? matchingCommands(
-        composerCommands({
+  const query = (command || mention)?.query.toLocaleLowerCase();
+  const skillsEnabled =
+    !props.sharedGroup &&
+    !props.sharedUnavailable &&
+    !audience &&
+    !props.currentComposer.requestVoiceMemo;
+  const shortcuts =
+    query === undefined
+      ? []
+      : composerCommands({
           skills: props.skills,
           members: props.members,
-          canManage: props.canManage,
           agentId: props.currentComposer.agentId,
-          skillsEnabled:
-            !props.sharedUnavailable && !audience && !props.currentComposer.requestVoiceMemo,
-        }),
-        command.query,
-      )
-    : [];
+          skillsEnabled,
+        });
+  const skills = query === undefined ? [] : matchingCommands(shortcuts, query);
   const mentions: MentionChoice[] =
     mention && !props.sharedUnavailable && !everyone
       ? props.members
@@ -127,6 +121,7 @@ export function useComposerCommands(props: CommandProps) {
   if (
     mention &&
     group &&
+    props.sharedGroup &&
     !everyone &&
     !props.currentComposer.appContext &&
     !props.currentComposer.skillId &&
@@ -137,30 +132,20 @@ export function useComposerCommands(props: CommandProps) {
     )
   )
     mentions.push({ id: 'group-everyone', kind: 'everyoneMention' });
-  if (
-    mention &&
-    !audience &&
-    props.members.length > 0 &&
-    props.members.every((agent) => !isSharedBot(agent))
-  ) {
-    mentions.push(
-      ...(props.data?.apps || [])
-        .filter(
-          (app) =>
-            app.status === 'connected' &&
-            app.toolCount > 0 &&
-            app.name.toLocaleLowerCase().includes(mention.query.toLocaleLowerCase()),
-        )
-        .map((app): AppMention => ({ id: `app-${app.id}`, kind: 'appMention', app })),
-    );
-  }
   if (recruiter) mentions.push({ id: 'recruiter-navigation', kind: 'recruiterNavigation' });
-  const items: Choice[] = command ? commands : mentions;
+  const items: ComposerChoice[] = command
+    ? skills
+    : [
+        ...mentions,
+        ...skills.filter((item) =>
+          `${item.title} ${item.skillName}`.toLocaleLowerCase().includes(query || ''),
+        ),
+      ];
   const open =
     focused &&
     !composing &&
     !props.modal &&
-    (!!command || mentions.length > 0) &&
+    (!!command || !!mention || items.length > 0) &&
     dismissed !== key &&
     !props.composerRef.current?.readOnly &&
     !props.composerRef.current?.disabled &&
@@ -235,7 +220,7 @@ export function useComposerCommands(props: CommandProps) {
     );
     restoreCaret(field, next);
   }
-  function choose(choice: Choice) {
+  function choose(choice: ComposerChoice) {
     const current = latest.current;
     if (
       !open ||
@@ -261,12 +246,6 @@ export function useComposerCommands(props: CommandProps) {
       (item) => item.id === choice.id && item.kind === choice.kind,
     );
     if (!selected) return;
-    if (
-      choice.kind === 'appMention' &&
-      selected.kind === 'appMention' &&
-      choice.app.revision !== selected.app.revision
-    )
-      return;
     if (selected.kind === 'recruiterNavigation') {
       const shortcut = current.props.recruiter;
       const brief = recruiter && replaceCommand(props.draft, recruiter);
@@ -317,27 +296,10 @@ export function useComposerCommands(props: CommandProps) {
               ? { agentId: selected.agentId, skillId: selected.skillId }
               : selected.kind === 'everyoneMention'
                 ? { agentId: undefined, mentions: { everyone: true } as const }
-                : selected.kind === 'appMention'
-                  ? {
-                      appContext: {
-                        connectionId: selected.app.id,
-                        revision: selected.app.revision,
-                        name: selected.app.name,
-                      },
-                    }
-                  : {}),
+                : {}),
           },
     );
-    if (selected.kind === 'settings') props.openSettings('general');
-    else if (selected.kind === 'computer') props.openComputer();
-    else if (selected.kind === 'apps') props.openApps();
-    else if (selected.kind === 'routines') {
-      props.setRoutineToEdit(null);
-      props.setModal('routine');
-    } else {
-      // React commits the controlled draft before restoring the insertion caret.
-      restoreCaret(field, next);
-    }
+    restoreCaret(field, next);
   }
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (!open) return false;
@@ -356,6 +318,7 @@ export function useComposerCommands(props: CommandProps) {
       return true;
     }
     if (event.key === 'Enter' && !event.shiftKey) {
+      if (mention && !active) return false;
       event.preventDefault();
       if (!event.repeat && active) choose(active);
       return true;
@@ -366,8 +329,7 @@ export function useComposerCommands(props: CommandProps) {
     open: open && !!command,
     mentionOpen: open && (!!mention || !!recruiter),
     active,
-    commands,
-    mentions,
+    items,
     index,
     setIndex,
     choose,
@@ -375,6 +337,7 @@ export function useComposerCommands(props: CommandProps) {
     keyDown,
     readSelection,
     focus() {
+      setDismissed('');
       consumed.current = '';
       setFocused(true);
       readSelection();

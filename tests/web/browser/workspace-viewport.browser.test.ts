@@ -49,6 +49,36 @@ test(
             const errors: string[] = [];
             page.on('pageerror', (error) => errors.push(error.message));
             await page.goto(await workspaceViewportFixture(page));
+            const capsule = page.locator('.chat-header[data-floating] .chat-title');
+            await capsule.waitFor();
+            const titleLayout = await capsule.evaluate((button) => {
+              const header = button.closest('header')!;
+              const title = button.getBoundingClientRect();
+              const bounds = header.getBoundingClientRect();
+              const toolbar = header.querySelector('.chat-header-actions')!;
+              const actions = toolbar.getBoundingClientRect();
+              return {
+                radius: parseFloat(getComputedStyle(button).borderTopLeftRadius),
+                titleBorder: getComputedStyle(button).borderTopWidth,
+                height: title.height,
+                topGap: title.top - bounds.top,
+                offset: Math.abs(title.left + title.width / 2 - bounds.left - bounds.width / 2),
+                fits: title.right <= actions.left + 1 && title.left >= bounds.left,
+                transparent: getComputedStyle(header).backgroundColor === 'rgba(0, 0, 0, 0)',
+                borderless: getComputedStyle(header).borderBottomWidth === '0px',
+                roundedActions:
+                  parseFloat(getComputedStyle(toolbar).borderRadius) >= actions.height / 2,
+                controls: toolbar.querySelectorAll('.icon-button').length,
+              };
+            });
+            assert.ok(titleLayout.radius >= titleLayout.height / 2 && titleLayout.fits);
+            assert.equal(titleLayout.titleBorder, '0px');
+            assert.ok(titleLayout.topGap >= 0 && titleLayout.topGap <= 4);
+            assert.ok(
+              titleLayout.transparent && titleLayout.borderless && titleLayout.roundedActions,
+            );
+            assert.equal(titleLayout.controls, 2);
+            if (width > 480) assert.ok(titleLayout.offset <= 2, 'Bot title is centered');
             const input = page.locator('.composer textarea');
             const draft = Array.from(
               { length: 12 },

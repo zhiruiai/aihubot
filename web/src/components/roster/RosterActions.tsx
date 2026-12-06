@@ -13,8 +13,10 @@ export function RosterActions({
 }) {
   const [position, setPosition] = useState<{ left: number; top: number }>(),
     root = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
-  function show(x: number, y: number) {
+    trigger = useRef<HTMLButtonElement>(null),
+    menuOrigin = useRef<HTMLElement | null>(null);
+  function show(x: number, y: number, origin: HTMLElement | null = trigger.current) {
+    menuOrigin.current = origin;
     setPosition({
       left: Math.max(8, Math.min(x, window.innerWidth - 236)),
       top: Math.max(8, Math.min(y, window.innerHeight - actions.length * 45 - 20)),
@@ -40,19 +42,23 @@ export function RosterActions({
       className="roster-action-host"
       onContextMenu={(event) => {
         event.preventDefault();
-        show(event.clientX, event.clientY);
+        const origin =
+          (event.target as Element | undefined)?.closest?.('button') || trigger.current;
+        show(event.clientX, event.clientY, origin);
       }}
       onKeyDown={(event) => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault();
-          const rect = trigger.current!.getBoundingClientRect();
-          show(rect.right - 226, rect.bottom + 4);
+          const origin =
+            (event.target as Element | undefined)?.closest?.('button') || trigger.current!;
+          const rect = origin.getBoundingClientRect();
+          show(rect.right - 226, rect.bottom + 4, origin);
         }
         if (event.key === 'Escape' && position) {
           event.preventDefault();
           event.stopPropagation();
           setPosition(undefined);
-          trigger.current?.focus();
+          menuOrigin.current?.focus();
         }
         if (position && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
           event.preventDefault();
@@ -106,7 +112,7 @@ export function RosterActions({
               onClick={() => {
                 if (item.disabled) return;
                 setPosition(undefined);
-                trigger.current?.focus();
+                menuOrigin.current?.focus();
                 item.action();
               }}
             >

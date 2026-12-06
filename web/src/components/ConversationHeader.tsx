@@ -10,6 +10,7 @@ export function ConversationHeader({
   subtitle,
   working,
   group,
+  floating,
   expanded,
   onToggle,
   onBack,
@@ -21,6 +22,7 @@ export function ConversationHeader({
   subtitle?: ReactNode;
   working?: boolean;
   group?: boolean;
+  floating?: boolean;
   expanded: boolean;
   onToggle: () => void;
   onBack: () => void;
@@ -28,7 +30,11 @@ export function ConversationHeader({
   menu?: ReactNode;
 }) {
   return (
-    <header className="chat-header" data-group={group || undefined}>
+    <header
+      className="chat-header"
+      data-group={group || undefined}
+      data-floating={floating || undefined}
+    >
       <IconButton
         label={uiText('workspace:text_acd04aa66912')}
         className="mobile-back"
@@ -43,27 +49,31 @@ export function ConversationHeader({
               type="button"
               className="chat-title"
               aria-expanded={expanded}
-              title={title}
+              title={floating && typeof subtitle === 'string' ? `${title} · ${subtitle}` : title}
               onClick={onToggle}
             >
               {avatar}
               <span className="chat-title-copy">
                 <strong>{title}</strong>
-                <small className={working ? 'chat-title-working' : undefined}>{subtitle}</small>
+                {(!floating || working) && (
+                  <small className={working ? 'chat-title-working' : undefined}>{subtitle}</small>
+                )}
               </span>
               <ChevronDown size={13} aria-hidden="true" />
             </button>
           </h1>
           <div className="chat-header-actions">
             {actions}
-            <IconButton
-              label={uiText(
-                expanded ? 'workspace:text_2e1b7da4ea20' : 'workspace:text_448d5d3878d0',
-              )}
-              onClick={onToggle}
-            >
-              <span className="panel-icon" />
-            </IconButton>
+            {(!floating || !menu) && (
+              <IconButton
+                label={uiText(
+                  expanded ? 'workspace:text_2e1b7da4ea20' : 'workspace:text_448d5d3878d0',
+                )}
+                onClick={onToggle}
+              >
+                <span className="panel-icon" />
+              </IconButton>
+            )}
             {menu}
           </div>
         </>

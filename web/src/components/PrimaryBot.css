@@ -1,12 +1,83 @@
-.primary-bot-entry {
+.primary-bot-entry,
+.roster-action-host:has(> .primary-bot-tile) {
+  display: grid;
+  justify-items: center;
   position: relative;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid light-dark(#e9e2ee, var(--border));
+  padding-block: 3px 5px;
 }
-.primary-bot-entry .primary-bot-row {
-  width: 100%;
-  padding-right: 44px;
+.primary-bot-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 88px;
+  min-height: 74px;
+  padding: 5px 6px;
+  border-radius: 14px;
+  color: var(--text);
+}
+.primary-bot-tile:hover {
+  background: var(--surface-hover);
+}
+.primary-bot-tile[aria-current='true'] {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.primary-bot-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.primary-bot-portrait {
+  position: relative;
+  display: inline-flex;
+}
+.primary-bot-mark {
+  position: absolute;
+  inset-inline-end: -1px;
+  inset-block-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  color: light-dark(#7c5012, #f3d398);
+  background: light-dark(#f4d39a, #624d2f);
+}
+.primary-bot-mark > svg {
+  stroke-width: 2.3;
+}
+.primary-bot-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.primary-bot-tile .unread-badge {
+  position: absolute;
+  inset: 2px 2px auto auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .roster-action-host:has(> .primary-bot-tile) > .roster-more {
+    opacity: 0;
+  }
+  .roster-action-host:has(> .primary-bot-tile):is(:hover, :focus-within) > .roster-more {
+    opacity: 1;
+  }
+}
+@media (min-width: 761px) {
+  [data-sidebar-collapsed='true'] .primary-bot-tile {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 10px;
+  }
+  [data-sidebar-collapsed='true'] .primary-bot-name {
+    display: none;
+  }
 }
 .primary-bot-badge {
   flex: none;
@@ -16,10 +87,6 @@
   border: 1px solid light-dark(#e9deee, var(--border));
   border-radius: 5px;
   padding: 1px 5px;
-}
-.primary-bot-entry .conversation-heading {
-  justify-content: flex-start;
-  gap: 7px;
 }
 .primary-bot-entry .primary-bot-menu-button {
   position: absolute;

@@ -1,6 +1,6 @@
 import { serviceText } from '../i18n/serviceText';
 import { uiText } from '../i18n';
-import { ArrowUp, FileText, Loader2, Plus, Square, X } from 'lucide-react';
+import { ArrowUp, FileText, Loader2, Square, X } from 'lucide-react';
 import { isSharedBot } from '../../../shared/shared-bots';
 import { composerContent, type ComposerState } from '../chatDrafts';
 import { groupMentionsUnavailable, removeMention } from '../composerMentions';
@@ -25,6 +25,7 @@ import {
   insertComposerEmoji,
   restoreComposerCaret,
 } from '../components/ComposerEmoji';
+import { ComposerAttachments } from './ComposerAttachments';
 import { IconButton } from '../components/UI';
 import type { WorkspaceModel } from './types';
 import type { WebsiteEditContext } from './WorkspaceWebsite';
@@ -33,27 +34,21 @@ import { useWorkspaceVoiceRecording } from './useWorkspaceVoiceRecording';
 
 export type ChatComposerProps = Pick<
   WorkspaceModel,
-  | 'conversation'
   | 'account'
   | 'unreadBelow'
   | 'setHighlightedMessage'
   | 'scrollRef'
   | 'nearBottom'
   | 'setUnreadBelow'
-  | 'modal'
-  | 'sendScope'
   | 'data'
-  | 'canManage'
   | 'openSettings'
   | 'lead'
-  | 'sharedUnavailable'
   | 'replyTo'
   | 'jumpToMessage'
   | 'selected'
   | 'composerKey'
   | 'threadRootId'
   | 'timelineWorking'
-  | 'updateComposer'
   | 'sendErrors'
   | 'sending'
   | 'dictation'
@@ -66,13 +61,8 @@ export type ChatComposerProps = Pick<
   | 'deliveryMode'
   | 'attachments'
   | 'setAttachments'
-  | 'currentComposer'
-  | 'members'
-  | 'send'
   | 'uploading'
   | 'fileRef'
-  | 'draft'
-  | 'toggleDictation'
   | 'canStop'
   | 'busy'
   | 'stopCurrentTask'
@@ -133,7 +123,12 @@ export function ChatComposerView(
   } = props;
   const appContext = currentComposer.appContext;
   const skillId = currentComposer.skillId;
-  const { skill, skillUnavailable } = composerSkill(currentComposer, data.skills, members);
+  const { skill, skillUnavailable: skillChanged } = composerSkill(
+    currentComposer,
+    data.skills,
+    members,
+  );
+  const skillUnavailable = skillChanged || (!!currentComposer.skillId && !!props.sharedGroup);
   const mentions = currentComposer.mentions;
   const websiteEdit = props.websiteEdit;
   const websitePrompt =
@@ -194,7 +189,8 @@ export function ChatComposerView(
       ));
   const appUnavailable =
     !!appContext &&
-    (members.some((agent) => isSharedBot(agent)) ||
+    (!!props.sharedGroup ||
+      members.some((agent) => isSharedBot(agent)) ||
       !data.apps?.some(
         (app) =>
           app.id === appContext.connectionId &&
@@ -323,6 +319,7 @@ export function ChatComposerView(
           <ComposerContexts
             app={appContext}
             appUnavailable={appUnavailable}
+            sharedGroup={props.sharedGroup}
             selectedSkillId={skillId}
             skill={skill}
             skillUnavailable={skillUnavailable}
@@ -386,9 +383,8 @@ export function ChatComposerView(
           {voiceMemoRequested && (
             <VoiceMemoSelection eligible={voiceMemoEligible} queued={working} />
           )}
-          <form className="composer composer-with-voice" onSubmit={sendCurrent}>
+          <form key={composerKey} className="composer composer-with-voice" onSubmit={sendCurrent}>
             <ComposerInput
-              key={composerKey}
               {...props}
               send={sendCurrent}
               destinationId={destination ? destinationId : undefined}
@@ -399,14 +395,7 @@ export function ChatComposerView(
                 toggleDictation();
               }}
             />
-            <IconButton
-              label={uiText('workspace:text_c8a47d001848')}
-              className="composer-attach"
-              disabled={uploading.has(selected)}
-              onClick={() => fileRef.current?.click()}
-            >
-              <Plus size={21} aria-hidden="true" />
-            </IconButton>
+            <ComposerAttachments {...props} />
             <div className="composer-actions">
               <ComposerEmoji
                 disabled={dictation.busy || voiceRecording?.pending}

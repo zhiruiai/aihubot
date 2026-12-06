@@ -211,6 +211,7 @@ export function SharedGroupRoom({
           title={snapshot?.conversation.title}
           avatar={avatar}
           group={!!snapshot && !direct}
+          floating={!direct && !!snapshot?.agents.length}
           subtitle={botWorking ? uiText('collaboration:sidebarBotWorking') : subtitle}
           working={botWorking}
           expanded={showDetails && !project}

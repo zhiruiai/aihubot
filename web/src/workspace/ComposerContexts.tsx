@@ -87,6 +87,7 @@ export function composerSkill(
 export function ComposerContexts({
   app,
   appUnavailable,
+  sharedGroup,
   selectedSkillId,
   skill,
   skillUnavailable,
@@ -95,6 +96,7 @@ export function ComposerContexts({
 }: {
   app?: ChatAppContext;
   appUnavailable: boolean;
+  sharedGroup?: boolean;
   selectedSkillId?: string;
   skill?: Skill;
   skillUnavailable: boolean;
@@ -116,7 +118,15 @@ export function ComposerContexts({
               <X size={13} />
             </button>
           </span>
-          {appUnavailable && <small>{uiText('workspace:composerAppUnavailable')}</small>}
+          {appUnavailable && (
+            <small>
+              {uiText(
+                sharedGroup
+                  ? 'workspace:composerPrivateToolInGroup'
+                  : 'workspace:composerAppUnavailable',
+              )}
+            </small>
+          )}
         </>
       )}
       {selectedSkillId && (
@@ -136,7 +146,15 @@ export function ComposerContexts({
               <X size={13} />
             </button>
           </span>
-          {skillUnavailable && <small>{uiText('workspace:composerSkillUnavailable')}</small>}
+          {skillUnavailable && (
+            <small>
+              {uiText(
+                sharedGroup
+                  ? 'workspace:composerPrivateToolInGroup'
+                  : 'workspace:composerSkillUnavailable',
+              )}
+            </small>
+          )}
         </>
       )}
     </div>

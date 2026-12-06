@@ -34,10 +34,9 @@ test('command parsing uses the collapsed caret, preserves both sides, and reject
   assert.equal(commandToken('First\n/', 7)?.query, '');
 });
 
-test('only actual active skills of eligible current members are listed, with owner-only routines', () => {
+test('only actual active skills of eligible current members are listed, regardless of management role', () => {
   const commands = composerCommands({
     members: [bot, peer],
-    canManage: false,
     skills: [
       skill,
       { ...skill, id: 'proposed', status: 'proposed' },
@@ -50,27 +49,29 @@ test('only actual active skills of eligible current members are listed, with own
   });
   assert.deepEqual(
     commands.map((item) => item.id),
-    ['skill:skill-a', 'settings', 'computer', 'apps'],
+    ['skill:skill-a'],
   );
   assert.equal(matchingCommands(commands, 'summarize')[0].agentId, bot.id);
   assert.equal(matchingCommands(commands, 'does-not-exist').length, 0);
   assert.equal(
-    composerCommands({ members: [bot], skills: [], canManage: true }).filter(
-      (item) => item.kind === 'skill',
-    ).length,
+    composerCommands({ members: [bot], skills: [] }).filter((item) => item.kind === 'skill').length,
     0,
   );
 });
 
 test('arrow keys and Enter select a skill into the existing draft without sending or losing attachments', async () => {
-  const f = await composerFixture({ draft: 'Before / after' });
+  const f = await composerFixture({
+    draft: 'Before / after',
+    skills: [skill, { ...skill, id: 'outline', name: 'Outline' }],
+  });
   try {
     await f.select(8);
     await f.focus();
     assert.equal(f.input().props['aria-controls'], 'composer-commands');
-    assert.equal(f.options().length, 5);
+    assert.equal(f.option('Notion'), undefined);
+    assert.equal(f.options().length, 2);
     await f.key('ArrowDown');
-    assert.equal(f.option('设置').props['aria-selected'], true);
+    assert.equal(f.option('Outline').props['aria-selected'], true);
     await f.key('ArrowUp');
     assert.equal(f.option('Summarize').props['aria-selected'], true);
     const original = f.props.currentComposer;
@@ -113,31 +114,20 @@ test('replacing a selected skill keeps the human text and a voice memo hides ski
   }
 });
 
-test('settings, computer, apps and routine shortcuts preserve draft content and open existing panels', async () => {
-  for (const [query, label, expected] of [
-    ['settings', '设置', 'settings:general'],
-    ['computer', '电脑', 'computer'],
-    ['apps', '连接应用', 'modal:apps'],
-    ['routines', '例行任务', 'modal:routine'],
-  ]) {
-    const f = await composerFixture({ draft: `Left /${query} right` });
-    try {
-      await f.select(7);
-      await f.focus();
-      const before = f.props.currentComposer;
-      f.option(label).props.onPointerDown({ preventDefault() {} });
-      f.option(label).props.onClick();
-      await f.flush();
-      assert.equal(f.props.draft, 'Left  right');
-      assert.equal(f.props.currentComposer.attachments, before.attachments);
-      assert.equal(f.props.currentComposer.replyTo, before.replyTo);
-      assert.ok(f.calls.includes(expected));
-      if (query === 'routines')
-        assert.ok(f.calls.indexOf('routine:null') < f.calls.indexOf('modal:routine'));
-      assert.equal(f.calls.includes('send'), false);
-    } finally {
-      f.dispose();
-    }
+test('skills are the only slash commands even for an owner', async () => {
+  const f = await composerFixture({ draft: '/', language: 'en' });
+  try {
+    await f.focus();
+    assert.equal(f.options().length, 1);
+    for (const name of ['Settings', 'Computer', 'Routines', 'Connect apps'])
+      assert.equal(f.option(name), undefined);
+    await f.type('/settings');
+    assert.equal(f.options().length, 0);
+    assert.equal((await f.key('Enter')).prevented, true);
+    assert.equal(f.props.draft, '/settings');
+    assert.equal(f.calls.includes('settings:general'), false);
+  } finally {
+    f.dispose();
   }
 });
 

@@ -5,7 +5,7 @@ import { skillDisplayName } from '../skillVersions';
 
 export type ComposerCommand = {
   id: string;
-  kind: 'skill' | 'settings' | 'computer' | 'routines' | 'apps';
+  kind: 'skill';
   title: string;
   description: string;
   keywords: string;
@@ -69,13 +69,11 @@ export function startMention(text: string, start: number, end: number) {
 export function composerCommands({
   skills,
   members,
-  canManage,
   agentId,
   skillsEnabled = true,
 }: {
   skills: Skill[];
   members: BotAgent[];
-  canManage: boolean;
   agentId?: string;
   skillsEnabled?: boolean;
 }): ComposerCommand[] {
@@ -108,37 +106,6 @@ export function composerCommands({
       });
     }
   }
-  commands.push(
-    {
-      id: 'settings',
-      kind: 'settings',
-      title: uiText('workspace:composerSettings'),
-      description: uiText('workspace:composerSettingsHint'),
-      keywords: uiText('workspace:composerSettingsKeywords'),
-    },
-    {
-      id: 'computer',
-      kind: 'computer',
-      title: uiText('workspace:composerComputer'),
-      description: uiText('workspace:composerComputerHint'),
-      keywords: uiText('workspace:composerComputerKeywords'),
-    },
-    {
-      id: 'apps',
-      kind: 'apps',
-      title: uiText('workspace:composerApps'),
-      description: uiText('workspace:composerAppsHint'),
-      keywords: uiText('workspace:composerAppsKeywords'),
-    },
-  );
-  if (canManage)
-    commands.push({
-      id: 'routines',
-      kind: 'routines',
-      title: uiText('workspace:composerRoutines'),
-      description: uiText('workspace:composerRoutinesHint'),
-      keywords: uiText('workspace:composerRoutinesKeywords'),
-    });
   return commands;
 }
 

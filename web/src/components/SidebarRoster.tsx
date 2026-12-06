@@ -22,7 +22,7 @@ import { Avatar } from './Avatar';
 import { CollaborationConversationLink } from './CollaborationNavigation';
 import { ConversationSidebarEmpty } from './ConversationSidebarFilters';
 import { ConversationGroupAvatar, ConversationTypeAvatar } from './ConversationTypeAvatar';
-import { PrimaryBotEntry, primaryBotSummary } from './PrimaryBotEntry';
+import { PrimaryBotEntry, PrimaryBotTile, primaryBotSummary } from './PrimaryBotEntry';
 import './SidebarRoster.css';
 import { RosterActions } from './roster/RosterActions';
 import { ListProps, MenuAction } from './roster/types';
@@ -134,64 +134,74 @@ export function SidebarRosterList(props: ListProps) {
         label={uiText('common:text_f1bf774f2355', { value0: conversation.title })}
         actions={actions}
       >
-        <button
-          type="button"
-          className={`conversation-row roster-conversation ${props.selected === conversation.id ? 'selected' : ''}`}
-          title={`${conversation.title} · ${kindLabel}`}
-          data-conversation-kind={kind}
-          aria-current={props.selected === conversation.id || undefined}
-          onClick={() => props.onOpen(conversation)}
-        >
-          <span className="conversation-avatar">
-            {kind === 'direct' ? (
-              <ConversationTypeAvatar
-                kind={kind}
-                title={conversation.title}
-                visualId={conversation.id}
-                avatarPeople={conversation.avatarPeople}
-                avatarMembers={conversation.avatarMembers}
-                avatarBots={agents}
-              />
-            ) : conversation.isGroup ? (
-              <ConversationGroupAvatar
-                kind={kind}
-                conversation={conversation}
-                agents={agents}
-                size={44}
-                motion={activity.motion}
-                sustain={working}
-                activeAgentId={activity.agentId}
-              />
-            ) : (
-              <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
-            )}
-            {working && !waiting && <span className="status-dot working" />}
-          </span>
-          <span className="conversation-copy">
-            <span className="conversation-heading">
-              <span title={conversation.title}>{conversation.title}</span>
-              {!conversation.isGroup && isSharedBot(agents[0]) && (
-                <small className="primary-bot-badge">{uiText('common:text_4d6a4bc105dd')}</small>
-              )}
-              {primary ? (
-                <small className="primary-bot-badge">{uiText('common:text_33bc0375810d')}</small>
+        {primary ? (
+          <PrimaryBotTile
+            agent={agents[0]}
+            name={conversation.title}
+            label={uiText('bots:text_3f04dc33f481', { value0: conversation.title })}
+            description={[status, preview].filter(Boolean).join(' · ')}
+            selected={props.selected === conversation.id}
+            unread={conversation.unread}
+            working={working}
+            motion={activity.motion}
+            onClick={() => props.onOpen(conversation)}
+          />
+        ) : (
+          <button
+            type="button"
+            className={`conversation-row roster-conversation ${props.selected === conversation.id ? 'selected' : ''}`}
+            title={`${conversation.title} · ${kindLabel}`}
+            data-conversation-kind={kind}
+            aria-current={props.selected === conversation.id || undefined}
+            onClick={() => props.onOpen(conversation)}
+          >
+            <span className="conversation-avatar">
+              {kind === 'direct' ? (
+                <ConversationTypeAvatar
+                  kind={kind}
+                  title={conversation.title}
+                  visualId={conversation.id}
+                  avatarPeople={conversation.avatarPeople}
+                  avatarMembers={conversation.avatarMembers}
+                  avatarBots={agents}
+                />
+              ) : conversation.isGroup ? (
+                <ConversationGroupAvatar
+                  kind={kind}
+                  conversation={conversation}
+                  agents={agents}
+                  size={44}
+                  motion={activity.motion}
+                  sustain={working}
+                  activeAgentId={activity.agentId}
+                />
               ) : (
+                <Avatar agent={agents[0]} size={44} motion={activity.motion} sustain={working} />
+              )}
+              {working && !waiting && <span className="status-dot working" />}
+            </span>
+            <span className="conversation-copy">
+              <span className="conversation-heading">
+                <span title={conversation.title}>{conversation.title}</span>
+                {!conversation.isGroup && isSharedBot(agents[0]) && (
+                  <small className="primary-bot-badge">{uiText('common:text_4d6a4bc105dd')}</small>
+                )}
                 <time dateTime={conversation.updatedAt}>
                   {conversationTime(conversation.updatedAt, props.now)}
                 </time>
-              )}
+              </span>
+              <span className="roster-conversation-detail">
+                <span className="conversation-preview">{preview}</span>
+                {status && (
+                  <span className={`roster-run-status ${waiting ? 'waiting' : ''}`} title={status}>
+                    {status}
+                  </span>
+                )}
+              </span>
             </span>
-            <span className="roster-conversation-detail">
-              <span className="conversation-preview">{preview}</span>
-              {status && (
-                <span className={`roster-run-status ${waiting ? 'waiting' : ''}`} title={status}>
-                  {status}
-                </span>
-              )}
-            </span>
-          </span>
-          {conversation.unread > 0 && <span className="unread-badge">{conversation.unread}</span>}
-        </button>
+            {conversation.unread > 0 && <span className="unread-badge">{conversation.unread}</span>}
+          </button>
+        )}
       </RosterActions>
     );
   }

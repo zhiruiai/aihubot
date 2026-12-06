@@ -116,7 +116,6 @@
   min-height: 44px;
 }
 .roster-primary {
-  border-bottom: 1px solid var(--border);
   margin-bottom: 5px;
   padding-bottom: 4px;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { composerFixture, skill, bot, peer } from './fixtures/composerCommandsFixture';
 import type { ConnectedApp } from '../../shared/app-connections';
 
-test('explicit app mention consumes only the token and pins the current connected revision', async () => {
+test('plugins and workspace actions stay outside the slash and mention pickers', async () => {
   const app: ConnectedApp = {
     id: 'app-linear',
     name: 'Linear',
@@ -15,61 +15,44 @@ test('explicit app mention consumes only the token and pins the current connecte
     revision: 'revision-a',
     createdAt: '',
   };
-  const f = await composerFixture({ draft: 'Review @Lin', apps: [app] });
+  const f = await composerFixture({ draft: '/', apps: [app], language: 'en' });
   try {
     await f.focus();
-    const stale = f.option('Linear');
-    assert.ok(stale);
-    const revised = { ...app, revision: 'revision-b' };
-    await f.change({ data: { apps: [revised] } });
-    stale.props.onClick();
-    assert.equal(f.props.currentComposer.appContext, undefined);
-    f.option('Linear').props.onClick();
-    await f.flush();
-    assert.equal(f.props.draft, 'Review ');
-    assert.deepEqual(JSON.parse(JSON.stringify(f.props.currentComposer.appContext)), {
-      connectionId: 'app-linear',
-      revision: 'revision-b',
-      name: 'Linear',
-    });
-    assert.equal(f.props.currentComposer.agentId, undefined);
-    assert.equal(f.props.currentComposer.attachments.length, 1);
-    assert.equal(f.props.currentComposer.replyTo?.id, 'quoted');
-    assert.equal(f.calls.includes('send'), false);
-    await f.type('@');
-    await f.change({ data: { apps: [{ ...revised, status: 'needs_auth' }] } });
-    assert.equal(f.option('Linear'), undefined);
-    assert.ok(f.option('Aster'));
+    assert.equal(f.options().length, 1);
+    for (const trigger of ['/', '@']) {
+      await f.type(trigger);
+      assert.ok(f.option('Summarize'));
+      assert.equal(f.option('Linear'), undefined);
+      assert.equal(f.option('Settings'), undefined);
+    }
+    assert.ok(f.option('Birch'));
+    await f.type('@Summ');
+    await f.key('Enter');
+    assert.equal(f.props.currentComposer.skillId, skill.id);
+    assert.equal(f.props.currentComposer.agentId, bot.id);
   } finally {
     f.dispose();
   }
 });
 
-test('member commands expose active skill use and personal settings without a routine management entry', async () => {
+test('a member without active skills sees an empty slash picker', async () => {
   const f = await composerFixture({ member: true, skills: [] });
   try {
     await f.focus();
-    assert.equal(f.options().length, 3);
-    assert.equal(f.option('例行任务'), undefined);
-    assert.equal(f.option('Summarize'), undefined);
-    f.option('设置').props.onClick();
-    await f.flush();
-    assert.ok(f.calls.includes('settings:general'));
+    assert.equal(f.options().length, 0);
     assert.equal(f.calls.includes('send'), false);
   } finally {
     f.dispose();
   }
 });
 
-test('a withdrawn skill or lost owner permission invalidates an already rendered choice', async () => {
+test('a withdrawn skill invalidates an already rendered choice', async () => {
   const f = await composerFixture();
   try {
     await f.focus();
     const oldSkill = f.option('Summarize');
-    const oldRoutine = f.option('例行任务');
     await f.change({ skills: [{ ...skill, status: 'disabled' }], canManage: false });
     oldSkill.props.onClick();
-    oldRoutine.props.onClick();
     await f.flush();
     assert.equal(f.props.draft, '/');
     assert.equal(f.props.currentComposer.agentId, undefined);
@@ -88,7 +71,7 @@ test('late menu handlers cannot change another account, conversation, draft or s
     const f = await composerFixture();
     try {
       await f.focus();
-      const old = f.option('设置');
+      const old = f.option('Summarize');
       if (change === 'account') f.switchIdentity();
       if (change === 'conversation') await f.change({ selected: 'other-chat' });
       if (change === 'draft') await f.type('/settings additional text');
@@ -97,7 +80,7 @@ test('late menu handlers cannot change another account, conversation, draft or s
       old.props.onClick();
       await f.flush();
       assert.equal(f.props.draft, before);
-      assert.equal(f.calls.includes('settings:general'), false);
+      assert.equal(f.props.currentComposer.skillId, undefined);
       assert.equal(f.calls.includes('send'), false);
     } finally {
       f.dispose();
@@ -109,12 +92,12 @@ test('readonly fields cannot select a shortcut or submit through Enter', async (
   const f = await composerFixture();
   try {
     await f.focus();
-    const old = f.option('设置');
+    const old = f.option('Summarize');
     f.field.readOnly = true;
     old.props.onClick();
     await f.key('Enter');
     assert.equal(f.props.draft, '/');
-    assert.equal(f.calls.includes('settings:general'), false);
+    assert.equal(f.props.currentComposer.skillId, undefined);
     assert.equal(f.calls.includes('send'), false);
   } finally {
     f.dispose();
@@ -150,14 +133,35 @@ test('English slash commands preserve a local skill name and the user’s draft'
   const f = await composerFixture({ language: 'en' });
   try {
     await f.focus();
-    assert.ok(f.option('Settings'));
-    assert.ok(f.option('Routines'));
+    assert.equal(f.option('Settings'), undefined);
+    assert.equal(f.option('Routines'), undefined);
     await f.type('Review this /Summ');
     f.option('Summarize').props.onClick();
     await f.flush();
     assert.equal(f.props.draft, 'Review this ');
     assert.equal(f.props.currentComposer.skillId, skill.id);
     assert.equal(f.calls.includes('send'), false);
+  } finally {
+    f.dispose();
+  }
+});
+
+test('switching a workspace room to shared group scope drops private tools from both pickers', async () => {
+  const f = await composerFixture({ draft: '/', language: 'en' });
+  try {
+    await f.focus();
+    const old = f.option('Summarize');
+    assert.ok(old);
+    await f.change({ sharedGroup: true, conversation: { id: 'chat-a', isGroup: true } });
+    assert.equal(f.option('Summarize'), undefined);
+    assert.equal(f.option('Notion'), undefined);
+    old.props.onClick();
+    await f.flush();
+    assert.equal(f.props.currentComposer.skillId, undefined);
+    await f.type('@');
+    assert.ok(f.option('Aster'));
+    assert.equal(f.option('Summarize'), undefined);
+    assert.equal(f.option('Notion'), undefined);
   } finally {
     f.dispose();
   }

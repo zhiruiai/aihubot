@@ -238,7 +238,8 @@ test(
       await page.goto(`${origin}${pagePath}?surface=chat`, { waitUntil: 'domcontentloaded' });
       const computerEntry = page.getByRole('button', { name: 'View computer', exact: true });
       await computerEntry.waitFor();
-      assert.equal(await computerEntry.getByText('Computer', { exact: true }).isVisible(), true);
+      assert.equal(await computerEntry.locator('svg').isVisible(), true);
+      assert.equal(await computerEntry.getByText('Computer', { exact: true }).isVisible(), false);
       await page.setViewportSize({ width: 360, height: 680 });
       assert.equal(await computerEntry.isVisible(), true);
       assert.equal(await computerEntry.getByText('Computer', { exact: true }).isVisible(), false);

@@ -268,7 +268,7 @@ test('actual sidebar markup retains primary identity in its assigned section and
     onNotice() {},
   };
   const markup = renderToStaticMarkup(React.createElement(module.exports.SidebarRosterList, props));
-  assert.equal((markup.match(/class="primary-bot-badge"/g) || []).length, 1);
+  assert.equal((markup.match(/class="primary-bot-mark"/g) || []).length, 1);
   assert.match(markup, /aria-label="研究"/);
   assert.match(markup, /每天 09:00/);
   assert.match(markup, /已隐藏/);
@@ -282,7 +282,7 @@ test('actual sidebar markup retains primary identity in its assigned section and
       roster: baseController(hidden),
     }),
   );
-  assert.doesNotMatch(mobile, /class="primary-bot-badge"/);
+  assert.doesNotMatch(mobile, /class="primary-bot-mark"/);
   assert.match(mobile, /名单已全部隐藏/);
   assert.match(mobile, /id="roster-hidden-entry"/);
   const readonly = renderToStaticMarkup(

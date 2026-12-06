@@ -125,14 +125,12 @@ test(
     await page.locator('#sidebar [data-avatar-motion="attention"]').waitFor();
     assert.equal(await page.locator('#sidebar [data-avatar-sustained]').count(), 0);
     assert.equal(await page.locator('#message [data-avatar-sustained]').count(), 0);
-    assert.match(
-      await page.locator('#sidebar .roster-run-status').innerText(),
-      /Needs reply|等待回应/,
-    );
-    assert.equal(
-      await page.locator('#sidebar .conversation-preview').innerText(),
-      'Review the draft',
-    );
+    const primary = page.locator('#sidebar .primary-bot-tile');
+    const status = await primary.getAttribute('aria-description');
+    assert.ok(status);
+    assert.match(status, /Needs reply|等待回应/);
+    assert.match(status, /Review the draft/);
+    assert.ok((await primary.getAttribute('title'))?.includes(status));
     await page.getByRole('button', { name: 'automatic', exact: true }).click();
     await page.locator('#message [data-avatar-motion="working"][data-avatar-sustained]').waitFor();
     for (const scene of ['completed', 'failed', 'history']) {

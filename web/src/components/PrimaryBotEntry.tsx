@@ -1,10 +1,10 @@
 import { uiText } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal, Settings, UserRound, ArrowRight } from 'lucide-react';
+import { MoreHorizontal, Settings, UserRound, ArrowRight, Crown, Plus } from 'lucide-react';
 import type { BotAgent, Conversation } from '../../../shared/types';
 import type { PrimaryBotState, PrimaryCheckInStatus } from '../../../shared/primary-bot';
 import type { PrimaryBotMode } from './PrimaryBotDialog';
-import { Avatar } from './Avatar';
+import { Avatar, type AvatarMotion } from './Avatar';
 import './PrimaryBot.css';
 import { displayTimeZone, validTimeZone } from '../timeZones';
 
@@ -50,6 +50,48 @@ export function PrimaryBotIntroduction({
         </button>
       </div>
     </div>
+  );
+}
+export function PrimaryBotTile({
+  agent,
+  name,
+  label,
+  description,
+  unread,
+  selected,
+  working,
+  motion,
+  onClick,
+}: {
+  agent?: BotAgent;
+  name: string;
+  label: string;
+  description: string;
+  unread?: number;
+  selected: boolean;
+  working: boolean;
+  motion?: AvatarMotion;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`primary-bot-tile${selected ? ' selected' : ''}`}
+      title={`${label} · ${description}`}
+      aria-label={label}
+      aria-description={description}
+      aria-current={selected || undefined}
+      onClick={onClick}
+    >
+      <span className="primary-bot-portrait">
+        <Avatar agent={agent} size={44} motion={motion} sustain={working} />
+        <span className="primary-bot-mark" aria-hidden="true">
+          {agent ? <Crown size={11} /> : <Plus size={11} />}
+        </span>
+      </span>
+      <span className="primary-bot-name">{name}</span>
+      {!!unread && <span className="unread-badge">{unread}</span>}
+    </button>
   );
 }
 export function PrimaryBotEntry({
@@ -124,42 +166,23 @@ export function PrimaryBotEntry({
         }
       }}
     >
-      <button
-        type="button"
-        className={`conversation-row primary-bot-row ${selected ? 'selected' : ''}`}
-        onClick={() => (conversation ? onOpen(conversation) : manage())}
-        aria-label={
+      <PrimaryBotTile
+        agent={agent}
+        name={agent?.name || uiText('bots:text_33bc0375810d')}
+        label={
           conversation && agent
             ? uiText('bots:text_3f04dc33f481', { value0: agent.name })
             : state.available
               ? uiText('bots:text_f0eb23a5cf1b')
               : uiText('bots:text_8dde04a30690')
         }
-      >
-        <span className="conversation-avatar">
-          <Avatar
-            agent={agent}
-            size={44}
-            motion={working ? 'thinking' : 'idle'}
-            sustain={working}
-          />
-          {working && <span className="status-dot working" />}
-        </span>
-        <span className="conversation-copy">
-          <span className="conversation-heading">
-            <span>{agent?.name || uiText('bots:text_1671a317eae2')}</span>
-            <small className="primary-bot-badge">
-              {state.available
-                ? uiText('bots:text_33bc0375810d')
-                : uiText('bots:text_51fcaa8035fc')}
-            </small>
-          </span>
-          <span className="conversation-preview">
-            {primaryBotSummary(state, conversation, working, checkInStatus)}
-          </span>
-        </span>
-        {conversation?.unread ? <span className="unread-badge">{conversation.unread}</span> : null}
-      </button>
+        description={primaryBotSummary(state, conversation, working, checkInStatus)}
+        selected={selected}
+        unread={conversation?.unread}
+        working={working}
+        motion={working ? 'thinking' : 'idle'}
+        onClick={() => (conversation ? onOpen(conversation) : manage())}
+      />
       {state.available && agent && (
         <>
           <button

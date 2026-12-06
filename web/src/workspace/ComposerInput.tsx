@@ -1,7 +1,6 @@
-import { AtSign, Clock3, Link2, Monitor, Settings, Sparkles, UserPlus, Users } from 'lucide-react';
+import { AtSign } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { PersonInitial } from '../components/PersonInitial';
-import { Avatar } from '../components/Avatar';
+import { composerChoiceLabel } from './composerChoiceLabel';
 import { uiText } from '../i18n';
 import type { WorkspaceModel } from './types';
 import { useComposerCommands, type CommandProps } from './useComposerCommands';
@@ -26,147 +25,66 @@ export type ComposerInputProps = CommandProps & {
 export function ComposerInput(props: ComposerInputProps) {
   const commands = useComposerCommands(props);
   const imeEnding = useRef(false);
+  const pointer = useRef<{ x: number; y: number }>(undefined);
   const mixed = props.sharedGroup;
   const mentionTitle = uiText(
     mixed ? 'collaboration:mentionMember' : 'workspace:composerMentionTitle',
   );
   const { mentionOpen, active } = commands;
-  const activeId = active
-    ? active.kind === 'mention' ||
-      active.kind === 'personMention' ||
-      active.kind === 'appMention' ||
-      active.kind === 'everyoneMention' ||
-      active.kind === 'recruiterNavigation'
+  const activeId =
+    active && (mentionOpen || commands.open)
       ? mentionOpen
         ? `mention-option-${active.id}`
-        : undefined
-      : commands.open
-        ? `composer-command-${commands.commands.indexOf(active)}`
-        : undefined
-    : undefined;
+        : `composer-command-${commands.items.indexOf(active)}`
+      : undefined;
+  const title = mentionOpen ? mentionTitle : uiText('workspace:composerCommands');
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
   }, [activeId]);
   return (
     <>
-      {commands.open && (
+      {(commands.open || mentionOpen) && (
         <div className="mention-menu composer-command-menu">
           <span>
-            {uiText('workspace:composerCommands')}
+            {title}
             <small>{uiText('workspace:composerCommandHint')}</small>
           </span>
           <div
             className="mention-options"
             role="listbox"
-            id="composer-commands"
-            aria-label={uiText('workspace:composerCommands')}
+            id={mentionOpen ? 'composer-mentions' : 'composer-commands'}
+            aria-label={title}
           >
-            {commands.commands.map((item, index) => {
-              const Icon = {
-                skill: Sparkles,
-                settings: Settings,
-                computer: Monitor,
-                routines: Clock3,
-                apps: Link2,
-              }[item.kind];
-              return (
-                <button
-                  key={item.id}
-                  id={`composer-command-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={commands.active?.id === item.id}
-                  className={commands.active?.id === item.id ? 'active' : ''}
-                  onPointerDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => commands.setIndex(index)}
-                  onClick={() => commands.choose(item)}
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  <span>
-                    <strong>{item.title}</strong>
-                    <small>{item.description}</small>
-                  </span>
-                </button>
-              );
-            })}
-            {!commands.commands.length && (
-              <p role="status">{uiText('workspace:composerNoCommands')}</p>
-            )}
-          </div>
-        </div>
-      )}
-      {mentionOpen && (
-        <div className="mention-menu">
-          <span>
-            {mentionTitle}
-            <small>{uiText('workspace:text_fd748c59afe2')}</small>
-          </span>
-          <div
-            className="mention-options"
-            role="listbox"
-            id="composer-mentions"
-            aria-label={mentionTitle}
-          >
-            {commands.mentions.map((mention, index) => (
+            {commands.items.map((item, index) => (
               <button
-                key={mention.id}
-                id={`mention-option-${mention.id}`}
+                key={item.id}
+                id={mentionOpen ? `mention-option-${item.id}` : `composer-command-${index}`}
                 type="button"
                 role="option"
                 aria-disabled={
-                  mention.kind === 'recruiterNavigation' && props.recruiter?.pending
-                    ? true
-                    : undefined
+                  (item.kind === 'recruiterNavigation' && props.recruiter?.pending) || undefined
                 }
-                aria-selected={active?.id === mention.id}
-                className={active?.id === mention.id ? 'active' : ''}
+                aria-selected={active?.id === item.id}
+                className={active?.id === item.id ? 'active' : ''}
                 onPointerDown={(event) => event.preventDefault()}
-                onMouseEnter={() => commands.setIndex(index)}
-                onClick={() => commands.choose(mention)}
+                onPointerMove={(event) => {
+                  if (pointer.current?.x === event.clientX && pointer.current.y === event.clientY)
+                    return;
+                  pointer.current = { x: event.clientX, y: event.clientY };
+                  commands.setIndex(index);
+                }}
+                onClick={() => commands.choose(item)}
               >
-                {mention.kind === 'appMention' ? (
-                  <>
-                    <Link2 size={19} aria-hidden="true" />
-                    <span>{mention.app.name}</span>
-                    <small>{uiText('workspace:composerAppKind')}</small>
-                  </>
-                ) : mention.kind === 'personMention' ? (
-                  <>
-                    <PersonInitial
-                      name={mention.person.name}
-                      userId={mention.person.userId}
-                      avatarVersion={mention.person.avatarVersion}
-                    />
-                    <span>{mention.person.name}</span>
-                    <small>{uiText('collaboration:person')}</small>
-                  </>
-                ) : mention.kind === 'everyoneMention' ? (
-                  <>
-                    <Users size={20} aria-hidden="true" />
-                    <span>@everyone</span>
-                    <small>{uiText('workspace:composerEveryone')}</small>
-                  </>
-                ) : mention.kind === 'recruiterNavigation' ? (
-                  <>
-                    <UserPlus size={20} aria-hidden="true" />
-                    <span>{uiText('workspace:composerRecruiterTitle')}</span>
-                    <small>
-                      {uiText(
-                        props.recruiter?.pending
-                          ? 'workspace:composerRecruiterOpening'
-                          : 'workspace:composerRecruiterOpen',
-                      )}
-                    </small>
-                  </>
-                ) : (
-                  <>
-                    <Avatar agent={mention.agent} size={25} />
-                    <span>{mention.agent.name}</span>
-                    <small>{mixed ? 'Bot' : mention.agent.role}</small>
-                  </>
-                )}
+                {composerChoiceLabel(item, props.recruiter?.pending)}
               </button>
             ))}
+            {!commands.items.length && (
+              <p role="status">
+                {uiText(
+                  mentionOpen ? 'workspace:composerNoMentions' : 'workspace:composerNoCommands',
+                )}
+              </p>
+            )}
           </div>
         </div>
       )}

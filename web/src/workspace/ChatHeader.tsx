@@ -135,7 +135,7 @@ export function ChatHeader({
       activity.motion === 'attention' ? 'workspace:avatarWaiting' : 'workspace:text_e556fe53f2b0',
     );
   }
-  if (!mixed && !conversation?.isGroup)
+  if (!working && !mixed && !conversation?.isGroup)
     subtitle += ` · ${conversationVisibility(account?.workspace.kind)}`;
   return (
     <>
@@ -161,6 +161,7 @@ export function ChatHeader({
       {conversation && (
         <ConversationHeader
           title={title}
+          floating={kind === 'bot' || kind === 'bot-group' || (mixed && members.length > 0)}
           group={kind === 'bot-group' || kind === 'human-group'}
           onBack={showConversationList}
           expanded={showDetail}
@@ -181,7 +182,7 @@ export function ChatHeader({
                 <Avatar
                   key={`${conversation.id}:${lead?.id || ''}`}
                   agent={lead}
-                  size={36}
+                  size={26}
                   motion={avatarMotion}
                   sustain={online && working}
                 />
@@ -192,7 +193,7 @@ export function ChatHeader({
                   conversation={conversation}
                   agents={members}
                   activeAgentId={activity.agentId}
-                  size={36}
+                  size={28}
                   motion={avatarMotion ?? 'idle'}
                   sustain={online && working}
                 />

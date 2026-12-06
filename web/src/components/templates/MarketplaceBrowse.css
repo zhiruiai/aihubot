@@ -264,6 +264,7 @@
 .marketplace-review .starter-selected {
   padding: 0;
   border: 0;
+  outline: none;
 }
 .marketplace-review .starter-selected-scroll {
   order: 0;
@@ -277,6 +278,10 @@
   flex-wrap: wrap;
   padding-block-end: 11px;
   border-bottom: 1px solid var(--border);
+}
+.marketplace-review .template-detail {
+  border-color: var(--border);
+  background: var(--surface-subtle);
 }
 .marketplace-review .template-preview-with-actions > div:nth-child(2) {
   flex: 1 1 170px;

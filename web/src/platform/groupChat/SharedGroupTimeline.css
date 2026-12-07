@@ -45,26 +45,6 @@
   .shared-group-message:not(:hover):not(:focus-within) .shared-group-reply-action {
     opacity: 0;
   }
-  .shared-group-message .compact-message-footer {
-    min-height: 0;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (max-width: 760px) {
-  .shared-group-message .message-content {
-    position: relative;
-  }
-  .shared-group-message .compact-message-footer {
-    position: absolute;
-    z-index: 2;
-    inset-block-end: 1px;
-    inset-inline-end: 1px;
-    margin: 0;
-  }
-  .shared-group-message.outgoing .compact-message-footer {
-    inset-inline-start: 1px;
-    inset-inline-end: auto;
-  }
 }
 
 @media (hover: none), (pointer: coarse) {

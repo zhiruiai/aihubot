@@ -17,6 +17,11 @@ import { ConversationComputer } from './details/ConversationComputer';
 import { ConversationLibraryView } from './details/ConversationLibraryView';
 import { ConversationRoutines } from './details/ConversationRoutines';
 
+function hasDistinctRole(name: string, role?: string): boolean {
+  const label = role?.trim();
+  return !!label && label !== name.trim();
+}
+
 export function ConversationDetails({
   api,
   showDetail,
@@ -114,7 +119,9 @@ export function ConversationDetails({
         <Avatar agent={agent} size={30} />
         <span className="group-roster-identity">
           <strong>{agent.name}</strong>
-          {agent.role && <small title={agent.role}>{agent.role}</small>}
+          {hasDistinctRole(agent.name, agent.role) && (
+            <small title={agent.role}>{agent.role}</small>
+          )}
         </span>
         {agent.id === members[0]?.id && (
           <small className="group-roster-lead">{uiText('bots:text_a525346277ed')}</small>
@@ -153,8 +160,10 @@ export function ConversationDetails({
             </span>
             <div className="detail-identity-copy">
               <h2>{conversation.title}</h2>
-              {!conversation.isGroup && lead?.role && <p>{lead.role}</p>}
-              <p>
+              {!conversation.isGroup && lead && hasDistinctRole(conversation.title, lead.role) && (
+                <p>{lead.role}</p>
+              )}
+              <p className="detail-identity-meta">
                 {conversation.isGroup && peopleCount > 1 ? (
                   uiText('collaboration:membersCount', {
                     people: peopleCount,

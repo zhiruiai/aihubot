@@ -7,7 +7,7 @@
   font-size: 13px;
   line-height: 1.4;
 }
-.details-panel .detail-identity p + p {
+.details-panel .detail-identity .detail-identity-meta {
   margin-top: 2px;
   color: var(--text-muted);
   font-size: 12px;
@@ -29,19 +29,24 @@
 .details-panel .resources small {
   margin-top: 2px;
 }
-.detail-navigation-tabs {
+.details-panel .detail-navigation-tabs {
   justify-content: flex-start;
   overflow-x: auto;
-  gap: 4px;
-  padding-inline: 12px;
+  gap: 2px;
+  padding-inline: 8px;
   scrollbar-width: thin;
 }
-.detail-navigation-tabs button {
+.details-panel .detail-navigation-tabs button {
   flex: 1 0 auto;
+  min-inline-size: 44px;
   min-height: 44px;
+  padding-inline: 4px;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
+}
+.details-panel .detail-navigation-tabs button:not(.active) {
+  color: var(--text-secondary);
 }
 .detail-navigation-tabs button:focus-visible {
   outline: 2px solid var(--accent);

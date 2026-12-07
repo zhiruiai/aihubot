@@ -114,10 +114,6 @@
     display: none;
   }
 }
-.chat-panel[data-group-chat] .incoming .message-avatar {
-  align-self: flex-start;
-  padding-bottom: 0;
-}
 .chat-panel[data-group-chat] .incoming .message-author {
   margin: 0 0 3px 2px;
   font-weight: 600;

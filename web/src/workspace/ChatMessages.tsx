@@ -331,11 +331,7 @@ export function ChatMessages(props: ChatMessagesProps) {
                         actor={actor}
                         streaming={streaming}
                         active={active}
-                        grouped={
-                          conversation?.isGroup
-                            ? groupedWithPrevious && !(active && m.status === 'running')
-                            : groupedWithNext
-                        }
+                        grouped={groupedWithPrevious && !(active && m.status === 'running')}
                         teammate={teammate}
                         avatarVersion={
                           m.userId ? membersById.get(m.userId)?.avatarVersion : undefined

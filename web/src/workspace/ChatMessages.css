@@ -46,9 +46,6 @@
 .message-row-linked .message-bubble {
   border-radius: 15px;
 }
-.message-row .message-avatar {
-  padding-bottom: 17px;
-}
 .message-footer {
   min-height: 20px;
 }
@@ -84,39 +81,37 @@
 .activity-row .message-content {
   margin-inline-start: 40px;
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-  .message-row .message-content {
-    position: relative;
-  }
-  .message-row .compact-message-footer {
-    position: absolute;
-    z-index: 2;
-    inset-block-end: 1px;
-    inset-inline-end: 1px;
-    margin-top: 0;
-    min-height: 0;
-  }
-  .outgoing .compact-message-footer {
-    inset-inline-end: auto;
-    inset-inline-start: 1px;
-  }
-  .activity-row .compact-message-footer {
-    inset-inline-end: auto;
-    inset-inline-start: 100%;
-  }
-}
-@media (hover: none), (pointer: coarse) {
-  .message-row .message-content {
-    position: relative;
-  }
-  .message-row .compact-message-footer {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 100%;
-  }
-  .outgoing .compact-message-footer {
-    inset-inline-start: 100%;
-    inset-inline-end: auto;
+@media (hover: hover) and (pointer: fine) {
+  @container message-lane (min-width: 640px) {
+    /* Reserve enough space for the three quick actions, outside the message. */
+    .message-row .message-content:has(> .compact-message-footer) {
+      --message-action-gutter: 96px;
+      position: relative;
+      max-width: min(86%, calc(100% - 40px - var(--message-action-gutter)));
+    }
+    .outgoing .message-content:has(> .compact-message-footer) {
+      max-width: min(81%, calc(100% - var(--message-action-gutter)));
+    }
+    .message-row .compact-message-footer {
+      position: absolute;
+      z-index: 2;
+      inset-block-end: 0;
+      inset-inline-start: calc(100% + 6px);
+      margin-top: 0;
+      min-height: 0;
+    }
+    .outgoing .compact-message-footer {
+      inset-inline-start: auto;
+      inset-inline-end: calc(100% + 6px);
+    }
+    .incoming .compact-message-footer .message-action-panel {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+    }
+    .outgoing .compact-message-footer .message-action-panel {
+      inset-inline-start: 0;
+      inset-inline-end: auto;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -126,10 +121,6 @@
   }
 }
 
-.message-stack[data-people-chat] .message-avatar {
-  align-self: flex-start;
-  padding: 0;
-}
 .message-stack[data-people-chat] .message-author {
   display: flex;
   align-items: baseline;

@@ -81,12 +81,87 @@ function scene(zh: boolean) {
       },
     },
   ];
+  const direct = { conversationId: 'bot-1-chat', agentId: 'bot-1' };
+  const review = messages[1];
+  messages.push(
+    {
+      ...review,
+      ...direct,
+      id: 'direct-review',
+      content:
+        review.content +
+        '\n\n' +
+        (zh
+          ? '验收记录请保留每一步的预期结果、实际结果和复测状态。说明要足够清楚，确保其他同事能按同样的步骤复现。'
+          : 'Record both the expected and observed results for each step. Include the retest status so another reviewer can repeat the same checks independently.'),
+    },
+    { ...messages[2], ...direct, id: 'direct-file' },
+    {
+      ...review,
+      ...direct,
+      id: 'direct-final',
+      createdAt: date + '16:00+08:00',
+      content: zh ? '可以开始交接。' : 'Ready for handoff.',
+    },
+  );
   return {
     agents,
     conversations,
     messages,
     sidebarRoster: { revision: 'fixture', sections: [], entries: [] },
   };
+}
+
+async function verifyDirectCluster(page: Page, home: string, expectWide: boolean) {
+  const url = new URL(home);
+  url.searchParams.set('conversation', 'bot-1-chat');
+  await page.goto(url.toString());
+  const first = page.locator('#message-direct-review');
+  await first.locator('.message-bubble p').first().waitFor();
+  assert.equal(await first.locator('.message-avatar .avatar').count(), 1);
+  const avatar = (await first.locator('.message-avatar .avatar').boundingBox())!;
+  const bubble = (await first.locator('.message-bubble').boundingBox())!;
+  assert.ok(
+    bubble.height > avatar.height * 2 && Math.abs(bubble.y - avatar.y) <= 4,
+    JSON.stringify({ avatar, bubble }),
+  );
+  for (const id of ['direct-file', 'direct-final']) {
+    assert.equal(await page.locator('#message-' + id + ' .message-avatar .avatar').count(), 0);
+  }
+  for (const id of ['direct-review', 'direct-file']) {
+    const row = page.locator('#message-' + id);
+    const more = row.locator('.message-action-buttons button').last();
+    await row.scrollIntoViewIfNeeded();
+    await row.hover();
+    await more.focus();
+    const geometry = await row.evaluate((article) => {
+      const bubble = article.querySelector('.message-bubble')!.getBoundingClientRect();
+      const buttons = article.querySelector('.message-action-buttons')!.getBoundingClientRect();
+      const viewport = article.closest('.messages-scroll')!.getBoundingClientRect();
+      const lane = article.closest('.message-stack')!.getBoundingClientRect();
+      return {
+        wide: matchMedia('(hover: hover) and (pointer: fine)').matches && lane.width >= 640,
+        lane: lane.width,
+        bubble: [bubble.left, bubble.right, bubble.bottom],
+        actions: [buttons.left, buttons.right, buttons.top],
+        beside: buttons.left >= bubble.right - 1 || buttons.right <= bubble.left + 1,
+        below: buttons.top >= bubble.bottom - 1,
+        inside:
+          buttons.width > 0 &&
+          buttons.left >= viewport.left - 1 &&
+          buttons.right <= viewport.right + 1,
+      };
+    });
+    assert.equal(geometry.wide, expectWide, JSON.stringify(geometry));
+    assert.ok(
+      geometry.inside && (geometry.wide ? geometry.beside : geometry.below),
+      id + ' ' + JSON.stringify(geometry),
+    );
+    if (id === 'direct-file') {
+      await row.locator('.file-card-open').click({ trial: true });
+      await row.locator('a.file-card-download').click({ trial: true });
+    }
+  }
 }
 
 async function capture(page: Page, name: string) {
@@ -102,7 +177,7 @@ async function capture(page: Page, name: string) {
 
 test(
   'chat text, attachment labels and navigation remain readable across themes and widths',
-  { timeout: process.env.BAMBOOSHIFT_TYPOGRAPHY_CAPTURE ? 300000 : 120000 },
+  { timeout: process.env.BAMBOOSHIFT_TYPOGRAPHY_CAPTURE ? 300000 : 180000 },
   async (t) => {
     const browser = await chromium.launch({
       executablePath:
@@ -227,7 +302,10 @@ test(
           JSON.stringify(metrics),
         );
         assert.ok(metrics.wide ? metrics.inline : metrics.separate, JSON.stringify(metrics));
-        if (touch) return;
+        if (touch) {
+          await verifyDirectCluster(page, home, false);
+          return;
+        }
         const sidebar = page.locator('.app-shell > .sidebar');
         const width = (await sidebar.boundingBox())!.width;
         assert.ok(width >= 208 && width <= 280, String(width));
@@ -238,6 +316,10 @@ test(
         assert.equal(await paragraph.evaluate((p) => getComputedStyle(p).fontSize), '15px');
         assert.ok(await composer.isVisible());
         if (zh) await capture(page, 'desktop-zh-rail');
+        if (!zh) {
+          await sidebar.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+          await verifyDirectCluster(page, home, true);
+        }
       });
     }
   },
